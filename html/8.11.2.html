@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8.11.2 练习：模式匹配、列表、序对与 option</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="8.11.1.html" title="8.11.1 提取练习与其他简答题">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.11.7.html" title="8.11.7 练习：树结构">下一章 →</a></nav>
+<p class="source">原 PDF 第 529-532 页 · 原书第 505、506、507、508 页</p>
+<h1 id="p529-understanding-pattern-matching">8.11.2 理解模式匹配</h1>
+<p><strong>1. 找出匹配的值。</strong> 看看模式
+<code>(PAIR (cons x (cons y zs)) w)</code>
+能匹配哪些值，以此检验你对模式匹配的理解。对于下面每个表达式，说明该模式是否匹配它所表示的值。如果匹配，说明
+<code>x</code>、<code>y</code>、<code>zs</code>、<code>w</code>
+这四个变量分别绑定到什么值；如果不匹配，解释原因。</p>
+<p>505a. ⟨sample expressions 505a⟩ ≡</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(PAIR &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>) (PAIR &#39;Fisher <span class="dv">105</span>))</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>(PAIR (PAIR &#39;Fisher <span class="dv">105</span>) &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>))</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>(PAIR &#39;(<span class="dv">#t</span> <span class="dv">#f</span>) <span class="dv">314159</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>(PAIR &#39;(a) &#39;(b c d))</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>(PAIR &#39;(a b) &#39;(c d))</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>(PAIR &#39;(a b c) &#39;(d))</span></code></pre></div>
+<h2 id="p529-pattern-matching-lists-and-pairs">8.11.3
+模式匹配：列表与序对</h2>
+<p>如果可以，请使用 <code>define*</code>
+编写本节的函数。你可以自行实现它（练习26）；如果你在课堂上使用本书，任课教师也许有我的实现。</p>
+<p><strong>2. 匹配整数序对的列表。</strong> 定义函数
+<code>consecutive-pair</code>，它接受一个整数列表，以序对形式返回给定列表中最先出现的两个相邻整数，且它们在所有整数构成的列表中也相邻。如果不存在这样的序对，<code>consecutive-pair</code>
+应返回 <code>NONE</code>。只使用两个模式：通配符模式和嵌套模式
+<code>(cons n (cons m ms))</code>。</p>
+<p>505b. ⟨exercise transcripts 505b⟩ ≡ 505c ▷</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>-&gt; consecutive-pair</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>&lt;function&gt; : ((<span class="kw">list</span> int) -&gt; (option (pair int int)))</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>-&gt; (consecutive-pair &#39;(<span class="dv">6</span> <span class="dv">1</span> <span class="dv">7</span>))</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>NONE : (option (pair int int))</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>-&gt; (consecutive-pair &#39;(<span class="dv">7</span> <span class="dv">8</span> <span class="dv">1</span>))</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>(SOME (PAIR <span class="dv">7</span> <span class="dv">8</span>)) : (option (pair int int))</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>-&gt; (consecutive-pair &#39;(<span class="dv">4</span> <span class="dv">3</span> <span class="dv">3</span> <span class="dv">4</span>))</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>(SOME (PAIR <span class="dv">3</span> <span class="dv">4</span>)) : (option (pair int int))</span></code></pre></div>
+<p><strong>3. 创建序对列表。</strong> 定义函数
+<code>zip</code>，它接受一对（等长的）列表，返回一个序对列表，其中包含相同的元素，并保持相同的顺序。如果长度不匹配，将符号
+<code>'length-mismatch</code> 传给原语 <code>error</code>。不要使用
+<code>if</code>、<code>null?</code>、<code>car</code> 或
+<code>cdr</code>。</p>
+<p>505c. ⟨exercise transcripts 505b⟩ +≡ ◁ 505b 506a ▷</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-&gt; zip</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>&lt;function&gt; : (forall <span class="op">[</span>&#39;a &#39;b<span class="op">]</span> ((<span class="kw">list</span> &#39;a) (<span class="kw">list</span> &#39;b) -&gt; (<span class="kw">list</span> (pair &#39;a &#39;b))))</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>-&gt; (zip &#39;(a b c) &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>))</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>((PAIR a <span class="dv">1</span>) (PAIR b <span class="dv">2</span>) (PAIR c <span class="dv">3</span>)) : (<span class="kw">list</span> (pair sym int))</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>-&gt; (zip &#39;(a b c) &#39;())</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>Run-time error: length-mismatch</span></code></pre></div>
+<p><strong>4. 嵌套模式。</strong> 如果你在练习3中编写的 <code>zip</code>
+包含不止一个 <code>case</code> 表达式，请用单个 <code>case</code>
+表达式重新实现它，同时仍遵守练习3中的所有限制。</p>
+<h2 id="p530-higher-order-lists-and-option">8.11.4 列表与 option
+上的高阶函数</h2>
+<p><strong>5. 使用 option 值。</strong> 定义函数
+<code>List.find</code>，通过产生一个<em>见证值</em>（如果存在）来推广函数
+<code>exists?</code>。给定谓词 <code>p?</code> 和列表
+<code>xs</code>，如果 <code>xs</code> 中包含满足 <code>p?</code> 的值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，<code>List.find</code>
+就返回 <code>(SOME v)</code>，否则返回 <code>NONE</code>。</p>
+<p>506a. ⟨exercise transcripts 505b⟩ +≡ ◁ 505c 506b ▷</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>-&gt; List.find</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>&lt;function&gt; : (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((&#39;a -&gt; bool) (<span class="kw">list</span> &#39;a) -&gt; (option &#39;a)))</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> positive? </span>(n) (<span class="op">&gt;</span> n <span class="dv">0</span>))</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>-&gt; (List.find <span class="kw">positive?</span> &#39;(-<span class="dv">3</span> -<span class="dv">2</span> -<span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>))</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>(SOME <span class="dv">1</span>) : (option int)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>-&gt; (List.find (<span class="kw">lambda</span> (n) (<span class="op">&gt;</span> n <span class="dv">100</span>)) &#39;(-<span class="dv">3</span> -<span class="dv">2</span> -<span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>))</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>NONE : (option int)</span></code></pre></div>
+<p><strong>6. 消费 option 值。</strong> 从
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>τ</mi><mi>′</mi></msup><annotation encoding="application/x-tex">\tau^{\prime}</annotation></semantics></math>
+的偏函数，可以用类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>→</mo><msup><mi>τ</mi><mi>′</mi></msup><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>𝚘</mi><mi>𝚙</mi><mi>𝚝</mi><mi>𝚒</mi><mi>𝚘</mi><mi>𝚗</mi></mstyle></mrow><annotation encoding="application/x-tex">\tau\to\tau^{\prime}\ \mathtt{option}</annotation></semantics></math>
+的全函数来表示。可以把这样的函数映射到列表上，只保留 <code>SOME</code>
+结果。在这个例子中，我映射的是练习2中的 <code>consecutive-pair</code>
+函数。</p>
+<p>506b. ⟨exercise transcripts 505b⟩ +≡ ◁ 506a 506c ▷</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>-&gt; map-partial</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>&lt;function&gt; : (forall <span class="op">[</span>&#39;a &#39;b<span class="op">]</span> ((&#39;a -&gt; (option &#39;b)) (<span class="kw">list</span> &#39;a) -&gt; (<span class="kw">list</span> &#39;b)))</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>-&gt; (map         consecutive-pair (list6 &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>)    &#39;(<span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>                                         &#39;(<span class="dv">1</span> <span class="dv">9</span> <span class="dv">7</span> <span class="dv">6</span>) &#39;(<span class="dv">2</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span>)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>                                         &#39;(<span class="dv">7</span> <span class="dv">7</span> <span class="dv">4</span> <span class="dv">2</span>) &#39;(<span class="dv">4</span> <span class="dv">3</span> <span class="dv">3</span> <span class="dv">4</span>)))</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>((SOME (PAIR <span class="dv">1</span> <span class="dv">2</span>)) (SOME (PAIR <span class="dv">4</span> <span class="dv">5</span>)) NONE (SOME (PAIR <span class="dv">0</span> <span class="dv">1</span>)) <span class="op">...</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>-&gt; (map-partial consecutive-pair (list6 &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>)    &#39;(<span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>                                         &#39;(<span class="dv">1</span> <span class="dv">9</span> <span class="dv">7</span> <span class="dv">6</span>) &#39;(<span class="dv">2</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span>)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>                                         &#39;(<span class="dv">7</span> <span class="dv">7</span> <span class="dv">4</span> <span class="dv">2</span>) &#39;(<span class="dv">4</span> <span class="dv">3</span> <span class="dv">3</span> <span class="dv">4</span>)))</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>((PAIR <span class="dv">1</span> <span class="dv">2</span>) (PAIR <span class="dv">4</span> <span class="dv">5</span>) (PAIR <span class="dv">0</span> <span class="dv">1</span>) (PAIR <span class="dv">3</span> <span class="dv">4</span>)) : (<span class="kw">list</span> (pair int int))</span></code></pre></div>
+<p>实现 <code>map-partial</code>，不要使用
+<code>if</code>、<code>null?</code>、<code>car</code> 或
+<code>cdr</code>。</p>
+<p><strong>7. 去除 option 值。</strong> 定义函数
+<code>keep-somes</code>，它接受一个 option 值的列表，只返回其中的
+<code>SOME</code> 值，并去掉外层的 <code>SOME</code>。</p>
+<p>506c. ⟨exercise transcripts 505b⟩ +≡ ◁ 506b 506d ▷</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>-&gt; keep-somes</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>&lt;function&gt; : (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((<span class="kw">list</span> (option &#39;a)) -&gt; (<span class="kw">list</span> &#39;a)))</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>-&gt; (keep-somes</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>     (list6 NONE (SOME &#39;freedom) NONE NONE (SOME &#39;is) (SOME &#39;slavery)))</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>(freedom is slavery) : (<span class="kw">list</span> sym)</span></code></pre></div>
+<h2 id="p530-functions-on-option-alone">8.11.5 仅作用于 option
+的函数</h2>
+<p><strong>8. option 上的映射。</strong> 定义函数
+<code>Option.map</code>，它的作用类似于 <code>map</code>，但处理的是
+option 值，而非列表值。</p>
+<p>506d. ⟨exercise transcripts 505b⟩ +≡ ◁ 506c 507a ▷</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>-&gt; Option.map</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>&lt;function&gt; : (forall <span class="op">[</span>&#39;a &#39;b<span class="op">]</span> ((&#39;a -&gt; &#39;b) (option &#39;a) -&gt; (option &#39;b)))</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>-&gt; (Option.map <span class="kw">positive?</span> NONE)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>NONE : (option bool)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>-&gt; (Option.map <span class="kw">positive?</span> (SOME <span class="dv">4</span>))</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>(SOME <span class="dv">#t</span>) : (option bool)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>-&gt; (Option.map <span class="kw">reverse</span> NONE)</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>NONE : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (option (<span class="kw">list</span> &#39;a)))</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>-&gt; (Option.map <span class="kw">reverse</span> (SOME &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>)))</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>(SOME (<span class="dv">3</span> <span class="dv">2</span> <span class="dv">1</span>)) : (option (<span class="kw">list</span> int))</span></code></pre></div>
+<p><strong>9. 嵌套的 option。</strong> 定义函数
+<code>Option.join</code>，它接受一个“option 的 option”，返回单层的
+option，并尽可能返回 <code>SOME</code>：</p>
+<p>507a. ⟨exercise transcripts 505b⟩ +≡ ◁ 506d 507b ▷</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>-&gt; Option.join</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>&lt;function&gt; : (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((option (option &#39;a)) -&gt; (option &#39;a)))</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>-&gt; (Option.join (SOME NONE))</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>NONE : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (option &#39;a))</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>-&gt; (Option.join (SOME (SOME <span class="dv">4</span>)))</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>(SOME <span class="dv">4</span>) : (option int)</span></code></pre></div>
+<h2 id="p531-functions-that-use-order">8.11.6 使用 order 的函数</h2>
+<p><strong>10. 使用 order 进行比较。</strong> 定义高阶排序函数
+<code>mk-sort</code>，其类型为
+<code>(forall ['a] (('a 'a -&gt; order) -&gt; ((list 'a) -&gt; (list 'a))))</code>。避免使用
+<code>if</code>、<code>null?</code>、<code>car</code> 和
+<code>cdr</code>。</p>
+<p>507b. ⟨exercise transcripts 505b⟩ +≡ ◁ 507a 507c ▷</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>-&gt; mk-sort</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>&lt;function&gt; : (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((&#39;a &#39;a -&gt; order) -&gt; ((<span class="kw">list</span> &#39;a) -&gt; (<span class="kw">list</span> &#39;a))))</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>-&gt; (mk-sort Int.compare)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>&lt;function&gt; : ((<span class="kw">list</span> int) -&gt; (<span class="kw">list</span> int))</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>-&gt; (it &#39;(<span class="dv">0</span> <span class="dv">2</span> <span class="dv">1</span> <span class="dv">5</span> <span class="dv">5</span>))</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>(<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">5</span> <span class="dv">5</span>) : (<span class="kw">list</span> int)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>-&gt; (val sort-down (mk-sort (<span class="kw">lambda</span> (n m) (Int.compare m n))))</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>-&gt; (sort-down &#39;(<span class="dv">0</span> <span class="dv">2</span> <span class="dv">1</span> <span class="dv">5</span> <span class="dv">5</span>))</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>(<span class="dv">5</span> <span class="dv">5</span> <span class="dv">2</span> <span class="dv">1</span> <span class="dv">0</span>) : (<span class="kw">list</span> int)</span></code></pre></div>
+<p><strong>11. 通过模式匹配实现归并排序。</strong> 定义一个高阶
+<code>mergesort</code> 函数，不要使用
+<code>if</code>、<code>null?</code>、<code>car</code> 或
+<code>cdr</code>。它应具有与上面相同的类型：<code>(forall ['a] (('a 'a -&gt; order) -&gt; ((list 'a) -&gt; (list 'a))))</code>。我建议在顶层定义
+<code>mergesort</code>，让它接受实参
+<code>compare</code>，并在内部用一个 <code>letrec</code> 定义
+<code>split</code>、<code>merge</code> 和 <code>sort</code>。</p>
+<p>与大多数排序算法不同，归并排序需要两个基本情形：匹配 <code>'()</code>
+的列表被视为已排序，匹配 <code>(cons x '())</code>
+的列表也同样如此。因此，你的 <code>sort</code>
+函数应区分三种情形，即两个基本情形和一个归纳情形。归纳情形将列表拆成两个<em>更小</em>的列表，分别排序，再合并结果。</p>
+<p><strong>12. 使用 order 的高阶函数。</strong>
+比较不仅适用于单个值，也适用于序对、三元组、列表等。这种比较通常采用<em>字典序</em>：先比较第一个元素；如果不相等，这就是整个比较的结果。如果第一个元素相等，则按字典序比较剩余元素。请尝试编写下面的高阶函数。使用
+<code>case</code> 表达式，并寻找使用通配符模式的机会。</p>
+<ol type="a">
+<li>定义函数 <code>compare-like-pairs</code>，不要使用
+<code>if</code>。它接受一个用于比较
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+类型值的比较函数，返回一个用于比较
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>×</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau\times\tau</annotation></semantics></math>
+类型值的比较函数。</li>
+</ol>
+<p>507c. ⟨exercise transcripts 505b⟩ +≡ ◁ 507b 508a ▷</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>-&gt; (check-type compare-like-pairs</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>       (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((&#39;a &#39;a -&gt; order) -&gt;</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>                        ((pair &#39;a &#39;a) (pair &#39;a &#39;a) -&gt; order))))</span></code></pre></div>
+<p>（测试用例见下一页。）</p>
+<p>你实现的 <code>compare-like-pairs</code> 应通过以下测试：</p>
+<p>508a. ⟨exercise transcripts 505b⟩ +≡ ◁ 507c 508b ▷</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val compare-NxN (compare-like-pairs Int.compare))</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>-&gt; (check-expect (compare-NxN (pair <span class="dv">1</span> <span class="dv">2</span>) (pair <span class="dv">3</span> <span class="dv">4</span>)) LESS)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>-&gt; (check-expect (compare-NxN (pair <span class="dv">7</span> <span class="dv">2</span>) (pair <span class="dv">3</span> <span class="dv">4</span>)) GREATER)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>-&gt; (check-expect (compare-NxN (pair <span class="dv">3</span> <span class="dv">2</span>) (pair <span class="dv">3</span> <span class="dv">4</span>)) LESS)</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>-&gt; (check-expect (compare-NxN (pair <span class="dv">3</span> <span class="dv">4</span>) (pair <span class="dv">3</span> <span class="dv">4</span>)) EQUAL)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>-&gt; (check-expect (compare-NxN (pair <span class="dv">3</span> <span class="dv">5</span>) (pair <span class="dv">3</span> <span class="dv">4</span>)) GREATER)</span></code></pre></div>
+<ol start="2" type="a">
+<li>定义函数
+<code>compare-pairs</code>，它接受两个比较函数，分别用于比较
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+类型和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>τ</mi><mi>′</mi></msup><annotation encoding="application/x-tex">\tau^{\prime}</annotation></semantics></math>
+类型的值，并返回一个用于比较
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>×</mo><msup><mi>τ</mi><mi>′</mi></msup></mrow><annotation encoding="application/x-tex">\tau\times\tau^{\prime}</annotation></semantics></math>
+类型值的比较函数。</li>
+</ol>
+<p>508b. ⟨exercise transcripts 505b⟩ +≡ ◁ 508a 508c ▷</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>-&gt; (check-type compare-pairs</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>         (forall <span class="op">[</span>&#39;a &#39;b<span class="op">]</span> ((&#39;a &#39;a -&gt; order) (&#39;b &#39;b -&gt; order) -&gt;</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>                              ((pair &#39;a &#39;b) (pair &#39;a &#39;b) -&gt; order))))</span></code></pre></div>
+<ol start="3" type="a">
+<li><p>使用 <code>compare-pairs</code> 实现
+<code>compare-like-pairs</code>。</p></li>
+<li><p>定义函数 <code>compare-lists</code>，它接受一个用于比较
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+类型值的比较函数，返回一个用于比较
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle></mrow><annotation encoding="application/x-tex">\tau\ \mathtt{list}</annotation></semantics></math>
+类型值的比较函数。列表应按字典序排列，空列表应视为小于任何非空列表。该函数应通过以下测试：</p></li>
+</ol>
+<p>508c. ⟨exercise transcripts 505b⟩ +≡ ◁ 508b 514a ▷</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val compare-Ns (compare-lists Int.compare))</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>-&gt; (check-expect (compare-Ns &#39;(<span class="dv">2</span> <span class="dv">1</span> <span class="dv">3</span> <span class="dv">4</span>) &#39;(<span class="dv">2</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">8</span>)) LESS)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>-&gt; (check-expect (compare-Ns &#39;(<span class="dv">2</span> <span class="dv">1</span> <span class="dv">5</span> <span class="dv">5</span>) &#39;(<span class="dv">2</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">8</span>)) GREATER)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>-&gt; (check-expect (compare-Ns &#39;(<span class="dv">2</span> <span class="dv">1</span> <span class="dv">5</span> <span class="dv">5</span>) &#39;(<span class="dv">2</span> <span class="dv">1</span> <span class="dv">5</span> <span class="dv">5</span>)) EQUAL)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>-&gt; (check-expect (compare-Ns &#39;(<span class="dv">2</span> <span class="dv">1</span> <span class="dv">5</span> <span class="dv">5</span>) &#39;(<span class="dv">2</span> <span class="dv">1</span>))      GREATER)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>-&gt; (check-expect (compare-Ns &#39;(<span class="dv">2</span> <span class="dv">1</span> <span class="dv">5</span> <span class="dv">5</span>) &#39;(<span class="dv">2</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">8</span> <span class="dv">1</span>)) GREATER)</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>-&gt; (check-expect (compare-Ns &#39;(<span class="dv">2</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">8</span>) &#39;(<span class="dv">2</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">8</span> <span class="dv">1</span>)) LESS)</span></code></pre></div>
+<ol start="5" type="a">
+<li>使用 <code>compare-pairs</code> 实现
+<code>compare-lists</code>，不要直接匹配 <code>order</code>
+类型的值。</li>
+</ol>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="8.11.1.html" title="8.11.1 提取练习与其他简答题">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.11.7.html" title="8.11.7 练习：树结构">下一章 →</a></nav>
+</main></body>
+</html>

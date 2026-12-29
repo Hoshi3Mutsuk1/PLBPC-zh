@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8.5 类型生成性与类型等价</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="8.4.html" title="8.4 语法糖：无处不在的模式">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.6.html" title="8.6 µML 的抽象语法与值">下一章 →</a></nav>
+<p class="source">原 PDF 第 507-509 页 · 原书第 483、484、485 页</p>
+<h1 id="p507-type-generativity">8.5 类型生成性与类型等价</h1>
+<p>在任何具有用户定义类型的语言中，程序员都必须知道自己定义的类型是否会与其他类型等价，以及何时等价。这取决于语言如何使用三个概念：结构等价、生成性和类型缩写。</p>
+<ul>
+<li><p><em>结构等价</em>是说，当两个类型分别由等价的类型构造器应用于等价的类型实参而成时，它们就等价，如
+Typed µScheme 的 EQUIVAPPLICATIONS 规则（第 369 页）所示：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>τ</mi><mi>i</mi></msub><mo>≡</mo><msub><mi>τ</mi><mi>i</mi></msub><mi>′</mi><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi><mspace width="2.0em"></mspace><mi>τ</mi><mo>≡</mo><mi>τ</mi><mi>′</mi></mrow><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>τ</mi><mo>≡</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mi>′</mi><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>τ</mi><mi>′</mi></mrow></mfrac><mi>.</mi><mspace width="2.0em"></mspace><mtext mathvariant="normal">(EQUIVAPPLICATIONS)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\tau_i\equiv\tau_i&#39;,\ 1\le i\le n\qquad\tau\equiv\tau&#39;}{(\tau_1,\ldots,\tau_n)\ \tau\equiv(\tau_1&#39;,\ldots,\tau_n&#39;)\ \tau&#39;}.\qquad\text{(EQUIVAPPLICATIONS)}
+</annotation></semantics></math></p>
+<p>µML 与 Typed µScheme、nano-ML
+一样，对列表类型、函数类型、序对类型等采用结构等价。C
+对指针类型和数组类型采用结构等价；例如，指向等价类型的指针类型是等价的。再如，Modula-3
+对记录类型采用结构等价：只要对应字段的类型等价，具有相同字段的记录类型就等价。</p></li>
+<li><p><em>生成性</em>是语言设计者可以赋予任何涉及类型的语法形式的一种性质。如果一个语法形式<em>具有生成性</em>，那么由该形式引入的类型或类型构造器就与任何其他类型或类型构造器都不同，也就是说，彼此不等价。Typed
+µScheme 和 nano-ML 没有类型定义形式，因此也没有任何具有生成性的形式。µML
+的 <code>data</code> 和 <code>implicit-data</code>
+形式具有生成性，Standard ML、OCaml 和 Haskell 中对应的形式也是如此。µML
+的 <code>record</code> 形式是 <code>data</code>
+的语法糖，因此具有生成性，但 Standard ML 中对应的形式不具有生成性。在 C
+中，<code>struct</code>、<code>union</code> 和 <code>enum</code>
+的类型<em>定义</em>形式，也就是在花括号中包含字段的形式，具有生成性；但对应的类型<em>引用</em>形式，例如单独的
+<code>struct Exp</code>，则不具有生成性（练习 29）。在 Haskell
+中，<code>data</code> 和 <code>newtype</code>
+定义形式都具有生成性；<code>newtype</code>
+引入一个全新的、与其他类型不同的类型，其运行时表示与某个已有类型相同。</p></li>
+<li><p><em>类型缩写</em>为一个已有类型引入新名字。类型缩写形式有意设计为<em>不具有</em>生成性；新名字与原类型等价。在
+Molecule（第 9 章）和 Standard ML 中，类型缩写使用 <code>type</code>
+关键字书写；Haskell 中也有同样的形式，称为<em>类型同义名</em>，C
+中则称为“<code>typedef</code> 声明”。</p></li>
+</ul>
+<p>按照设计，µML 只采用结构等价和生成性；类型缩写留到练习 32
+中添加。</p>
+<p>生成性是一个强大的思想，但在较早的著作中，尤其是面向编译器的著作中，你可能会见到“名字等价”或“出现等价”这两个术语。它们指的是生成性的特殊应用。例如，“名字等价”可能用来描述这样一种语言：它有一个语法形式，看起来像类型缩写，却具有生成性。“名字等价”和“出现等价”这两个术语通常用来描述
+20 世纪 70
+年代流行的语言设计，但这些术语已经过时，不应再使用。生成性这一概念更加灵活，可以应用于更多设计。</p>
+<p>生成性有什么用？它有助于确保两个类型只有在你希望它们等价时才等价。当程序被拆分成多个模块时（第
+9 章），这一点尤为重要。例如，假设两个记录类型都有数值字段
+<code>heading</code> 和
+<code>distance</code>，但一个采用度和英里，另一个采用弧度和千米，你就会希望这两个类型不等价。</p>
+<p>在思考程序设计语言的设计、理论和实现时，我们应当考虑生成性。</p>
+<ul>
+<li><p>对具有生成性的构造进行类型检查所产生的效果，可以用“新鲜的”或“不同的”类型构造器来表达。为了定义新鲜性，µML
+的类型理论会记住一个集合，其中包含此前创建过的每一个类型构造器；新鲜构造器就是不在这个集合中的构造器。实现需要的记录工作较少：每个新类型构造器都被赋予一个保证唯一的标识。这里使用的技术，与
+µScheme 的操作语义和实现中用来分配新鲜位置的技术相同。</p></li>
+<li><p>当定义可以具有生成性，而且类型名可以重新定义时，同一个名字就可以在程序的不同部分代表不同的类型。这一点与变量名相似：同一个变量名可以在程序的不同部分代表不同的值。</p>
+<p>在解释器中，类型有两种表示方式。类型语法出现在程序中，由 ML 类型
+<code>tyex</code>（片段 S454c）表示，在数学记法中写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>；类型语法使用<em>类型名</em>（ML
+类型 <code>name</code>）构成。类型本身则供类型检查器使用，由 ML 类型
+<code>ty</code> 和 <code>type_scheme</code>（片段
+408）表示，在数学记法中写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>；类型使用<em>类型构造器</em>（ML
+类型 <code>tycon</code>）构成。</p></li>
+</ul>
+<p>下面介绍类型构造器的内部表示、新鲜类型构造器的生成，以及一个判断类型等价的函数。</p>
+<h2 id="p509-type-constructors">8.5.1 类型构造器的表示与生成</h2>
+<p>类型构造器的表示必须解决两个问题：既要容易创建一个不同于所有其他类型构造器的新构造器，也要容易判断两个类型构造器是否相同。我通过给每个类型构造器赋予一个<em>标识</em>来解决这两个问题，并用整数表示这个标识。</p>
+<p>485a. ⟨foundational definitions for generated type constructors 485a⟩
+≡　(S438d)　485b ▷</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">type</span> tycon_identity = <span class="dt">int</span></span></code></pre></div>
+<p>整数很适合算法，却不太适合与程序员交流。为了能够打印出任何类型的有用表示，我将类型构造器表示为一条记录，其中既包含它的标识，也包含打印它时使用的名字。</p>
+<p>485b. ⟨foundational definitions for generated type constructors 485a⟩
++≡　(S438d)　◁ 485a　485c ▷</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">type</span> tycon = { printName : name, identity : tycon_identity }</span></code></pre></div>
+<p>每个类型构造器都由附录 S 中定义的函数 <code>freshTycon</code>
+创建。该函数接收一个类型名作为实参，返回一个 <code>tycon</code>，其中的
+<code>printName</code> 与其他构造器不同，<code>identity</code>
+则是唯一的。两个类型构造器相等，当且仅当它们具有相同的标识。</p>
+<p>485c. ⟨foundational definitions for generated type constructors 485a⟩
++≡　(S438d)　◁ 485b</p>
+<p><code>eqTycon : tycon * tycon -&gt; bool</code></p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> eqTycon ( { identity = id,  printName = _ }</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>            , { identity = id&#39;, printName = _ }) =</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  id = id&#39;</span></code></pre></div>
+<p>有了 <code>eqTycon</code> 的定义，就可以用函数 <code>eqType</code>
+判断类型等价；该函数原样沿用第 7 章片段 412a 中的代码。</p>
+<p>实现生成性的方法是：每当对具有生成性的类型定义进行类型检查时，就调用
+<code>freshTycon</code>。原语类型的定义也被视为具有生成性，其类型构造器也使用
+<code>freshTycon</code> 创建。</p>
+<p>485d. ⟨type constructors built into µML and µHaskell 485d⟩
+≡　(S438d)</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> inttycon  = freshTycon <span class="st">&quot;int&quot;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> symtycon  = freshTycon <span class="st">&quot;sym&quot;</span></span></code></pre></div>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="8.4.html" title="8.4 语法糖：无处不在的模式">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.6.html" title="8.6 µML 的抽象语法与值">下一章 →</a></nav>
+</main></body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8.11.1 提取练习与其他简答题</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="8.11.html" title="8.11 练习导言">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.11.2.html" title="8.11.2 练习：模式匹配、列表、序对与 option">下一章 →</a></nav>
+<p class="source">原 PDF 第 528-528 页 · 原书第 504 页</p>
+<h1 id="p528-short-questions">8.11.1 提取练习与其他简答题</h1>
+<p>A. 值构造器有哪些例子？</p>
+<p>B. 代数数据类型有哪些例子？</p>
+<p>C. 构造数据总是用值构造器创建的吗？如果不是，什么情况下不是？</p>
+<p>D. 值构造器总是构造数据吗？如果不是，什么情况下不是？</p>
+<p>E.
+如果两个值都是构造数据，例如交通信号灯的颜色，那么比较它们的惯用方式是什么？</p>
+<p>F. <code>option</code> 类型是什么，又如何使用？它有哪些值构造器？</p>
+<p>G. 模式可以有哪些形式？</p>
+<p>H. 匹配模式何时会向环境添加新绑定？</p>
+<p>I. 如何区分值构造器与变量？</p>
+<p>J. 如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+是随代数类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+一起定义的值构造器，那么类型规则对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+的类型作出了什么规定？</p>
+<p>K. 在 µML 中，你预计会多频繁地使用预定义函数
+<code>null?</code>、<code>car</code> 和 <code>cdr</code>？</p>
+<p>L. 在 µML 中，预定义函数 <code>find</code> 的结果类型是什么？为什么
+µML 版本返回的东西与 µScheme 版本不同？</p>
+<p>M.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚊</mi><mi>𝚜</mi><mi>𝚎</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mi>x</mi><mspace width="0.222em"></mspace><msup><mi>e</mi><mi>′</mi></msup><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.222em"></mspace><mi>⋯</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{case}\ e\ [x\ e^{\prime}]\ \cdots)</annotation></semantics></math>
+等价于哪一种其他表达式形式？</p>
+<p>N. 什么是分句式定义？为什么要使用它？</p>
+<p>O. 具有生成性的类型定义与类型缩写之间最重要的区别是什么？</p>
+<p>P. 判断形式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>⊢</mo><mi>t</mi><mo>⤳</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow><annotation encoding="application/x-tex">\Delta\vdash t\leadsto\tau::\ast</annotation></semantics></math>
+是什么？它解决了哪些问题？</p>
+<p>Q.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>p</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><msup><mi>ρ</mi><mi>′</mi></msup></mrow><annotation encoding="application/x-tex">\langle p,v\rangle\rightarrowtail\rho^{\prime}</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>p</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><mo>†</mo></mrow><annotation encoding="application/x-tex">\langle p,v\rangle\rightarrowtail\dagger</annotation></semantics></math>
+这两个判断各是什么意思？各举一个例子。</p>
+<p>R. <code>case</code> 表达式的类型规则包含一个专用判断，其形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>p</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>:</mo><mi>τ</mi><mo>→</mo><msup><mi>τ</mi><mi>′</mi></msup></mrow><annotation encoding="application/x-tex">\Gamma\vdash[p\ e]:\tau\to\tau^{\prime}</annotation></semantics></math>。在这个形式中，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>τ</mi><mi>′</mi></msup><annotation encoding="application/x-tex">\tau^{\prime}</annotation></semantics></math>
+分别是什么类型？</p>
+<p>S. 如果一个 <code>case</code> 表达式中的模式是穷尽的，那么这对该
+<code>case</code> 表达式的求值意味着什么？</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="8.11.html" title="8.11 练习导言">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.11.2.html" title="8.11.2 练习：模式匹配、列表、序对与 option">下一章 →</a></nav>
+</main></body>
+</html>

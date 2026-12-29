@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8.9 代数数据类型的真实面貌</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="8.8.html" title="8.8 case 表达式的理论与实现">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.10.html" title="8.10 小结">下一章 →</a></nav>
+<p class="source">原 PDF 第 523-525 页 · 原书第 499、500、501 页</p>
+<h1 id="p523-algebraic-data-types-as-they-really-are">8.9
+代数数据类型的真实面貌</h1>
+<p>代数数据类型和模式匹配主要见于 ML 语言族及其衍生语言，包括 Standard
+ML、OCaml、Haskell、Clean、Coq/Gallina、Agda、Idris
+等。这些语言都支持本章介绍的代数数据类型，但有些语言提供了扩展版或受限版。</p>
+<h2 id="p523-syntax">8.9.1 语法</h2>
+<p>语法各不相同。Standard ML、OCaml、标准 Haskell 和 Clean 使用
+<code>implicit-data</code> 形式；Agda 和 Coq/Gallina 使用
+<code>data</code> 形式。Idris 和 Glasgow Haskell Compiler
+则两种形式都用。值构造器的拼写也各不相同：在 Standard ML
+中，值构造器通常全部使用大写字母；在其他语言中，通常只有首字母大写。</p>
+<p>从第 5
+章开始，本书任一解释器中都能找到具体语法的例子，包括数据类型定义、case
+表达式和分句式定义。通常，模式匹配和决策主要通过分句式定义来完成，而不是通过
+case 表达式。由于分句式定义与代数定律十分相似，人们更偏爱这种形式。</p>
+<p>Erlang
+虽然没有代数数据类型（甚至没有类型系统），却也使用模式匹配。Erlang
+的模式匹配定义在<em>项</em>上，值构造器的角色由<em>原子</em>承担。Erlang
+既有 case 表达式，也有分句式函数定义。</p>
+<p>模式匹配如此流行，以至于有时还会用于其他场景。例如，在多范式语言
+Scala 中，代数数据类型用对象和类来编码，但语言也提供了用关键字
+<code>match</code> 书写的 case 表达式。还有一个更有奇趣的例子：Nigel
+Horspool 曾用 Java 异常处理器实现模式匹配。</p>
+<h2 id="p523-exhaustiveness-and-redundancy">8.9.2
+额外检查：穷尽性与冗余</h2>
+<p>代数数据类型是<em>封闭的</em>：一旦定义，就不能再添加新的值构造器。由于每个类型都是封闭的，编译器可以分析每个
+case
+表达式，判断在运行时是否能保证每个可能的值都被某个模式匹配。这种分析称为<em>穷尽性检查</em>。《Standard
+ML 定义》（Milner
+等，1997）要求进行穷尽性检查，但也要求对不穷尽的匹配只发出警告，予以放行。我的学生可享受不到这样的宽容。</p>
+<p>当 case
+表达式的模式不穷尽时，求值该表达式可能引发运行时错误。下面是一个例子：</p>
+<ol start="499" type="1">
+<li>⟨transcript 459a⟩ +≡　◁ 494a</li>
+</ol>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> last </span>(xs)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">case</span> xs</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>          <span class="op">[</span>(<span class="kw">cons</span> y &#39;()) y<span class="op">]</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>          <span class="op">[</span>(<span class="kw">cons</span> <span class="op">_</span> ys)  (last ys)<span class="op">]</span>))</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>last : (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((<span class="kw">list</span> &#39;a) -&gt; &#39;a))</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>-&gt; (last &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>))</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="dv">3</span> : int</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>-&gt; (last &#39;())</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>Run-time error: &#39;case&#39; does <span class="kw">not</span> match ()</span></code></pre></div>
+<p>在检查穷尽性时，编译器可能发现某个模式永远不可能匹配成功。这样的模式通常称为<em>冗余模式</em>。（之所以冗余，是因为删除它不会改变程序的行为。）大多数编译器会对冗余模式发出警告；令人困惑的是，Glasgow
+Haskell Compiler
+把这样的模式称为“overlapped”或“overlapping”（重叠的）。</p>
+<p>“重叠”也用来描述两个模式能够匹配一个或多个共同的值。当模式重叠时，总是选择第一个匹配成功的模式。重叠模式很有用；例如，如果只有一种情况需要特殊处理，就可以把
+<code>(cons _ (cons _ zs))</code>
+这样非常具体的模式放在通配符这样的一般模式之前，尽管这个具体模式与通配符重叠。不重叠的模式也很有用：如果没有模式重叠，那么
+case
+表达式中的模式或定义中的分句可以按任意顺序书写，而不改变程序的含义。不过，不重叠的模式主要是一种概念工具：它们能简化等式推理。如果你关心模式是否重叠，编译器很容易就能告诉你，但据我所知，实际上没有编译器这样做。</p>
+<h2 id="p524-efficient-implementation">8.9.3 高效实现</h2>
+<p>在现代编译器中，构造值有高效的表示。不接受实参的值构造器通常用一个可以放入机器寄存器的小整数表示。已应用于实参的值构造器通常用指向堆上所分配对象的指针表示；该对象既保存实参，也保存一个标识值构造器的小整数标记。在一些重要的特例中，例如
+<code>list</code> 和
+<code>option</code>，只有一个值构造器接受实参，这时可以省略标记。</p>
+<p>模式匹配也能高效地编译。每个 case
+表达式都由<em>匹配编译器</em>翻译成一个有限状态自动机。在自动机中，每个初始状态或中间状态检查与一个值构造器关联的小整数标记，然后转移到另一个状态。每个终结状态都知道哪个模式匹配成功、所有绑定变量位于何处，以及如何将控制转移到相应的右侧表达式。运行时，初始状态或中间状态通常用一条加载指令和一条间接跳转实现；终结状态用一条直接跳转实现。模式匹配自动机有两种形式：<em>回溯自动机</em>的代码紧凑，但可能多次检查某些标记；<em>决策树</em>对每个标记至多检查一次，但在病态情况下，它所需的空间可能随源代码大小呈指数增长。</p>
+<p>在 Standard ML 和 OCaml
+这样的严格语言中，模式匹配不引起副作用，匹配编译器可以按它认为最佳的任意顺序检查任何值构造器的实参。寻找最佳顺序是一个
+NP
+完全问题，因此大多数编译器都采用启发式方法；想了解更多内容，可参阅“延伸阅读”一节。不过，在
+Haskell 或 Clean
+这样的惰性语言中，模式匹配可能产生副作用：它可能触发一个原本不会求值的表达式的求值。为了使这些求值可以预测，语言定义规定了检查实参时必须遵循的顺序，匹配编译器必须遵守这一顺序。</p>
+<p>一般来说，模式匹配的代价很小；而在一个重要的特例中，它完全没有运行时代价：当代数数据类型只有一个值构造器，且该值构造器恰好接受一个实参时，应用这个值构造器或用它进行匹配应当没有任何代价。H.2.4
+节有一个例子：</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> &#39;a collection = C <span class="kw">of</span> &#39;a set</span></code></pre></div>
+<p>运行时，<code>collection</code> 与 <code>set</code> 的表示相同，而
+<code>set</code> 的表示又恰好与 <code>list</code>
+相同。但在类型系统看来，它们是不同的——在同时使用 collection 和
+list，又想避免混淆二者的场合，我会使用 <code>collection</code>（练习
+38）。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="8.8.html" title="8.8 case 表达式的理论与实现">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.10.html" title="8.10 小结">下一章 →</a></nav>
+</main></body>
+</html>

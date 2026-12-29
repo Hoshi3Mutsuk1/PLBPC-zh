@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8.11.8 练习：等式推理、语法糖、类型与模式匹配理论</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="8.11.7.html" title="8.11.7 练习：树结构">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><span class="nav-button" aria-disabled="true">下一章 →</span></nav>
+<p class="source">原 PDF 第 539-546 页 · 原书第 515、516、517、518、519、520、521、522 页</p>
+<h1 id="p539-equational-reasoning">8.11.8 等式推理</h1>
+<ol start="20" type="1">
+<li><strong>树遍历的定律。</strong> 使用等式推理，证明关于函数
+<code>preorder-elems</code> 的两条定律；该函数定义于第 463 页。</li>
+</ol>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(preorder-elems BTEMPTY) <span class="op">=</span> &#39;()</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>(preorder-elems (BTNODE x t1 t2)) <span class="op">=</span> (<span class="kw">cons</span> x (<span class="kw">append</span> (preorder-elems t1)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>                                                 (preorder-elems t2)))</span></code></pre></div>
+<ol start="21" type="1">
+<li><strong>case 表达式的定律。</strong>
+在所有函数式语言中，函数内联都是最重要的编译器优化之一。内联有时会产生具有“case
+套 case”结构的表达式：</li>
+</ol>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="left"><mtext mathvariant="monospace">(𝚌𝚊𝚜𝚎</mtext></mtd></mtr><mtr><mtd columnalign="left"><mspace width="1.0em"></mspace><mrow><mtext mathvariant="monospace">(𝚌𝚊𝚜𝚎 </mtext><mspace width="0.333em"></mspace></mrow><mi>e</mi><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mi>k</mi></msub><mspace width="0.278em"></mspace><msub><mi>e</mi><mi>k</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mtext mathvariant="monospace">)</mtext></mtd></mtr><mtr><mtd columnalign="left"><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mi>p</mi><msub><mi>′</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>e</mi><msub><mi>′</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="left"><mspace width="2.0em"></mspace><mi>⋮</mi></mtd></mtr><mtr><mtd columnalign="left"><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mi>p</mi><msub><mi>′</mi><mi>m</mi></msub><mspace width="0.278em"></mspace><mi>e</mi><msub><mi>′</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mtext mathvariant="monospace">)</mtext><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{array}{l}
+\texttt{(case}\\
+\quad\texttt{(case }e\;[p_1\;e_1]\;\cdots\;[p_k\;e_k]\texttt{)}\\
+\quad[p&#39;_1\;e&#39;_1]\\
+\qquad\vdots\\
+\quad[p&#39;_m\;e&#39;_m]\texttt{)}.
+\end{array}
+</annotation></semantics></math></p>
+<p>写出一条代数定律，使编译器能够改写这样的表达式，让被匹配对象不再是
+case
+表达式。假设所有表达式的求值都没有副作用，因此可以复制代码。（运气好的话，应用第
+8.3 节所述的定律，就能消除重复代码。）</p>
+<h2 id="p539-syntactic-sugar">8.11.9 语法糖</h2>
+<p>在下面的练习中，你将实现第 8.4
+节所述的“无处不在的模式”语法糖。这种语法糖让 µML 的表达能力几乎达到核心
+ML 的水平。（之所以说“几乎”，是因为 µML
+不支持异常。）总体上，这些练习不涉及求值或类型检查相关的代码；它们所做的只是扩展
+µML 的语法分析器（附录 S，第 S462
+页）。附录中的语法分析器含有一些“钩子”和额外代码，应该能让工作更轻松，让你专注于去语法糖函数。</p>
+<ol start="22" type="1">
+<li><p><strong>分句式定义的好处。</strong> 使用第 8.4 节（第 481
+页）所述的 <code>define*</code>，改写 <code>preorder-elems</code>
+的实现，让练习 20 中的定律变得一目了然。</p></li>
+<li><p><strong>lambda 参数中的模式。</strong> 使用语法糖扩展 µML 的
+<code>lambda</code> 表达式，使每个形式参数都是模式，而不只是变量（第 8.4
+节，第 480 页）。</p>
+<ul>
+<li>在附录 S 的 <code>exptable</code> 函数中，修改 <code>lambda</code>
+分支，使用语法分析器 <code>patFormals</code> 代替
+<code>formals</code>；<code>patFormals</code>
+分析括号中的模式列表。</li>
+<li>重新定义函数
+<code>lambda</code>，把模式列表改写为变量列表，并添加一个 case
+表达式。如果模式列表为空，<code>LAMBDA</code>
+就不接受实参，无须变换。否则，当 <code>lambda</code>
+接受一个或多个模式作为实参时，借助以下函数实现去语法糖变换：用
+<code>freshVars</code> 为实参获取新名字，用 <code>tupleexp</code>
+构造被匹配对象，用 <code>tuplepat</code> 构造 case
+表达式中的那个模式。</li>
+</ul>
+<p>即使有了这一扩展，许多 lambda 表达式也只使用 <code>PVAR</code>
+模式。这些 lambda 表达式可以用 <code>case</code>
+来变换，但如果把它们转换为不含 <code>case</code> 的普通 lambda
+表达式，代码会更容易调试。</p></li>
+<li><p><strong>define 参数中的模式。</strong> 使用语法糖扩展 µML 的
+<code>define</code>
+形式，使形式参数列表成为模式列表，而不只是变量列表（第 8.4 节，第 480
+页）。用 <code>patFormals</code> 替换语法分析器
+<code>formals</code>，并改写 <code>define</code> 函数。与练习 23
+一样，使用 <code>freshVars</code>、<code>tupleexp</code> 和
+<code>tuplepat</code>；如果你已经完成练习
+23，也许可以复用代码。同样，与练习 23 一样，如果所有模式都是
+<code>PVAR</code> 模式，最好不要引入 case 表达式。</p></li>
+<li><p><strong>分句式 lambda 表达式。</strong> 使用语法糖实现
+<code>lambda*</code> 表达式（第 8.4 节，第 482
+页）。不要修改任何语法分析器；只需更新附录 S 中的 ML 代码，把
+<code>lambdastar</code> 函数替换为返回 <code>OK</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的函数，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+是 lambda 表达式。与前面一样，充分利用
+<code>freshVars</code>、<code>tupleexp</code> 和
+<code>tuplepat</code>。此外，<code>lambdastar</code>
+函数应检查各个模式列表的长度都相同（第 482 页上记为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>）。严格来说，这项检查并非必需，但如果省略检查而长度又不相等，错误消息就会令人费解。</p></li>
+<li><p><strong>分句式定义。</strong>
+使用语法糖实现分句式定义，也就是实现 <code>define*</code> 形式（第 8.4
+节，第 481 页）。不要修改任何语法分析器；只需更新附录 S 中的 ML 代码，把
+<code>definestar</code> 函数替换为返回 <code>OK</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+的函数，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+是定义。如果你已经完成练习 25，就使用 ML 函数 <code>lambdastar</code>
+实现 <code>definestar</code>。</p></li>
+<li><p><strong>let 表达式中的模式绑定。</strong>
+使用语法糖实现一种变换，使 <code>let</code>
+表达式能够绑定模式，而不只是变量（第 8.4 节，第 482 页）。改写附录 S
+中构建表达式的函数 <code>letx</code>；它现在应接受
+<code>(pat * exp) list</code>，而不是
+<code>(name * exp) list</code>。新的 <code>letx</code>
+函数必须处理三种情况：</p>
+<ul>
+<li>如果语法分析器配置正确，<code>LETREC</code> 就只会使用
+<code>PVAR</code> 模式，可以转换为普通的 <code>LETREC</code>。如果
+<code>LETREC</code> 分支遇到不是 <code>PVAR</code>
+的模式，解释器就应给出致命错误消息并停止运行。</li>
+<li><code>LETSTAR</code> 应按标准方式去语法糖，转换为嵌套的
+<code>LET</code>。</li>
+<li><code>LET</code> 应按第 482
+页所示进行去语法糖。每个模式／表达式对都必须应用这一变换。</li>
+</ul>
+<p>你还需要替换 <code>exptable</code> 函数中的下列语法分析器：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>原来的 µML</th>
+<th>模式无处不在的 µML</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>letBs</code></td>
+<td><code>patBs</code></td>
+</tr>
+<tr class="even">
+<td><code>letstarBs</code></td>
+<td><code>patBs</code></td>
+</tr>
+<tr class="odd">
+<td><code>letrecBs</code></td>
+<td><code>patLetrecBs</code></td>
+</tr>
+</tbody>
+</table></div></li>
+<li><p><strong>val 定义中的模式绑定。</strong> 使用语法糖扩展
+<code>val</code>，使它能够绑定到模式（第 8.4 节，第 483 页）。在 µML 的
+<code>xdeftable</code> 中添加一行，用法字符串为
+<code>"(val pat e)"</code>，语法分析器为
+<code>valpat &lt;$&gt; pattern &lt;*&gt; exp</code>。你需要编写新的定义构建函数
+<code>valpat</code>。它应为给定模式中的每个自由变量构建一个
+<code>val</code> 绑定；自由变量可用函数 <code>freePatVars</code>
+找到。构建完毕后，把这些绑定与一个对 <code>it</code>
+的绑定组合起来，再用隐藏的构造器 <code>DEFS</code>
+包装整个绑定列表。</p>
+<p>只有当 <code>val</code> 中的模式采用 <code>CONPAT</code>
+形式时，才进行完整的去语法糖变换。如果模式是变量或通配符，把它变成变量即可。</p></li>
+</ol>
+<h2 id="p541-type-generativity">8.11.10 类型生成性</h2>
+<ol start="29" type="1">
+<li><p><strong>C 中的生成性。</strong> 在 C 中，<code>struct</code>
+定义具有生成性。凡是出现
+<code>struct</code>，且后面跟着用花括号括起的字段列表，就构成 struct
+定义。例如，定义</p>
+<p>517a. ⟨generativity.c 517a⟩ ≡ 517b ▷</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> point <span class="op">*</span>Point<span class="op">;</span></span></code></pre></div>
+<p>不含 struct 定义，因为它没有给出字段。片段名 generativity.c 中的
+generativity 意为“生成性”。但是，声明</p>
+<p>517b. ⟨generativity.c 517a⟩ +≡ ◁ 517a</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> distance_from_origin<span class="op">(</span><span class="kw">struct</span> point <span class="op">{</span><span class="dt">double</span> x<span class="op">;</span> <span class="dt">double</span> y<span class="op">;</span> <span class="op">});</span></span></code></pre></div>
+<p>确实包含 struct
+定义，因为它给出了字段，尽管这些字段出现的位置不寻常。</p>
+<p>本练习将帮助你发现生成性在 C 中如何起作用，以及你喜爱的 C
+编译器如何处理它。</p>
+<ol type="a">
+<li><p>编写一个 C 程序，其中至少包含两个不同的 struct 定义，二者都定义
+<code>struct point</code>，且都包含 <code>x</code> 和 <code>y</code>
+两个 <code>double</code> 字段。</p></li>
+<li><p>扩展你的 C 程序，尝试在要求一种 <code>struct point</code>
+的地方使用另一种，造成编译时错误。</p></li>
+<li><p>找一个 C 编译器，让它对 (b) 中的程序报错，声称它期望的是
+<code>struct point</code>，找到的却是
+<code>struct point</code>，或给出类似消息。</p></li>
+</ol></li>
+<li><p><strong>Modula-3 中的生成性。</strong>
+在大多数静态类型语言中，生成性与特定的语法形式相联系：在 ML
+语言族中是代数数据类型定义，在 C 中是 <code>struct</code> 或
+<code>union</code>
+定义。这些语言不给程序员选择的余地：只要定义某一类类型，该定义就具有生成性。</p>
+<p>相比之下，Modula-3 让你选择哪些类型具有生成性（Cardelli
+等，1992）。默认情况下，没有类型具有生成性，但可以使用
+<code>BRANDED</code>
+关键字给任何指针类型<em>加印记</em>，使其具有生成性。（指针类型称为“引用”，对应的类型构造器写作
+<code>REF</code>。）</p>
+<ol type="a">
+<li><p>查阅 Modula-3 的语言定义，尽量不要被子类型分散注意力，并为 µML
+设计一种类似的加印记机制。更新形式系统，使其能够处理印记，并补充把类型语法翻译为类型的规则。</p></li>
+<li><p>写出考虑印记的类型等价规则。</p></li>
+<li><p>为具有带印记的类型的表达式写出引入规则和消去规则。这部分练习或许能让你明白，为什么
+Modula-3 的设计者把加印记限制在引用类型上。</p></li>
+</ol></li>
+</ol>
+<h2 id="p542-user-defined-types">8.11.11 用户定义类型</h2>
+<ol start="31" type="1">
+<li><p><strong>种类。</strong> 证明 µML 的种类系统是 Typed µScheme
+种类系统的保守扩展。首先定义<em>擦除</em>：</p>
+<ul>
+<li>空环境的擦除是空环境。</li>
+<li>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>Δ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math>
+是环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>
+的擦除，那么环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>′</mi><mo>=</mo><mi>Δ</mi><mo stretchy="false" form="prefix">{</mo><mi>T</mi><mo>↦</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mi>κ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\Delta&#39;=\Delta\{T\mapsto(\tau,\kappa)\}</annotation></semantics></math>
+的擦除是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>Δ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">{</mo><mi>T</mi><mo>↦</mo><mi>κ</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\hat\Delta\{T\mapsto\kappa\}</annotation></semantics></math>。</li>
+<li>判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>⊢</mo><mi>t</mi><mo>⤳</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">\Delta\vdash t\leadsto\tau::\kappa</annotation></semantics></math>
+的擦除是判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>⊢</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">\Delta\vdash\tau::\kappa</annotation></semantics></math>。</li>
+</ul>
+<p>证明下列两个断言：</p>
+<ol type="a">
+<li><p>如果存在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>⊢</mo><mi>t</mi><mo>⤳</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">\Delta\vdash t\leadsto\tau::\kappa</annotation></semantics></math>
+的推导，那么就存在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>Δ</mi><mo accent="true">̂</mo></mover><mo>⊢</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">\hat\Delta\vdash\tau::\kappa</annotation></semantics></math>
+的推导。</p></li>
+<li><p>如果存在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Δ</mi><mn>0</mn></msub><mo>⊢</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">\Delta_0\vdash\tau::\kappa</annotation></semantics></math>
+的推导，那么就存在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>，使得
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Δ</mi><mn>0</mn></msub><mo>=</mo><mover><mi>Δ</mi><mo accent="true">̂</mo></mover></mrow><annotation encoding="application/x-tex">\Delta_0=\hat\Delta</annotation></semantics></math>，且存在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>⊢</mo><mi>t</mi><mo>⤳</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">\Delta\vdash t\leadsto\tau::\kappa</annotation></semantics></math>
+的推导。</p></li>
+</ol></li>
+<li><p><strong>类型缩写。</strong>
+随着程序越来越复杂、类型越来越庞大，你会希望能使用类型缩写。本练习就让你得到它们。你将修改第
+S455 页上类型翻译的规则和代码。</p>
+<ol type="a">
+<li>修改环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>，使类型名
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+可以代表下列两者之一：</li>
+</ol>
+<ul>
+<li>一个类型</li>
+<li>一个从类型列表到类型的函数</li>
+</ul>
+<ol start="2" type="a">
+<li><p>为简单起见，修改 KindApp 规则，使其只能应用类型名
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>。这样，只要
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+代表一个类型，该规则就能适用。</p></li>
+<li><p>当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+代表函数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mi>.</mi><mi>τ</mi></mrow><annotation encoding="application/x-tex">\lambda\alpha_1,\ldots,\alpha_n.\tau</annotation></semantics></math>
+时，使用下面这条新规则：</p></li>
+</ol>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>Δ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>λ</mi><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mi>.</mi><mi>τ</mi><mo>,</mo><munder><mo>*</mo><mn>1</mn></munder><mo>×</mo><mi>⋯</mi><mo>×</mo><munder><mo>*</mo><mi>n</mi></munder><mo>⇒</mo><mi>κ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="center"><mi>Δ</mi><mo>⊢</mo><msub><mi>t</mi><mi>i</mi></msub><mo>⤳</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>:</mo><mo>:</mo><msub><mi>κ</mi><mi>i</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr></mtable><mrow><mi>Δ</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mspace width="0.278em"></mspace><msub><mi>t</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>t</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⤳</mo><mi>τ</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>α</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>:</mo><mo>:</mo><mi>κ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(KindAppAbbrev)</mtext><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}
+\Delta(t)=(\lambda\alpha_1,\ldots,\alpha_n.\tau,*_1\times\cdots\times *_n\Rightarrow\kappa)\\
+\Delta\vdash t_i\leadsto\tau_i::\kappa_i,\quad 1\le i\le n
+\end{gathered}}
+{\Delta\vdash(t\;t_1\;\cdots\;t_n)\leadsto\tau[\alpha_1\mapsto\tau_1,\ldots,\alpha_n\mapsto\tau_n]::\kappa}
+\quad\text{(KindAppAbbrev)}.
+</annotation></semantics></math></p>
+<ol start="4" type="a">
+<li><p>在函数 <code>txType</code> 中实现新的语义。</p></li>
+<li><p>添加一种新的定义形式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mtext mathvariant="monospace">(𝚝𝚢𝚙𝚎 </mtext><mspace width="0.333em"></mspace></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>α</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>α</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="-0.167em"></mspace><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.278em"></mspace><mi>T</mi><mspace width="0.278em"></mspace><mi>t</mi><mtext mathvariant="monospace">)</mtext></mrow><annotation encoding="application/x-tex">\texttt{(type }[\![\alpha_1\;\cdots\;\alpha_n]\!]\;T\;t\texttt{)}</annotation></semantics></math>，把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+作为适当的类型到类型的函数加入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>。</p></li>
+</ol></li>
+</ol>
+<h2 id="p542-pattern-matching-theory">8.11.12 模式匹配的理论与实现</h2>
+<ol start="33" type="1">
+<li><p><strong>模式与表达式的类型。</strong>
+模式可以是变量、通配符或构造器应用。除了通配符，这些语法元素中的每一种也都能用来构成表达式。让模式与表达式的一个子集建立一一对应，并证明这一对应保持类型：</p>
+<ol type="a">
+<li><p>对除通配符外的每一种模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>，给出相应的表达式形式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">[</mo><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="-0.167em"></mspace><mo stretchy="true" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[\![p]\!]</annotation></semantics></math>。为表述清楚，你可以把这一对应表示为类型为
+<code>(pat -&gt; exp)</code> 的 ML 函数。</p></li>
+<li><p>利用元理论证明：如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+不含通配符，且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>,</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mi>p</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma,\Gamma&#39;\vdash p:\tau</annotation></semantics></math>，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>+</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">[</mo><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="-0.167em"></mspace><mo stretchy="true" form="postfix">]</mo></mrow><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma+\Gamma&#39;\vdash[\![p]\!]:\tau</annotation></semantics></math>。</p></li>
+<li><p>扩展表达式语法，添加新形式 <code>HOLE</code>，在具体语法中写作
+<code>_</code>。孔的行为就像类型方案为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>α</mi><mi>.</mi><mi>α</mi></mrow><annotation encoding="application/x-tex">\forall\alpha.\alpha</annotation></semantics></math>
+的名字。</p></li>
+</ol>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Hole</mtext><mspace width="0.278em"></mspace><mfrac><mrow></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mtext mathvariant="normal">Hole</mtext><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="2.0em"></mspace><mfrac><mrow><mi>α</mi><mo>∉</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mstyle mathvariant="sans-serif"><mi>𝖳</mi></mstyle><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mtext mathvariant="normal">Hole</mtext><mo>:</mo><mi>α</mi></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">Hole, with constraints</mtext></mrow><annotation encoding="application/x-tex">
+\text{Hole}\;\frac{}{\Gamma\vdash\text{Hole}:\tau}
+\qquad
+\frac{\alpha\notin\operatorname{ftv}(\Gamma)}{\mathsf T,\Gamma\vdash\text{Hole}:\alpha}\;\text{Hole, with constraints}
+</annotation></semantics></math></p>
+<p>右侧规则 Hole, with constraints 是带约束的 Hole 规则。</p>
+<ol start="4" type="a">
+<li>在 (c) 的扩展下，利用元理论证明：无论
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+是否含有通配符，只要
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>,</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mi>p</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma,\Gamma&#39;\vdash p:\tau</annotation></semantics></math>，就有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>+</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">[</mo><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mi>p</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="-0.167em"></mspace><mo stretchy="true" form="postfix">]</mo></mrow><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma+\Gamma&#39;\vdash[\![p]\!]:\tau</annotation></semantics></math>。</li>
+</ol></li>
+<li><p><strong>模式匹配失败。</strong> 使用操作语义证明：如果存在判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>p</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><mo>†</mo></mrow><annotation encoding="application/x-tex">\langle p,v\rangle\rightarrowtail\dagger</annotation></semantics></math>
+的推导，那么该推导必定含有 FailVcon（构造器匹配失败）规则或
+FailBareVcon（无参数构造器匹配失败）规则的一个实例。</p></li>
+<li><p><strong>模式的类型推断。</strong> 基于约束的模式类型检查规则（图
+8.9，第 498
+页）所做的记录工作超出了必要的程度。约束可以消除：新规则可以使用更简单的判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>,</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mi>p</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma,\Gamma&#39;\vdash p:\tau</annotation></semantics></math>，代替判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>,</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mi>p</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">C,\Gamma,\Gamma&#39;\vdash p:\tau</annotation></semantics></math>。要消除约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>，就找一个代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>，它求解
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>，且定义域为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+的自由变量。把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+应用于原推导，就能变换该推导。得到的关于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+的判断是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>,</mo><mi>θ</mi><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mi>p</mi><mo>:</mo><mi>θ</mi><mi>τ</mi></mrow><annotation encoding="application/x-tex">\theta C,\Gamma,\theta\Gamma&#39;\vdash p:\theta\tau</annotation></semantics></math>；按定义有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mi>C</mi><mo>=</mo><mstyle mathvariant="sans-serif"><mi>𝖳</mi></mstyle></mrow><annotation encoding="application/x-tex">\theta C=\mathsf T</annotation></semantics></math>，因此这一变换就得到更简单的判断形式。</p>
+<p>本练习的难点在于证明，应用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+不会影响推导其余部分所推断出的类型。</p>
+<ol type="a">
+<li><p>证明：在判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖳</mi></mstyle><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>K</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\mathsf T,\Gamma\vdash K:\tau</annotation></semantics></math>
+的任何推导中，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的自由变量与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+的自由变量互不相交。</p></li>
+<li><p>对形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>,</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mi>p</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">C,\Gamma,\Gamma&#39;\vdash p:\tau</annotation></semantics></math>
+的判断的推导作归纳，证明
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+的自由类型变量与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+的自由类型变量互不相交。</p></li>
+<li><p>对形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>,</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mi>p</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">C,\Gamma,\Gamma&#39;\vdash p:\tau</annotation></semantics></math>
+的判断的推导作归纳，证明
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma&#39;</annotation></semantics></math>
+的自由类型变量与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+的自由类型变量互不相交。</p></li>
+<li><p>证明：在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">C,\Gamma\vdash e:\tau</annotation></semantics></math>
+的有效推导中，如果存在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>′</mi><mo>,</mo><mi>Γ</mi><mo>,</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mi>p</mi><mo>:</mo><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">C&#39;,\Gamma,\Gamma&#39;\vdash p:\tau&#39;</annotation></semantics></math>
+的子推导，且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+是定义域包含于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>C</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{fv}(C&#39;)</annotation></semantics></math>
+的代换，并有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mi>C</mi><mi>′</mi><mo>≡</mo><mstyle mathvariant="sans-serif"><mi>𝖳</mi></mstyle></mrow><annotation encoding="application/x-tex">\theta C&#39;\equiv\mathsf T</annotation></semantics></math>，那么：</p></li>
+</ol>
+<ol type="i">
+<li><p>代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+只可能影响新绑定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma&#39;</annotation></semantics></math>
+的类型，以及模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+的类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau&#39;</annotation></semantics></math>。</p></li>
+<li><p>将
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+应用于整个推导，得到的仍是有效推导。</p></li>
+<li><p>应用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+不改变
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>，即
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mi>τ</mi><mo>=</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\theta\tau=\tau</annotation></semantics></math>。</p></li>
+</ol>
+<p>上述结果意味着，可以在每次应用 PatVcon 规则时立即求解约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>，从而将其消除。</p>
+<ol start="5" type="a">
+<li><p>为判断形式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>,</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mi>p</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma,\Gamma&#39;\vdash p:\tau</annotation></semantics></math>
+写出新规则。除新鲜类型变量的选择外，规则应是确定性的。PatBareVcon、PatWildcard
+和 PatVar 规则只需移除平凡的输出约束即可改写。PatVcon 规则需要求解约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>，并把所得代换应用于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma&#39;</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>。（约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">C_1,\ldots,C_m</annotation></semantics></math>
+都是平凡的，因此约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">C&#39;</annotation></semantics></math>
+也是平凡的。）</p></li>
+<li><p>简化 Choice 规则。</p></li>
+<li><p>改写代码，以反映这些更简单的新规则。</p></li>
+</ol></li>
+<li><p><strong>匹配整数字面量。</strong>
+扩展模式匹配，使它能够匹配整数字面量。整数字面量模式具有类型
+<code>int</code>，不引入绑定，且只匹配对应的整数值。</p>
+<ol type="a">
+<li><p>扩展 µML
+的语法分析器、类型检查器和求值器，使其支持整数字面量模式。</p></li>
+<li><p>使用模式编写一个递归的 Fibonacci 函数，不使用
+<code>if</code>。</p></li>
+</ol></li>
+<li><p><strong>匹配引用符号。</strong>
+扩展模式匹配，使它能够匹配引用符号。引用符号模式具有类型
+<code>sym</code>，不引入绑定，且只匹配对应的符号。扩展 µML
+的语法分析器、类型检查器和求值器，使其支持引用符号模式。</p></li>
+<li><p><strong>穷尽模式或冗余模式。</strong> 第 499 页的第 8.9.2
+节介绍了对穷尽模式和冗余模式的检查。给定类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的被匹配对象，如果类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的每个值都被某个模式匹配，那么这组模式就是穷尽的。本练习要求编写一项分析，在发现非穷尽的模式匹配或冗余模式匹配时打印警告消息。</p>
+<p>思路如下：假设你拥有类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的所有可能值组成的集合；再假设对于这个集合的每个元素，你都能判断它是否匹配某个模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>。那么，就可以使用迭代算法同时检查穷尽性和冗余性，该算法维护一个由所有尚未匹配的值组成的集合。</p>
+<ul>
+<li>初始时，这个集合包含类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的所有值。</li>
+<li>在每一步迭代中，按是否匹配模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>，把集合分成两个子集。</li>
+<li>匹配
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+的集合必须非空，否则模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+就是冗余的。</li>
+<li>把不匹配
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+的集合传给下一个模式。</li>
+<li>迭代结束时，如果尚未匹配的值的集合非空，这次模式匹配就不是穷尽的。</li>
+</ul>
+<p>只有一个障碍：对于值得关心的类型，这些集合是无限的。为了表示这样的集合，我把“简单值集”定义为下列二者之一：</p>
+<ul>
+<li>给定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+时，类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的所有值</li>
+<li>给定的值构造器
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>，应用于由零个或多个简单值集组成的列表</li>
+</ul>
+<p>完整的值集由简单值集的集合表示，使用第 H.2.4 节（第 S218
+页）定义的集合。</p>
+<ol start="520" type="1">
+<li>⟨exhaustiveness analysis for µML 520⟩ ≡ (S420b) 521b ▷</li>
+</ol>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> simple_vset = ALL <span class="kw">of</span> ty</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>                     | ONE <span class="kw">of</span> vcon * simple_vset <span class="dt">list</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">type</span> vset = simple_vset collection</span></code></pre></div>
+<p>片段名 exhaustiveness analysis for µML 意为“µML 的穷尽性分析”。</p>
+<p>在分析中，根据一个值集是否匹配某个模式，对它进行<em>分类</em>。完整值集可以分类，简单值集可以分类，甚至值集列表也可以分类。从以下代码开始：</p>
+<p>521a. ⟨exhaustiveness analysis for µML ⟦prototype⟧ 521a⟩ ≡ 522a ▷</p>
+<pre class="text"><code>classifyVset   : pat -&gt; vset        -&gt; (bool * simple_vset) collection
+classifySimple : pat -&gt; simple_vset -&gt; (bool * simple_vset) collection</code></pre>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> classifyVset   p vs = joinC (mapC (classifySimple p) vs)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">and</span> classifySimple p vs = <span class="kw">raise</span> LeftAsExercise <span class="st">&quot;match classification&quot;</span></span></code></pre></div>
+<p>prototype 表示原型；字符串 match classification 意为“匹配分类”。</p>
+<p>分类以单个值集为输入，输出一个集合。按模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+对简单值集 <code>vs</code> 分类的方式如下：</p>
+<ul>
+<li>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+是通配符或变量，它总是匹配，结果是只含 <code>(true, vs)</code>
+的单元素集合。</li>
+<li>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(K\;p_1\;\cdots\;p_n)</annotation></semantics></math>，而
+<code>vs</code> 是另一个构造器
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">K&#39;</annotation></semantics></math>
+的应用，那么 <code>vs</code> 不匹配，结果是只含 <code>(false, vs)</code>
+的单元素集合。</li>
+<li>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(K\;p_1\;\cdots\;p_n)</annotation></semantics></math>，而
+<code>vs</code> 是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.278em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(K\;v_1\;\cdots\;v_n)</annotation></semantics></math>，就用模式列表
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">p_1\;\cdots\;p_n</annotation></semantics></math>
+对值集列表
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>v</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">v_1\;\cdots\;v_n</annotation></semantics></math>
+分类。用第三个函数 <code>classifyList</code>
+完成此事。空值集列表总是匹配空模式列表；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>v</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">v_1\;\cdots\;v_n</annotation></semantics></math>
+中匹配
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">p_1\;\cdots\;p_n</annotation></semantics></math>
+的子集，是把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>
+中匹配
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mn>1</mn></msub><annotation encoding="application/x-tex">p_1</annotation></semantics></math>
+的子集与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>2</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>v</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">v_2\;\cdots\;v_n</annotation></semantics></math>
+中匹配
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>2</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">p_2\;\cdots\;p_n</annotation></semantics></math>
+的子集组合而成的。实现 <code>classifyList</code>
+时，应使用递归、<code>classifySimple</code> 和集合函数
+<code>map2C</code>。</li>
+<li>最后，如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(K\;p_1\;\cdots\;p_n)</annotation></semantics></math>，而
+<code>vs</code> 是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mtext mathvariant="monospace">𝙰𝙻𝙻 </mtext><mspace width="0.333em"></mspace></mrow><mi>τ</mi></mrow><annotation encoding="application/x-tex">\texttt{ALL }\tau</annotation></semantics></math>，就把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mtext mathvariant="monospace">𝙰𝙻𝙻 </mtext><mspace width="0.333em"></mspace></mrow><mi>τ</mi></mrow><annotation encoding="application/x-tex">\texttt{ALL }\tau</annotation></semantics></math>
+改为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mtext mathvariant="monospace">𝚞𝚗𝚛𝚘𝚕𝚕 </mtext><mspace width="0.333em"></mspace></mrow><mi>τ</mi></mrow><annotation encoding="application/x-tex">\texttt{unroll }\tau</annotation></semantics></math>，然后重试。当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+是代数数据类型时，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mtext mathvariant="monospace">𝚞𝚗𝚛𝚘𝚕𝚕 </mtext><mspace width="0.333em"></mspace></mrow><mi>τ</mi></mrow><annotation encoding="application/x-tex">\texttt{unroll }\tau</annotation></semantics></math>
+返回一个与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mtext mathvariant="monospace">𝙰𝙻𝙻 </mtext><mspace width="0.333em"></mspace></mrow><mi>τ</mi></mrow><annotation encoding="application/x-tex">\texttt{ALL }\tau</annotation></semantics></math>
+等价、但顶层不使用 <code>ALL</code> 的 <code>vset</code>。</li>
+</ul>
+<p>521b. ⟨exhaustiveness analysis for µML 520⟩ +≡ (S420b) ◁ 520</p>
+<pre class="text"><code>unroll : ty -&gt; vset</code></pre>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> unroll tau =</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> <span class="kw">val</span> mu = <span class="kw">case</span> tau <span class="kw">of</span> TYCON mu =&gt; mu</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>                         | CONAPP (TYCON mu, _) =&gt; mu</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>                         | _ =&gt; <span class="kw">raise</span> BugInTypeInference <span class="st">&quot;not ADT&quot;</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>      <span class="kw">fun</span> ofVcon (name, sigma) =</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> <span class="kw">val</span> tau&#39;   = freshInstance sigma</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>            <span class="kw">val</span> argTys = <span class="kw">case</span> asFuntype tau&#39;</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>                           <span class="kw">of</span> SOME (args, res) =&gt;</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>                                <span class="kw">let</span> <span class="kw">val</span> theta = solve (res ~ tau)</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>                                <span class="kw">in</span>  map (tysubst theta) args</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>                                <span class="kw">end</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>                            | NONE =&gt; []</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>        <span class="kw">in</span>  ONE (name, map ALL argTys) : simple_vset</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>  <span class="kw">in</span>  C (map ofVcon (vconsOf mu))</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>  <span class="kw">end</span></span></code></pre></div>
+<p>错误字符串 not ADT 意为“不是代数数据类型”。</p>
+<p>函数调用 <code>vconsOf mu</code> 返回与 <code>mu</code>
+关联的每个值构造器的名字和类型方案。本书省略了函数
+<code>vconsOf</code>。</p>
+<p>利用这种分类，穷尽性检查可以分三个阶段实现，详见下一页。</p>
+<p>分三个阶段实现穷尽性检查：</p>
+<ol type="a">
+<li><p>实现
+<code>classifySimple</code>，但先略去值构造器相同的匹配情况。</p></li>
+<li><p>实现 <code>classifyList</code>，其类型为</p></li>
+</ol>
+<pre class="text"><code>pat list * simple_vset list -&gt; (bool * simple_vset list) collection,</code></pre>
+<p>并用它完成 <code>classifySimple</code>
+的实现。按照以下规则对列表分类：</p>
+<ul>
+<li>空值列表总是匹配空模式列表。</li>
+<li>值列表 <code>v :: vs</code> 匹配模式列表
+<code>p :: ps</code>，当且仅当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+匹配
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>，且
+<code>vs</code> 匹配 <code>ps</code>。</li>
+</ul>
+<ol start="3" type="a">
+<li>实现 <code>exhaustivenessCheck</code>，替换下面的占位代码：</li>
+</ol>
+<p>522a. ⟨exhaustiveness analysis for µML ⟦prototype⟧ 521a⟩ +≡ ◁
+521a</p>
+<pre class="text"><code>exhaustivenessCheck : pat list * ty -&gt; unit</code></pre>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> exhaustivenessCheck (ps, tau) =</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  eprintln <span class="st">&quot;(Case expression not checked for exhaustiveness.)&quot;</span></span></code></pre></div>
+<p>消息的意思是“尚未检查 case 表达式的穷尽性”。</p>
+<p>替换后的代码应接连计算尚未匹配的值集。从值集的集合
+<code>singleC (ALL tau)</code> 开始，依次使用 <code>ps</code>
+中的每个模式对值集分类。对每个冗余模式发出警告消息；如果模式列表不穷尽，也要发出警告。</p>
+<p>可以用下面的示例测试代码：</p>
+<p>522b. ⟨exercise transcripts 505b⟩ +≡ ◁ 514b</p>
+<pre class="text"><code>-&gt; (lambda (z) (case z [(SOME _) #t] [_ #f] [NONE #f] [_ #f]))
+Warning: in choice 3, pattern NONE cannot match
+Warning: in choice 4, pattern _ cannot match
+&lt;function&gt; : (forall [&#39;a] ((option &#39;a) -&gt; bool))
+-&gt; (lambda (z) (case z [(SOME _) #t] [NONE #f] [_ #f]))
+Warning: in choice 3, pattern _ cannot match
+&lt;function&gt; : (forall [&#39;a] ((option &#39;a) -&gt; bool))
+-&gt; (lambda (z) (case z [(SOME _) #t] [NONE #f]))
+&lt;function&gt; : (forall [&#39;a] ((option &#39;a) -&gt; bool))
+-&gt; (lambda (z) (case z [(SOME (PAIR &#39;() _)) #t] [NONE #f]))
+Warning: case expression does not match values of this form:
+   (SOME (PAIR (cons _ _) _))
+&lt;function&gt; : (forall [&#39;a &#39;b] ((option (pair (list &#39;a) &#39;b)) -&gt; bool))</code></pre>
+<p>片段名 exercise transcripts
+意为“练习交互记录”。前三组记录中的警告分别指出某个分支的模式无法匹配；最后一组警告指出
+case 表达式未匹配所示形式的值。</p></li>
+</ol>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="8.11.7.html" title="8.11.7 练习：树结构">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><span class="nav-button" aria-disabled="true">下一章 →</span></nav>
+</main></body>
+</html>

@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8.1 case 表达式与模式匹配</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="8.html" title="8 第 8 章 用户定义的代数类型（及模式匹配）">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.2.html" title="8.2 µML 中的代数数据类型">下一章 →</a></nav>
+<p class="source">原 PDF 第 483-490 页 · 原书第 459、460、461、462、463、464、465、466 页</p>
+<h1 id="p483-case-pattern-matching">8.1 case 表达式与模式匹配</h1>
+<p>要理解代数数据类型能做些什么，可以研究 <code>case</code> 表达式。µML
+文法中的以下片段描述了这种表达式：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi></mstyle></mtd><mtd columnalign="left"><mo>:</mo><mo>:=</mo><mtext mathvariant="monospace">(𝚌𝚊𝚜𝚎</mtext><mspace width="0.222em"></mspace><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi></mstyle><mspace width="0.222em"></mspace><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="italic"><mi>𝑐</mi><mi>h</mi><mi>𝑜</mi><mi>𝑖</mi><mi>𝑐</mi><mi>𝑒</mi></mstyle><mo stretchy="false" form="postfix">}</mo><mtext mathvariant="monospace">)</mtext></mtd></mtr><mtr><mtd columnalign="right"><mstyle mathvariant="italic"><mi>𝑐</mi><mi>h</mi><mi>𝑜</mi><mi>𝑖</mi><mi>𝑐</mi><mi>𝑒</mi></mstyle></mtd><mtd columnalign="left"><mo>:</mo><mo>:=</mo><mtext mathvariant="monospace">[</mtext><mstyle mathvariant="italic"><mi>𝑝</mi><mi>𝑎</mi><mi>𝑡</mi><mi>𝑡</mi><mi>𝑒</mi><mi>𝑟</mi><mi>𝑛</mi></mstyle><mspace width="0.222em"></mspace><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi></mstyle><mtext mathvariant="monospace">]</mtext></mtd></mtr><mtr><mtd columnalign="right"><mstyle mathvariant="italic"><mi>𝑝</mi><mi>𝑎</mi><mi>𝑡</mi><mi>𝑡</mi><mi>𝑒</mi><mi>𝑟</mi><mi>𝑛</mi></mstyle></mtd><mtd columnalign="left"><mo>:</mo><mo>:=</mo><mstyle mathvariant="italic"><mi>𝑣</mi><mi>𝑎</mi><mi>𝑟</mi><mi>𝑖</mi><mi>𝑎</mi><mi>𝑏</mi><mi>𝑙</mi><mi>𝑒</mi><mtext mathvariant="normal">-</mtext><mi>𝑛</mi><mi>𝑎</mi><mi>𝑚</mi><mi>𝑒</mi></mstyle></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mo>∣</mo><mstyle mathvariant="italic"><mi>𝑣</mi><mi>𝑎</mi><mi>𝑙</mi><mi>𝑢</mi><mi>𝑒</mi><mtext mathvariant="normal">-</mtext><mi>𝑐</mi><mi>𝑜</mi><mi>𝑛</mi><mi>𝑠</mi><mi>𝑡</mi><mi>𝑟</mi><mi>𝑢</mi><mi>𝑐</mi><mi>𝑡</mi><mi>𝑜</mi><mi>𝑟</mi><mtext mathvariant="normal">-</mtext><mi>𝑛</mi><mi>𝑎</mi><mi>𝑚</mi><mi>𝑒</mi></mstyle></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mo>∣</mo><mtext mathvariant="monospace">(</mtext><mstyle mathvariant="italic"><mi>𝑣</mi><mi>𝑎</mi><mi>𝑙</mi><mi>𝑢</mi><mi>𝑒</mi><mtext mathvariant="normal">-</mtext><mi>𝑐</mi><mi>𝑜</mi><mi>𝑛</mi><mi>𝑠</mi><mi>𝑡</mi><mi>𝑟</mi><mi>𝑢</mi><mi>𝑐</mi><mi>𝑡</mi><mi>𝑜</mi><mi>𝑟</mi><mtext mathvariant="normal">-</mtext><mi>𝑛</mi><mi>𝑎</mi><mi>𝑚</mi><mi>𝑒</mi></mstyle><mspace width="0.222em"></mspace><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="italic"><mi>𝑝</mi><mi>𝑎</mi><mi>𝑡</mi><mi>𝑡</mi><mi>𝑒</mi><mi>𝑟</mi><mi>𝑛</mi></mstyle><mo stretchy="false" form="postfix">}</mo><mtext mathvariant="monospace">)</mtext></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mo>∣</mo><mtext mathvariant="monospace">_</mtext></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\mathit{exp} &amp;::= \texttt{(case}\ \mathit{exp}\ \{\mathit{choice}\}\texttt{)} \\
+\mathit{choice} &amp;::= \texttt{[}\mathit{pattern}\ \mathit{exp}\texttt{]} \\
+\mathit{pattern} &amp;::= \mathit{variable\text{-}name} \\
+ &amp;\mid \mathit{value\text{-}constructor\text{-}name} \\
+ &amp;\mid \texttt{(}\mathit{value\text{-}constructor\text{-}name}\ \{\mathit{pattern}\}\texttt{)} \\
+ &amp;\mid \texttt{\_}
+\end{aligned}
+</annotation></semantics></math></p>
+<p><code>case</code>
+表达式检查一个构造值，称为<em>被匹配对象</em>（scrutinee），并提出两个问题：这个值是用哪个值构造器构造的？该构造器应用于哪些值（如果有的话）？换句话说，<code>case</code>
+表达式询问被匹配对象是怎样形成的，以及由哪些部分组成。下面来看几个例子。</p>
+<h2 id="p483-nullary-constructors">不接受实参的值构造器</h2>
+<p>例如，我定义类型
+<code>traffic-light</code>；<code>traffic-light</code>
+类型的值由值构造器 <code>RED</code>、<code>GREEN</code> 或
+<code>YELLOW</code> 之一构造。下面的 <code>implicit-data</code>
+定义引入这个类型及其值构造器：</p>
+<p>459a. ⟨transcript 459a⟩ ≡　459b ▷</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>-&gt; (implicit-data traffic-light</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>         RED</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>         GREEN</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>         YELLOW)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>traffic-light :: <span class="op">*</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>RED : traffic-light</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>GREEN : traffic-light</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>YELLOW : traffic-light</span></code></pre></div>
+<p>这个定义用所示信息扩展了基：新类型 <code>traffic-light</code>
+的名字和种类，以及每个新值构造器的名字和类型。这些值构造器不接受实参，因此新类型仅有的值就是
+<code>RED</code>、<code>GREEN</code> 和 <code>YELLOW</code>。</p>
+<p>利用 <code>case</code> 表达式，我可以定义一个切换信号灯的函数。</p>
+<p>459b. ⟨transcript 459a⟩ +≡　◁ 459a 460a ▷</p>
+<pre class="text"><code>change-light : (traffic-light -&gt; traffic-light)</code></pre>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> change-light </span>(light)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">case</span> light</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>GREEN YELLOW<span class="op">]</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>YELLOW RED<span class="op">]</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>RED GREEN<span class="op">]</span>))</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>-&gt; (change-light GREEN)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>YELLOW : traffic-light</span></code></pre></div>
+<p>应用函数 <code>change-light</code> 时，<code>case</code>
+表达式按如下方式求值：首先，对表达式 <code>light</code> 求值，得到
+<code>GREEN</code>。接着，依次将值 <code>GREEN</code>
+与每个分支匹配；每个分支左边是一个<em>模式</em>，右边是一个<em>表达式</em>。当某个模式匹配值
+<code>GREEN</code>
+时，就选中该分支，并对它右侧的表达式求值。在这个例子中，第一个分支就是
+<code>[GREEN YELLOW]</code>，<code>GREEN</code> 匹配
+<code>GREEN</code>，所以 <code>(change-light GREEN)</code> 返回右侧的
+<code>YELLOW</code>。</p>
+<p>再来看一个例子，下面的函数说明信号灯的含义：</p>
+<p>460a. ⟨transcript 459a⟩ +≡　◁ 459b 460b ▷</p>
+<pre class="text"><code>light-meaning : (traffic-light -&gt; sym)</code></pre>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> light-meaning </span>(light)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">case</span> light</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>RED    &#39;stop<span class="op">]</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>GREEN  &#39;go<span class="op">]</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>YELLOW &#39;go-faster<span class="op">]</span>))</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>-&gt; (light-meaning GREEN)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>go : sym</span></code></pre></div>
+<p>同样，<code>light</code> 求值为
+<code>GREEN</code>。第一个分支的模式是 <code>RED</code>，与
+<code>GREEN</code> 不匹配。第二个分支的模式是 <code>GREEN</code>，它与
+<code>GREEN</code> 匹配，结果就是右侧的表达式：绿灯意味着
+<code>'go</code>（通行）。</p>
+<p>多个 <code>case</code>
+表达式可以检查多个构造值。例如，可以比较两盏信号灯，看在哪盏灯亮时驾车通过更安全。为了算出
+<code>GREEN</code> 比 <code>YELLOW</code> 更安全，我使用嵌套的
+<code>case</code> 表达式：</p>
+<p>460b. ⟨transcript 459a⟩ +≡　◁ 460a 460c ▷</p>
+<pre class="text"><code>safer? : (traffic-light traffic-light -&gt; bool)</code></pre>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> safer? </span>(light1 light2)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">case</span> light1</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>GREEN  (<span class="kw">case</span> light2</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>                  <span class="op">[</span>GREEN  <span class="dv">#f</span><span class="op">]</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>                  <span class="op">[</span>YELLOW <span class="dv">#t</span><span class="op">]</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>                  <span class="op">[</span>RED    <span class="dv">#t</span><span class="op">]</span>)<span class="op">]</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>YELLOW (<span class="kw">case</span> light2</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>                  <span class="op">[</span>GREEN  <span class="dv">#f</span><span class="op">]</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>                  <span class="op">[</span>YELLOW <span class="dv">#f</span><span class="op">]</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>                  <span class="op">[</span>RED    <span class="dv">#t</span><span class="op">]</span>)<span class="op">]</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>RED    <span class="dv">#f</span><span class="op">]</span>))</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>safer? : (traffic-light traffic-light -&gt; bool)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>-&gt; (safer? GREEN YELLOW)</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span> : bool</span></code></pre></div>
+<p>在这个例子中，<code>light1</code> 求值为
+<code>GREEN</code>，第一个模式匹配成功。在右侧，内层 <code>case</code>
+首先对 <code>light2</code> 求值，得到
+<code>YELLOW</code>，接着发现第二个分支的模式匹配成功，最后返回右侧的
+<code>#t</code>。</p>
+<h2 id="p484-nested-patterns">嵌套模式</h2>
+<p>嵌套的 <code>case</code>
+表达式可能很难看，也很难读；它们无法直观地显示所比较的内容。更符合惯用法的比较方式是构造一个序对，再用<em>嵌套模式</em>检查它。在嵌套模式中，一个值构造器应用于一个或多个同样由值构造器形成的模式。在这个例子中，我把
+<code>traffic-light</code> 的值构造器嵌套在预定义的值构造器
+<code>PAIR</code> 内部，例如嵌套模式
+<code>(PAIR GREEN YELLOW)</code>。</p>
+<p>460c. ⟨transcript 459a⟩ +≡　◁ 460b 461a ▷</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> safer? </span>(light1 light2)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">case</span> (PAIR light1 light2)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(PAIR GREEN  GREEN)  <span class="dv">#f</span><span class="op">]</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(PAIR GREEN  YELLOW) <span class="dv">#t</span><span class="op">]</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(PAIR GREEN  RED)    <span class="dv">#t</span><span class="op">]</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(PAIR YELLOW GREEN)  <span class="dv">#f</span><span class="op">]</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(PAIR YELLOW YELLOW) <span class="dv">#f</span><span class="op">]</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(PAIR YELLOW RED)    <span class="dv">#t</span><span class="op">]</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(PAIR RED    GREEN)  <span class="dv">#f</span><span class="op">]</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(PAIR RED    YELLOW) <span class="dv">#f</span><span class="op">]</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(PAIR RED    RED)    <span class="dv">#f</span><span class="op">]</span>))</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>safer? : (traffic-light traffic-light -&gt; bool)</span></code></pre></div>
+<p>这一次，对表达式 <code>(PAIR light1 light2)</code> 求值，得到值
+<code>(PAIR GREEN YELLOW)</code>。在 <code>case</code>
+表达式中检查这个值时，第二个分支与它匹配，结果就是右侧的
+<code>#t</code>。</p>
+<p>461a. ⟨transcript 459a⟩ +≡　◁ 460c 461b ▷</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>-&gt; (safer? GREEN YELLOW)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span> : bool</span></code></pre></div>
+<h2 id="p485-wildcard-patterns">带通配符的模式</h2>
+<p>嵌套模式使我们很容易写出完整的真值表，但完整的真值表可能很大。为了少写一些模式，我使用“通配符”模式，它写作单个下划线，意思是“匹配任何东西；我不关心具体是什么”。在判断信号灯的安全性时，每种颜色都可以用到“我不关心”：</p>
+<ul>
+<li>绿灯并不比绿灯本身更安全，但比其他任何灯都更安全——我不关心具体是什么灯。</li>
+<li>黄灯比红灯更安全，但并不比其他任何灯更安全——我不关心具体是什么灯。</li>
+<li>红灯并不比任何灯更安全——我不关心具体是什么灯。</li>
+</ul>
+<p>这些简化写成代码如下：</p>
+<p>461b. ⟨transcript 459a⟩ +≡　◁ 461a 461c ▷</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> safer? </span>(light1 light2)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">case</span> (PAIR light1 light2)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(PAIR GREEN  GREEN) <span class="dv">#f</span><span class="op">]</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(PAIR GREEN  <span class="op">_</span>)     <span class="dv">#t</span><span class="op">]</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(PAIR YELLOW RED)   <span class="dv">#t</span><span class="op">]</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(PAIR YELLOW <span class="op">_</span>)     <span class="dv">#f</span><span class="op">]</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(PAIR RED    <span class="op">_</span>)     <span class="dv">#f</span><span class="op">]</span>))</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>-&gt; (safer? GREEN YELLOW)</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span> : bool</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>-&gt; (safer? RED GREEN)</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span> : bool</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>-&gt; (safer? YELLOW RED)</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span> : bool</span></code></pre></div>
+<p>在许多编程问题中，通配符模式可以避免显式列举所有情况。</p>
+<h2 id="p485-constructor-arguments">接受实参的值构造器</h2>
+<p>接下来，假定信号灯都是绿灯，我们来问问可以开多快。如果你像我一样在美国和加拿大之间开车，这个问题并不总是容易回答——我的同胞与加拿大人对速度的表示方式意见不一。</p>
+<ul>
+<li>在美国，速度是 <code>(MPH n)</code>，其中 <code>n</code>
+是一个数。</li>
+<li>在加拿大，速度是 <code>(KPH n)</code>，其中 <code>n</code>
+是一个数。</li>
+</ul>
+<p>这种令人遗憾的局面可以通过定义一个代数数据类型来表达。与
+<code>RED</code>、<code>GREEN</code> 和 <code>YELLOW</code>
+不同，<code>MPH</code> 和 <code>KPH</code> 是接受实参的值构造器：</p>
+<p>461c. ⟨transcript 459a⟩ +≡　◁ 461b 462a ▷</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>-&gt; (implicit-data speed</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>MPH of int<span class="op">]</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>KPH of int<span class="op">]</span>)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>speed :: <span class="op">*</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>MPH : (int -&gt; speed)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>KPH : (int -&gt; speed)</span></code></pre></div>
+<p>要构造一个速度，就将 <code>MPH</code> 应用于一个整数，或将
+<code>KPH</code> 应用于一个整数。</p>
+<p>现在，我可以回答关于开车的问题了。魁北克的城镇通常限速每小时 50
+公里。新英格兰的城镇通常限速每小时 25 或 30 英里。已知一公里等于 5/8
+英里，哪种速度更快？</p>
+<p>462a. ⟨transcript 459a⟩ +≡　◁ 461c 462b ▷</p>
+<pre class="text"><code>speed&lt; : (speed speed -&gt; bool)
+faster : (speed speed -&gt; speed)</code></pre>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> speed&lt; </span>(speed1 speed2)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">case</span> (PAIR speed1 speed2)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(PAIR (MPH n1) (MPH n2)) (<span class="op">&lt;</span> n1 n2)<span class="op">]</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(PAIR (KPH n1) (KPH n2)) (<span class="op">&lt;</span> n1 n2)<span class="op">]</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(PAIR (MPH n1) (KPH n2)) (<span class="op">&lt;</span> (<span class="op">*</span> <span class="dv">5</span> n1) (<span class="op">*</span> <span class="dv">8</span> n2))<span class="op">]</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(PAIR (KPH n1) (MPH n2)) (<span class="op">&lt;</span> (<span class="op">*</span> <span class="dv">8</span> n1) (<span class="op">*</span> <span class="dv">5</span> n2))<span class="op">]</span>))</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> faster </span>(speed1 speed2)</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">if</span> (speed&lt; speed1 speed2) speed2 speed1))</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>-&gt; (faster (KPH <span class="dv">50</span>) (MPH <span class="dv">30</span>))</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>(KPH <span class="dv">50</span>) : speed</span></code></pre></div>
+<h2 id="p486-polymorphic-constructors">具有多态构造器的数据类型</h2>
+<p>真正要紧的是我是否遵守了限速。在魁北克和新英格兰，限速就是一个速度。但在北美西部和欧洲的某些地区，没有速度限制。因此，限速可以用以下两种形式之一来表示：</p>
+<ul>
+<li><code>(SOME s)</code>，表示标示的限速为速度 <code>s</code></li>
+<li><code>NONE</code>，表示没有标示限速</li>
+</ul>
+<p>462b. ⟨transcript 459a⟩ +≡　◁ 462a 462c ▷</p>
+<pre class="text"><code>legal-speed? : (speed (option speed) -&gt; bool)</code></pre>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> legal-speed? </span>(my-speed limit)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">case</span> limit</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(SOME <span class="kw">max</span>) (<span class="kw">not</span> (speed&lt; <span class="kw">max</span> my-speed))<span class="op">]</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>NONE <span class="dv">#t</span><span class="op">]</span>))</span></code></pre></div>
+<p>在限速每小时 110 公里的路段，我能以每小时 65
+英里的速度行驶吗？在不限速的德国高速公路上呢？</p>
+<p>462c. ⟨transcript 459a⟩ +≡　◁ 462b 462d ▷</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>-&gt; (legal-speed? (MPH <span class="dv">65</span>) (SOME (KPH <span class="dv">110</span>)))</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span> : bool</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>-&gt; (legal-speed? (MPH <span class="dv">65</span>) NONE)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span> : bool</span></code></pre></div>
+<p>值构造器 <code>SOME</code> 和 <code>NONE</code>
+还有许多其他用途。例如，它们可以描述在关联列表中查找键 <code>k</code>
+的结果：</p>
+<ul>
+<li><code>(SOME v)</code>，如果键 <code>k</code> 关联着值
+<code>v</code></li>
+<li><code>NONE</code>，如果键 <code>k</code> 不存在</li>
+</ul>
+<p>它们还可以描述从文件中读取一行的结果：</p>
+<ul>
+<li><code>(SOME s)</code>，其中 <code>s</code>
+是一个字符串，表示文件的下一行</li>
+<li><code>NONE</code>，如果已经到达文件末尾</li>
+</ul>
+<p>如果 <code>SOME</code>
+可以用于速度、字符串或类型未知的值，它必须具有什么类型？多态类型。值构造器
+<code>SOME</code> 和 <code>NONE</code> 属于 µML 的内置
+<code>option</code> 类型，这个类型照搬自完整的 Standard ML。</p>
+<p>462d. ⟨transcript 459a⟩ +≡　◁ 462c 463c ▷</p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>-&gt; SOME</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>&lt;function&gt; : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a -&gt; (option &#39;a)))</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>-&gt; NONE</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>NONE : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (option &#39;a))</span></code></pre></div>
+<p><code>option</code>
+类型并非原语；它是用普通用户代码预定义的。其定义使用显式的
+<code>data</code> 形式，给出类型构造器 <code>option</code>
+的种类，以及值构造器 <code>SOME</code> 和 <code>NONE</code>
+的完整类型：</p>
+<p>463a. ⟨predefined µML types 463a⟩ ≡　473a ▷</p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(data (<span class="op">*</span> <span class="op">=&gt;</span> <span class="op">*</span>) option</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  <span class="op">[</span>SOME : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a -&gt; (option &#39;a)))<span class="op">]</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="op">[</span>NONE : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (option &#39;a))<span class="op">]</span>)</span></code></pre></div>
+<p>如果你更喜欢简洁的记法，µML 中的任何代数数据类型也都可以用
+<code>implicit-data</code> 定义：</p>
+<p>463b. ⟨transcript of implicit definitions 463b⟩ ≡</p>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>-&gt; (implicit-data <span class="op">[</span>&#39;a<span class="op">]</span> option</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>        NONE</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>SOME of &#39;a<span class="op">]</span>)</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>option@<span class="op">{</span><span class="dv">2</span><span class="op">}</span> :: (<span class="op">*</span> <span class="op">=&gt;</span> <span class="op">*</span>)</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>NONE : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (option@<span class="op">{</span><span class="dv">2</span><span class="op">}</span> &#39;a))</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>SOME : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a -&gt; (option@<span class="op">{</span><span class="dv">2</span><span class="op">}</span> &#39;a)))</span></code></pre></div>
+<p>但 <code>option@{2}</code> 是什么？！它是刚刚定义的
+<code>option</code>
+类型的<em>打印名</em>。后缀“<code>@{2}</code>”告诉你，这个类型是对 µML
+内置 <code>option</code> 类型的<em>重新定义</em>。类型
+<code>option</code> 和 <code>option@{2}</code>
+不兼容；适用于其中一个类型的函数无法用于另一个类型。这种不兼容性是数据类型定义的<em>生成性</em>带来的结果（第
+8.5 节）。</p>
+<p>无论如何定义 <code>NONE</code> 和
+<code>SOME</code>，它们都是多态的。如果在一个函数中使用它们，该函数也可能是多态的。例如，函数
+<code>get-opt</code> 接受一个类型为 <code>(option 'a)</code>
+的值和一个类型为 <code>'a</code>
+的默认值，返回可选值中的值或默认值：</p>
+<p>463c. ⟨transcript 459a⟩ +≡　◁ 462d 463d ▷</p>
+<pre class="text"><code>get-opt : (forall [&#39;a] ((option &#39;a) &#39;a -&gt; &#39;a))</code></pre>
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> get-opt </span>(maybe default)</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">case</span> maybe</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(SOME a) a<span class="op">]</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>NONE     default<span class="op">]</span>))</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>get-opt : (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((option &#39;a) &#39;a -&gt; &#39;a))</span></code></pre></div>
+<h2 id="p487-recursive-data-types">递归数据类型</h2>
+<p>在数据类型定义中，值构造器可以接受一个具有正在定义的类型的实参——这就使数据类型具有递归性。最好的简单例子是列表；另一个很好的简单例子是二叉树。在每个内部节点处，一棵简单的二叉树可以携带一个类型为
+<code>'a</code> 的值，以及左右两棵子树：</p>
+<p>463d. ⟨transcript 459a⟩ +≡　◁ 463c 463e ▷</p>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>-&gt; (data (<span class="op">*</span> <span class="op">=&gt;</span> <span class="op">*</span>) bt</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>BTNODE  : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a (bt &#39;a) (bt &#39;a) -&gt; (bt &#39;a)))<span class="op">]</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>BTEMPTY : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (bt &#39;a))<span class="op">]</span>)</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>bt :: (<span class="op">*</span> <span class="op">=&gt;</span> <span class="op">*</span>)</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>BTNODE : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a (bt &#39;a) (bt &#39;a) -&gt; (bt &#39;a)))</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>BTEMPTY : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (bt &#39;a))</span></code></pre></div>
+<p>这样一棵树的元素可以按先序列出（节点在子节点之前）：</p>
+<p>463e. ⟨transcript 459a⟩ +≡　◁ 463d 464a ▷</p>
+<pre class="text"><code>preorder-elems : (forall [&#39;a] ((bt &#39;a) -&gt; (list &#39;a)))</code></pre>
+<div class="sourceCode" id="cb24"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> preorder-elems </span>(t)</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">case</span> t</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>BTEMPTY &#39;()<span class="op">]</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>(BTNODE a left right)</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>        (<span class="kw">cons</span> a (<span class="kw">append</span> (preorder-elems left) (preorder-elems right)))<span class="op">]</span>))</span></code></pre></div>
+<p>再来看一个测试用例：</p>
+<p>464a. ⟨transcript 459a⟩ +≡　◁ 463e 464b ▷</p>
+<pre class="text"><code>single-node : (forall [&#39;a] (&#39;a -&gt; (bt &#39;a)))</code></pre>
+<div class="sourceCode" id="cb26"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> single-node </span>(a)</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>      (BTNODE a BTEMPTY BTEMPTY))</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>-&gt; (val int-bt</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>      (BTNODE <span class="dv">1</span></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>          (BTNODE <span class="dv">2</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>              BTEMPTY</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>              (single-node <span class="dv">3</span>))</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>          (BTNODE <span class="dv">4</span></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>              (BTNODE <span class="dv">5</span></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>                  (single-node <span class="dv">6</span>)</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>                  (single-node <span class="dv">7</span>))</span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>              (single-node <span class="dv">8</span>))))</span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>-&gt; (preorder-elems int-bt)</span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span>) : (<span class="kw">list</span> int)</span></code></pre></div>
+<p>对于二叉<em>搜索</em>树（我们的例子并不是），经典的遍历方式是中序遍历：先左子树，再节点，最后右子树。</p>
+<p>464b. ⟨transcript 459a⟩ +≡　◁ 464a 464c ▷</p>
+<pre class="text"><code>inorder-elems : (forall [&#39;a] ((bt &#39;a) -&gt; (list &#39;a)))</code></pre>
+<div class="sourceCode" id="cb28"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> inorder-elems </span>(t)</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">case</span> t</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>BTEMPTY &#39;()<span class="op">]</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(BTNODE a left right)</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">append</span> (inorder-elems left) (<span class="kw">cons</span> a (inorder-elems right)))<span class="op">]</span>))</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>-&gt; (inorder-elems int-bt)</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>(<span class="dv">2</span> <span class="dv">3</span> <span class="dv">1</span> <span class="dv">6</span> <span class="dv">5</span> <span class="dv">7</span> <span class="dv">4</span> <span class="dv">8</span>) : (<span class="kw">list</span> int)</span></code></pre></div>
+<p>与列表一样，二叉树也支持映射、过滤和折叠操作。</p>
+<p>464c. ⟨transcript 459a⟩ +≡　◁ 464b 465 ▷</p>
+<pre class="text"><code>bt-map : (forall [&#39;a &#39;b] ((&#39;a -&gt; &#39;b) (bt &#39;a) -&gt; (bt &#39;b)))</code></pre>
+<div class="sourceCode" id="cb30"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> bt-map </span>(f t)</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">case</span> t</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>BTEMPTY BTEMPTY<span class="op">]</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span>(BTNODE a left right)</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>         (BTNODE (f a) (bt-map f left) (bt-map f right))<span class="op">]</span>))</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>-&gt; (preorder-elems (bt-map (<span class="kw">lambda</span> (n) (<span class="op">*</span> n n)) int-bt))</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>(<span class="dv">1</span> <span class="dv">4</span> <span class="dv">9</span> <span class="dv">16</span> <span class="dv">25</span> <span class="dv">36</span> <span class="dv">49</span> <span class="dv">64</span>) : (<span class="kw">list</span> int)</span></code></pre></div>
+<p>练习 14 的一部分要求为二叉搜索树编写折叠函数。</p>
+<h2
+id="p488-single-constructor-types">各自只有一个值构造器的数据类型</h2>
+<p>通常，一个代数数据类型会定义不止一种形成构造值的方式，也就是不止一个值构造器。不过，只含一个构造器的代数数据类型也很有用，<code>pair</code>
+类型就是一例：</p>
+<p>464d. ⟨predefined µML functions 458⟩ +≡　◁ 458 464e ▷</p>
+<div class="sourceCode" id="cb31"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(data (<span class="op">*</span> <span class="op">*</span> <span class="op">=&gt;</span> <span class="op">*</span>) pair</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>  <span class="op">[</span>PAIR : (forall <span class="op">[</span>&#39;a &#39;b<span class="op">]</span> (&#39;a &#39;b -&gt; (pair &#39;a &#39;b)))<span class="op">]</span>)</span></code></pre></div>
+<p>有了这个定义，函数 <code>pair</code>、<code>fst</code> 和
+<code>snd</code> 就不必像在 nano-ML
+中那样实现为原语；它们可以用普通用户代码定义：</p>
+<p>464e. ⟨predefined µML functions 458⟩ +≡　◁ 464d 474c ▷</p>
+<div class="sourceCode" id="cb32"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(val pair PAIR)</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> fst </span>(p)</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">case</span> p <span class="op">[</span>(PAIR x <span class="op">_</span>) x<span class="op">]</span>))</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> snd </span>(p)</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">case</span> p <span class="op">[</span>(PAIR <span class="op">_</span> y) y<span class="op">]</span>))</span></code></pre></div>
+<p>（由于模式匹配更符合惯用法，函数 <code>fst</code> 和 <code>snd</code>
+很少使用，但为了与 nano-ML 兼容，这里仍然提供它们。）</p>
+<p>像 <code>pair</code>
+这样只有一个构造器的类型，通常有两种不同用法：</p>
+<ul>
+<li><p>当唯一的构造器像 <code>PAIR</code>
+一样接受多个实参时，代数数据类型充当记录类型。这种用法可以由语法糖支持；µML
+提供了 <code>record</code>
+定义形式，它经去语法糖变换成为一个数据类型定义和一系列函数定义。</p></li>
+<li><p>当唯一的构造器接受一个实参时，代数数据类型相当于给其他某个类型重新命名。最常被重新命名的类型，是那些有多种含义的类型，例如整数和布尔值；举例来说，为了区分身高和体重，我们可以给
+<code>int</code> 重新命名：</p>
+<ol start="465" type="1">
+<li>⟨transcript 459a⟩ +≡　◁ 464c 470b ▷</li>
+</ol>
+<div class="sourceCode" id="cb33"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>-&gt; (data <span class="op">*</span> height <span class="op">[</span>HEIGHT : (int -&gt; height)<span class="op">]</span>)</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>-&gt; (data <span class="op">*</span> weight <span class="op">[</span>WEIGHT : (int -&gt; weight)<span class="op">]</span>)</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>-&gt; (val h (HEIGHT <span class="dv">196</span>))</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>(HEIGHT <span class="dv">196</span>) : height</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>-&gt; (val w (WEIGHT <span class="dv">87</span>))</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>(WEIGHT <span class="dv">87</span>) : weight</span></code></pre></div>
+<p>在完整的 ML
+中，这种重新命名的运行时开销为零；运行时，<code>(HEIGHT 196)</code>
+与单独的 <code>196</code> 的表示完全相同。</p></li>
+</ul>
+<h2 id="p489-sum-of-products">积类型之和：一种通用表示</h2>
+<p>代数数据类型能够表达我们对一个“像样的”类型定义机制所要求的全部可能性。这些可能性可以用类型论的语言来表达：</p>
+<ul>
+<li>值可以具有多种形式的类型，称为<em>和类型</em>。</li>
+<li>汇集多个部分的类型，称为<em>积类型</em>。<a href="#fn1"
+class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a></li>
+<li>某个部分与整体同类的类型，称为<em>递归类型</em>。</li>
+</ul>
+<p>乍看起来，代数数据类型似乎只是一种和类型：每种形式对应一个值构造器。但由于每个值构造器可以携带任意多个部分，代数数据类型是<em>积类型之和</em>。而且，其他形式都可以作为它的特例来表达：像
+<code>traffic-light</code> 那样不携带值，它就是纯粹的和；或者像
+<code>pair</code>
+那样定义一个只有一个值构造器的类型，它就是纯粹的积。</p>
+<p>由于代数数据类型能够表达和、积及递归，从技术角度说，它们是通用的。但在一种更重要、较少涉及技术的意义上，它们也是通用的：积类型之和是数据结构的极佳模型。例如，链表是积类型之和，二叉树也是，本书各处的抽象语法树也是。每个程序员都必须知道如何在任何语言中编写积类型之和的表示。作为例子，我将讨论两种语言或语言族：C
+语言，即第 1 至第 4
+章使用的语言（也是世界计算基础设施所用的语言）；以及面向对象语言，这是一个流行了二十余年、甚至可能占据主导地位的语言族。</p>
+<p>在 C 中，通用的积类型之和不容易编码。C 的 <code>union</code>
+类型实现了和，但 <code>union</code>
+类型的值并不记录它所表示的是哪一种选择——这项信息必须另存为一个标记。因此，一般而言，积类型之和需要用一个结构体表示，其中既包含标记，也包含由若干结构体组成的联合。不过，有一种重要而常见的特例：一个和仅有两种形式，其中只有一种携带积。这种情况下，积类型之和可以用一个指针表示：</p>
+<ul>
+<li>携带积的形式，用一个指针表示，它指向包含这个积的结构体，该结构体通常分配在堆上。</li>
+<li>不携带积的形式，用 <code>NULL</code> 指针表示。</li>
+</ul>
+<p>这种表示很适合列表、二叉树以及 <code>option</code>
+之类的数据。尤其是，它支持一种简单高效的检验方式来识别数据的形式：判断指针是否为
+<code>NULL</code>。</p>
+<p>在面向对象语言（第 10
+章）中，每当不同形式的对象协同实现同一个抽象时，就会出现积类型之和。每个单独的对象都是一个积：它所有<em>实例变量</em>（有时称为<em>成员</em>或<em>字段</em>）的值的积。而一组相关对象，就是这些积的和，各语言有各自的方式来指称这组对象。例如，在
+Smalltalk 中，它是响应同一协议的一组对象；在 Java
+中，它是实现同一接口的一组对象；在 C++
+中，它是所属类都继承自同一超类的一组对象。</p>
+<p>有了这些通用的概念，我们就可以在完整的编程语言 µML
+的背景下研究代数数据类型了。从程序员的角度来看，内容包括对类型定义、<code>case</code>
+表达式和模式匹配的非形式化描述及示例；使用代数数据类型进行等式推理；以及将模式匹配扩展到其他语言构造。从理论研究者的角度来看，内容包括生成性及其对类型等价的影响；用户定义类型的理论；以及
+<code>case</code> 表达式的理论。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p>如果你对这些名称感到好奇，可以选取
+<code>bool</code> 和 <code>traffic-light</code>
+这样的一些有限类型，然后数一数，像“布尔值或信号灯”这样的和，以及像“布尔值和信号灯”这样的积，各自有多少个值。还要注意，这里的“积”就是你可能在数学课上学过的笛卡尔积。<a
+href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="8.html" title="8 第 8 章 用户定义的代数类型（及模式匹配）">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.2.html" title="8.2 µML 中的代数数据类型">下一章 →</a></nav>
+</main></body>
+</html>

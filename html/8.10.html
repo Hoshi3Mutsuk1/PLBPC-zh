@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8.10 小结</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="8.9.html" title="8.9 代数数据类型的真实面貌">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.11.html" title="8.11 练习导言">下一章 →</a></nav>
+<p class="source">原 PDF 第 525-527 页 · 原书第 501、502、503 页</p>
+<h1 id="p525-summary">8.10 小结</h1>
+<p>case
+表达式和模式匹配不仅简化了条件逻辑，还减少了访问积类型值（记录）各部分所需的样板代码。使用模式匹配的分句式定义，还能让函数定义看起来与函数的代数定律极为相似。许多程序员非常看重模式匹配的简洁性和可读性，有时甚至比类型推断更为看重。</p>
+<h2 id="p525-key-words-and-phrases">8.10.1 关键词与短语</h2>
+<p><strong>代数数据类型（algebraic data type）</strong>
+一种数据类型，其值可以是所列举的一组备选形式之一，每种备选形式都是由一个独有的<strong>值构造器</strong>创建的<strong>构造值</strong>。一个类型的每个值构造器，都可以应用于给定类型的其他值，从而使整个代数数据类型成为一个<strong>积类型之和</strong>。</p>
+<p><strong>case 表达式（case expression）</strong>
+核心语言中<strong>代数数据类型</strong>的消去形式。它检查一个称为<strong>被匹配对象</strong>的<strong>构造值</strong>，并提供一系列备选分支，每个分支左边是一个<strong>模式</strong>，右边是一个表达式。对
+case 表达式求值时，由模式与被匹配对象相匹配的第一个分支决定结果。</p>
+<p><strong>分句式定义（clausal definition）</strong>
+一种函数定义形式。分句式定义写成一系列分句，每个分句把函数应用于一个<strong>模式</strong>，并将该应用与右侧的一个表达式用等号连接。应用函数时，执行模式相匹配的第一个分句。分句式定义经过去语法糖变换后，成为函数体是
+<strong>case 表达式</strong>的普通定义。</p>
+<p><strong>构造值（constructed value）</strong>
+将<strong>值构造器</strong>应用于一个或多个值所创建的值。也可以是一个不接受任何实参的值构造器本身。</p>
+<p><strong>生成性（generativity）</strong>
+如果一种定义形式所定义的事物与所有其他事物都不同，即使其他事物的定义看起来完全相同，那么这种定义形式就具有生成性。<strong>代数数据类型</strong>的定义通常具有生成性，这意味着该类型及其值构造器，与其他定义引入的类型和值构造器都不同，即使其他定义使用相同的类型名字和相同的构造器名字也是如此。</p>
+<p><strong>模式（pattern）</strong> <strong>case
+表达式</strong>所独有的一种语法形式。模式是字面量、变量，或者应用于模式的<strong>值构造器</strong>。将模式中的每个变量替换成某个实际的值，所得的任何<strong>构造值</strong>都与该模式匹配。</p>
+<p><strong>模式匹配（pattern matching）</strong> 在 <strong>case
+表达式</strong>中选择分支的算法。在工业级编译器和解释器中，模式匹配由高效的自动机实现，该自动机由
+case 表达式中的模式编译而成。</p>
+<p><strong>被匹配对象（scrutinee）</strong> 在 <strong>case
+表达式</strong>中接受检查的代数数据类型的值。</p>
+<p><strong>积类型之和（sum of products）</strong>
+描述一组结构化的值，这组值是一个带判别标记的联合（和），其中和的每个元素都可以携带一组类似记录的其他值（积）。一般来说，<strong>代数数据类型</strong>就是积类型之和。在面向对象语言中，给定类的一组子类也可以构成积类型之和。</p>
+<p><strong>类型缩写（type abbreviation）</strong>
+一种定义形式，使程序员能够向环境中添加一个新名字，该名字指向程序中已有的类型。在某些语言中，类型缩写可以像类型构造器一样接受参数。与<strong>用户定义类型</strong>对照。</p>
+<p><strong>用户定义类型（user-defined type）</strong>
+一种定义形式，使程序员能够向环境中添加一个新的具名类型。通常，新类型与任何已有类型都不同，使得这种类型定义形式<strong>具有生成性</strong>。与<strong>类型缩写</strong>对照。</p>
+<p><strong>值构造器（value constructor）</strong>
+<strong>代数数据类型</strong>中一种备选形式的名字。值构造器既可能本身就是一个<strong>构造值</strong>，也可能应用于实参而生成构造值。值构造器还用于构成
+case
+表达式所用的<strong>模式</strong>。除了一些非常古老的编程语言，通常只看词法形式就能区分值构造器和变量。例如，值构造器可以用大写字母开头，而变量则不可以。</p>
+<h2 id="p526-further-reading">8.10.2 延伸阅读</h2>
+<p>最早探索代数数据类型的是实验性语言 HOPE，Burstall、MacQueen 和
+Sannella（1980）对其作了介绍。除了其他考虑，Burstall
+及其同事还希望支持用户定义类型，帮助程序员避免漏掉情况，并避免让
+<code>null?</code>、<code>car</code> 和 <code>cdr</code>
+这类函数的名字充斥环境；他们用模式匹配取代了这些函数。</p>
+<p>代数数据类型并非一定要封闭：Millstein、Bleckner 和
+Chambers（2004）提出了一种使其可以扩展的设计。遗憾的是，这种设计未能流行起来。</p>
+<p>本章的类型理论和操作语义大量借鉴了 <em>Definition of Standard
+ML</em>（《Standard ML 定义》，Milner
+等，1997）。这部《定义》值得一读，但读来有两个难点。第一，它描述一整门语言，无法避开其中的复杂性。第二，它的记法可能难以理解：规则不仅依赖不同判断形式之间的细微差别，还依赖一些隐含前提，而这些前提仅在某些节的开头被简略提及。不过，所有实质内容都在其中；尽管我不能称《定义》为优雅之作，但我很欣赏它的精省。建议阅读《定义》时，同时备有
+<em>Commentary</em>（《评注》，Milner 和
+Tofte，1991）；其中不仅有讨论，还包含许多与本书问题类似的完整解例。</p>
+<p>如果你想钻研《Standard ML
+定义》，我还得补充两点提醒。首先，我觉得其中的术语很难适应。例如，我认为《定义》使用“类型名字”和“类型构造器”这两个词的方式，正好对应我使用“类型构造器”和“类型名字”的方式。（我坚持自己的用法。）其次，如今人们普遍认为，《定义》对生成性的处理不够好：它太像对某个实现的描述，引入的机制太多，推理起来也可能过于困难。一个出人意料的替代方案，是将具有生成性的数据定义视为具有生成性的<em>模块</em>的特例（Harper
+和 Stone，2000）。Dreyer、Crary 和
+Harper（2003）在一篇技术性很强却十分出色的论文中，进一步发展了这一思路。</p>
+<p>代数数据类型适合做一些很好的扩展。在附录 S
+中，你可以读到存在量化的值构造器和广义代数数据类型（GADTs）。Mitchell 和
+Plotkin（1988）提出用存在量化来编码抽象类型；Perry（1991）最早提出将其用于值构造器。Hinze（2003）精彩地介绍了
+GADT，Pottier 和 Régis-Gianas（2006）以及 Ramsey、Dias 和 Peyton
+Jones（2010）则展示了一些很好的应用。</p>
+<p>Baudinet 和 MacQueen（1985）最早描述了如何将 ML
+模式匹配编译为决策树；他们声称该问题是 NP
+完全的，并提出了若干启发式方法。Scott 和
+Ramsey（2000）的初步实验表明，在实践中，选择哪种启发式方法可能并不重要；他们还给出了模式匹配编译器的伪代码。不过，这一领域的权威工作来自
+Maranget（2008），他仔细比较了决策树与回溯自动机。Maranget
+还开发了新的启发式方法，以及一套很好的实验评估方法。在另一篇论文中，Maranget（2007）介绍了穷尽性和冗余性检查。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="8.9.html" title="8.9 代数数据类型的真实面貌">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.11.html" title="8.11 练习导言">下一章 →</a></nav>
+</main></body>
+</html>

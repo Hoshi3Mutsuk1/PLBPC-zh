@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8 第 8 章 用户定义的代数类型（及模式匹配）</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="part2.html" title="第二部分 大规模编程">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.1.html" title="8.1 case 表达式与模式匹配">下一章 →</a></nav>
+<p class="source">原 PDF 第 480-482 页 · 原书第 456、457、458 页</p>
+<h1 id="p481-user-defined-algebraic-types">8
+用户定义的代数类型（及模式匹配）</h1>
+<h2 id="p480-chapter-contents">第八章目录</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>节号</th>
+<th>标题</th>
+<th>印刷页</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>8.1</td>
+<td>case 表达式与模式匹配</td>
+<td>459</td>
+</tr>
+<tr class="even">
+<td>8.2</td>
+<td>µML 中的代数数据类型</td>
+<td>466</td>
+</tr>
+<tr class="odd">
+<td>8.2.1</td>
+<td>模式匹配的求值</td>
+<td>468</td>
+</tr>
+<tr class="even">
+<td>8.2.2</td>
+<td>区分值构造器与变量</td>
+<td>469</td>
+</tr>
+<tr class="odd">
+<td>8.2.3</td>
+<td>数据类型定义的类型检查与求值</td>
+<td>471</td>
+</tr>
+<tr class="even">
+<td>8.2.4</td>
+<td>预定义代数数据类型</td>
+<td>473</td>
+</tr>
+<tr class="odd">
+<td>8.2.5</td>
+<td>预定义函数中的模式匹配</td>
+<td>475</td>
+</tr>
+<tr class="even">
+<td>8.3</td>
+<td>使用 case 表达式进行等式推理</td>
+<td>476</td>
+</tr>
+<tr class="odd">
+<td>8.4</td>
+<td>语法糖：无处不在的模式</td>
+<td>480</td>
+</tr>
+<tr class="even">
+<td>8.5</td>
+<td>类型生成性与类型等价</td>
+<td>483</td>
+</tr>
+<tr class="odd">
+<td>8.5.1</td>
+<td>类型构造器的表示与生成</td>
+<td>485</td>
+</tr>
+<tr class="even">
+<td>8.6</td>
+<td>µML 的抽象语法与值</td>
+<td>485</td>
+</tr>
+<tr class="odd">
+<td>8.7</td>
+<td>用户定义类型的理论与实现</td>
+<td>486</td>
+</tr>
+<tr class="even">
+<td>8.7.1</td>
+<td>用类型相容性检查数据类型定义</td>
+<td>487</td>
+</tr>
+<tr class="odd">
+<td>8.7.2</td>
+<td>将类型语法翻译为类型</td>
+<td>489</td>
+</tr>
+<tr class="even">
+<td>8.7.3</td>
+<td>值构造器的运行时表示</td>
+<td>490</td>
+</tr>
+<tr class="odd">
+<td>8.8</td>
+<td>case 表达式的理论与实现</td>
+<td>490</td>
+</tr>
+<tr class="even">
+<td>8.8.1</td>
+<td>case 表达式与模式匹配的求值</td>
+<td>490</td>
+</tr>
+<tr class="odd">
+<td>8.8.2</td>
+<td>case 表达式与模式匹配的类型推断</td>
+<td>495</td>
+</tr>
+<tr class="even">
+<td>8.9</td>
+<td>代数数据类型的真实面貌</td>
+<td>499</td>
+</tr>
+<tr class="odd">
+<td>8.9.1</td>
+<td>语法</td>
+<td>499</td>
+</tr>
+<tr class="even">
+<td>8.9.2</td>
+<td>额外检查：穷尽性与冗余性</td>
+<td>499</td>
+</tr>
+<tr class="odd">
+<td>8.9.3</td>
+<td>高效实现</td>
+<td>500</td>
+</tr>
+<tr class="even">
+<td>8.10</td>
+<td>小结</td>
+<td>501</td>
+</tr>
+<tr class="odd">
+<td>8.10.1</td>
+<td>关键词语</td>
+<td>501</td>
+</tr>
+<tr class="even">
+<td>8.10.2</td>
+<td>延伸阅读</td>
+<td>502</td>
+</tr>
+<tr class="odd">
+<td>8.11</td>
+<td>练习</td>
+<td>503</td>
+</tr>
+<tr class="even">
+<td>8.11.1</td>
+<td>提取练习与其他简答题</td>
+<td>504</td>
+</tr>
+<tr class="odd">
+<td>8.11.2</td>
+<td>理解模式匹配</td>
+<td>505</td>
+</tr>
+<tr class="even">
+<td>8.11.3</td>
+<td>模式匹配：列表与序对</td>
+<td>505</td>
+</tr>
+<tr class="odd">
+<td>8.11.4</td>
+<td>列表与 option 上的高阶函数</td>
+<td>506</td>
+</tr>
+<tr class="even">
+<td>8.11.5</td>
+<td>仅针对 option 的函数</td>
+<td>506</td>
+</tr>
+<tr class="odd">
+<td>8.11.6</td>
+<td>使用 order 的函数</td>
+<td>507</td>
+</tr>
+<tr class="even">
+<td>8.11.7</td>
+<td>树结构</td>
+<td>508</td>
+</tr>
+<tr class="odd">
+<td>8.11.8</td>
+<td>等式推理</td>
+<td>515</td>
+</tr>
+<tr class="even">
+<td>8.11.9</td>
+<td>语法糖</td>
+<td>515</td>
+</tr>
+<tr class="odd">
+<td>8.11.10</td>
+<td>类型生成性</td>
+<td>517</td>
+</tr>
+<tr class="even">
+<td>8.11.11</td>
+<td>用户定义类型</td>
+<td>518</td>
+</tr>
+<tr class="odd">
+<td>8.11.12</td>
+<td>模式匹配的理论与实现</td>
+<td>518</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>表示是编程的本质。……战略性的突破，更多时候来自重新设计数据或表的表示。这才是程序的核心所在。给我看流程图，却把表藏起来，我仍会一头雾水。给我看表，我通常就不需要流程图了；流程自会一目了然。</p>
+<p>Fred Brooks，《人月神话》，第 9 章</p>
+</blockquote>
+<p>第一至七章并没有给我们多少组织数据的方式。S
+表达式很好，但你或许已经注意到，它们就像一种高级汇编语言，你还得在其上亲手构建自己的数据结构。对于大规模编程，这还不够——程序员需要定义形状和内容明确的正规数据结构。合适的数据定义机制必须能表达以下可能性：</p>
+<ul>
+<li>数据可以有多种<em>形式</em>，如同 C 的 <code>union</code>。</li>
+<li>数据可以有多个<em>部分</em>，如同 C 的 <code>struct</code>。</li>
+<li>一个或多个部分可以与整体同类，也就是说，数据可以是<em>递归的</em>。</li>
+</ul>
+<p>所有这些可能性都可以用<em>代数数据类型</em>表达。再加上前几章介绍的基本类型、函数类型和数组类型，代数数据类型足以描述任意规模的数据表示，并对其进行类型检查。它们在
+ML 语言族及其衍生语言中随处可见，包括 Standard
+ML、OCaml、Haskell、Agda、Coq/Gallina 和 Idris。</p>
+<p>代数数据类型可以加入任何语言；本章将其加入 nano-ML，形成新语言
+µML。为此，需要新增一类值、一种查看这些值的表达式形式，以及一种引入这些类型和值的定义形式。</p>
+<p>新增的这类值称为<em>构造值</em>。将某个<em>值构造器</em>应用于零个或多个其他值，就能得到构造值。不过，在语法上，零参数值构造器不写成应用形式；零参数值构造器本身就是一个值。例如，<code>'()</code>
+是列表的一个值构造器，它不需要参数，因此也是一个构造值。<code>cons</code>
+也是列表的值构造器，但它需要参数，所以要构成一个构造值，就必须将
+<code>cons</code> 应用于另外两个值：一个元素和一个列表。</p>
+<p>我们通过 <em>case
+表达式</em>询问、观察、消去并审视一个构造值。对于任何数据，case
+表达式都提供了简洁易读的语法，用来提出一个关键问题：它是怎样形成的，由哪些部分组成？case
+表达式借助模式得到答案：模式可以匹配某个特定的值构造器；匹配成功时，还可以给构造器所应用的每个值命名。例如，模式
+<code>(cons y ys)</code> 匹配任意 cons 单元，匹配成功时，将名字
+<code>y</code> 绑定到 car，将 <code>ys</code> 绑定到 cdr。</p>
+<p>case 表达式与模式匹配消除了
+<code>null?</code>、<code>car</code>、<code>cdr</code>、<code>fst</code>
+和 <code>snd</code>
+等函数带来的繁琐。你只需列出数据可能具有的形式，并在每种形式中直接给各部分命名。所得代码简短清晰，操作所处的抽象层次也高于
+Scheme 或 C 代码。配上适当的语法糖，代码甚至可以很像代数定律（第 8.4
+节）。</p>
+<p>case
+表达式检查一个被匹配对象，并包含一串分支，每个分支将一个模式与一个右侧表达式关联起来。如果这些分支没有覆盖所有可能情况，编译器还能告诉你遗漏了哪种情况（练习
+38）。例如，可以用 case 表达式判断一个列表是否为空；被匹配对象是形式参数
+<code>xs</code>，有两个分支，分别对应列表的两种形式。</p>
+<p><strong>458. ⟨predefined µML functions 458⟩ ≡</strong> 464d ▷</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">null?</span> : (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((<span class="kw">list</span> &#39;a) -&gt; bool))</span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> null? </span>(xs)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">case</span> xs</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>(<span class="kw">cons</span> y ys) <span class="dv">#t</span><span class="op">]</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>&#39;()         <span class="dv">#f</span><span class="op">]</span>))</span></code></pre></div>
+<p>每个分支的左侧是模式，右侧是结果。</p>
+<p>模式由值构造器构成，每个值构造器都属于唯一的类型。一种新的定义形式——<em>数据定义</em>——将类型及其构造器加入基中；这里的基包括类型环境和值环境。在
+µML 中，这种定义形式有“隐式”和“显式”两种写法。<code>implicit-data</code>
+模仿 Standard ML 的 <code>datatype</code>
+形式，简单易用，几乎不可能写错。不过，<code>implicit-data</code>
+实际上是 µML 显式 <code>data</code>
+形式的语法糖；后者完整地写出新类型的<em>种类</em>以及各个值构造器的<em>类型</em>。</p>
+<p>数据定义可以任意命名新类型。例如，可以将一个新的代数数据类型命名为
+<code>int</code>，此时它会隐藏内建的
+<code>int</code>。在解释器中，这些类型名字被翻译为内部类型（第 8.5
+节）。</p>
+<p>代数数据类型既支持新的编程实践，也需要新的理论技术，本章将兼顾这两方面。</p>
+<ul>
+<li>编程实践通过编程示例（第 8.1 和 8.2 节）、求值的非形式化说明（第 8.2
+节）和一些简单练习（第 8.11 节）来展示，帮助你掌握足够的 Standard
+ML，以便修改从第五章起出现的解释器。与第二章一样，编程可以包括对使用代数数据类型的代码进行等式推理（第
+8.3 节）；语法糖也可以让编程更愉快，这在 ML、Haskell
+等语言中十分常见（第 8.4 节）。</li>
+<li>即使两个类型具有相同结构，要判断它们何时仍是不同的类型，也需要<em>类型生成性</em>理论（第
+8.5
+节）。代数数据类型还需要相应的类型理论和操作语义，来描述用户编写的类型定义（第
+8.7 节），以及带模式匹配的 case 表达式（第 8.8
+节）。这些理论和语义都在我的解释器中得到实现。</li>
+</ul>
+<p>通过章末练习，可以培养理论与实现两方面的技能。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="part2.html" title="第二部分 大规模编程">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.1.html" title="8.1 case 表达式与模式匹配">下一章 →</a></nav>
+</main></body>
+</html>

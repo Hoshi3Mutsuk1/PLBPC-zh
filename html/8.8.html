@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8.8 case 表达式的理论与实现</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="8.7.html" title="8.7 用户定义类型的理论与实现">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.9.html" title="8.9 代数数据类型的真实面貌">下一章 →</a></nav>
+<p class="source">原 PDF 第 514-523 页 · 原书第 490、491、492、493、494、495、496、497、498、499 页</p>
+<h1 id="p514-case-expressions">8.8 case 表达式的理论与实现</h1>
+<p>模式匹配的操作语义和类型理论适用于任何具有模式匹配 <code>case</code>
+表达式的语言。</p>
+<h2 id="p514-evaluation">8.8.1 case 表达式的求值与模式匹配</h2>
+<p>如 8.2.1 节所示，<code>case</code>
+表达式求值时逐一尝试各个分支，选取模式与被匹配对象相匹配的第一个分支。如果一次模式匹配尝试成功，就产生一个环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>，它绑定模式中出现的变量。如果模式匹配尝试失败，我就说它产生
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>†</mo><annotation encoding="application/x-tex">\dagger</annotation></semantics></math>（读作“失败”，不过可以想象成刺入心脏的一把匕首）。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>†</mo><annotation encoding="application/x-tex">\dagger</annotation></semantics></math>
+不是环境、值、表达式，也不是我们此前见过的任何东西；它是一个表示模式匹配失败的新符号。我用元变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
+表示模式匹配的结果，它或者是环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>，或者是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>†</mo><annotation encoding="application/x-tex">\dagger</annotation></semantics></math>。</p>
+<p>因此，匹配判断采用形式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>p</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><mi>r</mi></mrow><annotation encoding="application/x-tex">\langle p,v\rangle\rightarrowtail r</annotation></semantics></math>：</p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>判断</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>p</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\langle p,v\rangle\rightarrowtail\rho&#39;</annotation></semantics></math></td>
+<td>模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+与值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+匹配，产生绑定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>；</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>p</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><mo>†</mo></mrow><annotation encoding="application/x-tex">\langle p,v\rangle\rightarrowtail\dagger</annotation></semantics></math></td>
+<td>模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+与值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+不匹配。</td>
+</tr>
+</tbody>
+</table></div>
+<p>由于模式只在 <code>case</code>
+表达式的上下文中进行匹配，要理解模式匹配，就从 <code>case</code>
+表达式开始。</p>
+<p><code>case</code> 表达式求值时，首先对被匹配对象
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值，这一步不涉及模式匹配。一旦对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值得到值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，操作语义就把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+作为字面量表达式放回被匹配对象的位置。这个技巧免去了一种特殊的判断形式，否则就需要用它依次尝试将
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+与各分支匹配。这个技巧由下面的规则实现：</p>
+<h3 id="p515-table-8-7">表 8.7：µML 类型系统与代码的对应关系</h3>
+<p>（另见第 432 页的表 7.3。）</p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>类型系统</th>
+<th>概念</th>
+<th>解释器</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math></td>
+<td>定义</td>
+<td><code>def</code>（第 486 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math></td>
+<td>表达式</td>
+<td><code>exp</code>（第 486 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math></td>
+<td>类型语法</td>
+<td><code>tyex</code>（第 486 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math></td>
+<td>变量</td>
+<td><code>name</code>（第 303 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math></td>
+<td>值构造器</td>
+<td><code>vcon</code>（第 486 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math></td>
+<td>模式</td>
+<td><code>pat</code>（第 486 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math></td>
+<td>语法中的类型名</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></td>
+<td>类型变量</td>
+<td><code>tyvar</code>（第 408 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math></td>
+<td>类型构造器</td>
+<td><code>tycon</code>（第 485 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math></td>
+<td>类型构造器集合</td>
+<td>隐藏在 <code>freshTycon</code> 内部（第 S449 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math></td>
+<td>类型</td>
+<td><code>ty</code>（第 408 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>,</mo><mo>∀</mo><mi>α</mi><mi>.</mi><mi>τ</mi></mrow><annotation encoding="application/x-tex">\sigma,\forall\alpha.\tau</annotation></semantics></math></td>
+<td>类型方案</td>
+<td><code>type_scheme</code>（第 408 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math></td>
+<td>类型环境</td>
+<td><code>type_env</code>（第 435 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Γ</mi><mn>1</mn></msub><mo>⊎</mo><msub><mi>Γ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\Gamma_1\uplus\Gamma_2</annotation></semantics></math></td>
+<td>不交并</td>
+<td><code>disjointUnion</code>（第 497 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>+</mo><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma+\Gamma&#39;</annotation></semantics></math></td>
+<td>扩展</td>
+<td><code>&lt;+&gt;</code>（第 305 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math></td>
+<td>约束</td>
+<td><code>con</code>（第 436 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>1</mn></msub><mo>∼</mo><msub><mi>τ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\tau_1\sim\tau_2</annotation></semantics></math></td>
+<td>相等约束</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\tau_1</annotation></semantics></math>
+<code>~</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\tau_2</annotation></semantics></math>（第
+436 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>∧</mo><msub><mi>C</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">C_1\land C_2</annotation></semantics></math></td>
+<td>合取</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>
+<code>/\</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>2</mn></msub><annotation encoding="application/x-tex">C_2</annotation></semantics></math>（第
+436 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖳</mi></mstyle><annotation encoding="application/x-tex">\mathsf T</annotation></semantics></math></td>
+<td>平凡约束</td>
+<td><code>TRIVIAL</code>（第 436 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>⋀</mo><mi>i</mi></msub><msub><mi>C</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\bigwedge_i C_i</annotation></semantics></math></td>
+<td>合取</td>
+<td><code>conjoinConstraints</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>C</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[C_1,\ldots,C_n]</annotation></semantics></math>（第
+436 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>⊢</mo><mi>t</mi><mo>⤳</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">\Delta\vdash t\leadsto\tau::\kappa</annotation></semantics></math></td>
+<td>类型精化</td>
+<td><code>txType</code>（第 S455 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>≼</mo><mi>μ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">\sigma\preccurlyeq\mu::\kappa</annotation></semantics></math></td>
+<td>类型相容性</td>
+<td><code>validate</code>（第 S450 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">C,\Gamma\vdash e:\tau</annotation></semantics></math></td>
+<td>类型推断</td>
+<td><code>ty</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mi>C</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">e=(\tau,C)</annotation></semantics></math>（片段
+497a）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>p</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>:</mo><mi>τ</mi><mo>→</mo><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">C,\Gamma\vdash[p\ e]:\tau\to\tau&#39;</annotation></semantics></math></td>
+<td>类型推断</td>
+<td><code>choicetype</code><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>→</mo><mi>τ</mi><mi>′</mi><mo>,</mo><mi>C</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">((p,e),\Gamma)=(\tau\to\tau&#39;,C)</annotation></semantics></math>（第
+497 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>,</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mi>p</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">C,\Gamma,\Gamma&#39;\vdash p:\tau</annotation></semantics></math></td>
+<td>类型推断</td>
+<td><code>pattype</code><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo>,</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mi>′</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>C</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(p,\Gamma)=(\Gamma&#39;,\tau,C)</annotation></semantics></math>（第
+498 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><mi>Γ</mi><mo>,</mo><mi>Δ</mi><mo>,</mo><mi>M</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\langle d,\Gamma,\Delta,M\rangle\to\Gamma&#39;</annotation></semantics></math></td>
+<td>类型推断</td>
+<td><code>typdef</code><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>d</mi><mo>,</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mi>′</mi><mo>,</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(d,\Gamma)=(\Gamma&#39;,s)</annotation></semantics></math>（第
+439 页），还有 <code>typeDataDef</code>（第 489 页）</td>
+</tr>
+</tbody>
+</table></div>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mi>v</mi><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mo>CASE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><mi>…</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mi>v</mi><mi>′</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>CASE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><mi>…</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mi>v</mi><mi>′</mi></mrow></mfrac><mi>.</mi><mspace width="1.0em"></mspace><mtext mathvariant="normal">(CaseScrutinee)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\langle e,\rho,\sigma\rangle\Downarrow v\qquad\langle\operatorname{CASE}(\operatorname{LITERAL}(v),[p_1\ e_1],\ldots,[p_n\ e_n]),\rho,\sigma\rangle\Downarrow v&#39;}{\langle\operatorname{CASE}(e,[p_1\ e_1],\ldots,[p_n\ e_n]),\rho,\sigma\rangle\Downarrow v&#39;}.\quad\text{(CaseScrutinee)}
+</annotation></semantics></math></p>
+<p>一旦被匹配对象成为字面量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，就可以开始模式匹配。</p>
+<p>被匹配对象的值总是先与第一个模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mn>1</mn></msub><annotation encoding="application/x-tex">p_1</annotation></semantics></math>
+匹配。如果匹配成功，产生环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>，那么
+<code>case</code> 表达式的值就是在扩展环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>+</mo><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho+\rho&#39;</annotation></semantics></math>
+中对相应右侧表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+求值得到的值。</p>
+<h3 id="p516-table-8-8">表 8.8：µML 操作语义与代码的对应关系</h3>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>语义</th>
+<th>概念</th>
+<th>解释器</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math></td>
+<td>表达式</td>
+<td><code>exp</code>（第 486 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math></td>
+<td>变量</td>
+<td><code>name</code>（第 303 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math></td>
+<td>值构造器</td>
+<td><code>vcon</code>（第 486 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math></td>
+<td>模式</td>
+<td><code>pat</code>（第 486 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math></td>
+<td>值</td>
+<td><code>value</code>（第 486 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>+</mo><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho+\rho&#39;</annotation></semantics></math></td>
+<td>扩展</td>
+<td><code>&lt;+&gt;</code>（第 305 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mn>1</mn></msub><mo>⊎</mo><msub><mi>ρ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\rho_1\uplus\rho_2</annotation></semantics></math></td>
+<td>不交并</td>
+<td><code>disjointUnion</code>（第 497 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>p</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\langle p,v\rangle\rightarrowtail\rho&#39;</annotation></semantics></math></td>
+<td>模式匹配成功</td>
+<td><code>match</code><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo>,</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">(p,v)=\rho&#39;</annotation></semantics></math>（第
+494 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>p</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><mo>†</mo></mrow><annotation encoding="application/x-tex">\langle p,v\rangle\rightarrowtail\dagger</annotation></semantics></math></td>
+<td>模式匹配失败</td>
+<td><code>match(p,v)</code> 引发 <code>Doesn'tMatch</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>p</mi><mn>1</mn></msub><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><mi>ρ</mi><mi>′</mi><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>+</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mi>v</mi><mi>′</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>CASE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><mi>…</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mi>v</mi><mi>′</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(CaseMatch)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\langle p_1,v\rangle\rightarrowtail\rho&#39;\qquad\langle e_1,\rho,\sigma+\rho&#39;\rangle\Downarrow v&#39;}{\langle\operatorname{CASE}(\operatorname{LITERAL}(v),[p_1\ e_1],\ldots,[p_n\ e_n]),\rho,\sigma\rangle\Downarrow v&#39;}\quad\text{(CaseMatch)}
+</annotation></semantics></math></p>
+<p>对于任意两个环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>，都定义了扩展
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>+</mo><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho+\rho&#39;</annotation></semantics></math>：把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>
+的绑定加入环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>，就扩展了它。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mo>dom</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo>+</mo><mi>ρ</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mo>dom</mo><mi>ρ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi><mi>′</mi></mtd></mtr><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo>+</mo><mi>ρ</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left"><mi>ρ</mi><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mtd><mtd columnalign="left"><mrow><mtext mathvariant="normal">if </mtext><mspace width="0.333em"></mspace></mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mi>′</mi></mtd></mtr><mtr><mtd columnalign="left"><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mtd><mtd columnalign="left"><mrow><mtext mathvariant="normal">if </mtext><mspace width="0.333em"></mspace></mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><mi>ρ</mi><mi>′</mi></mtd></mtr></mtable></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}\operatorname{dom}(\rho+\rho&#39;)&amp;=\operatorname{dom}\rho\cup\operatorname{dom}\rho&#39;\\(\rho+\rho&#39;)(x)&amp;=\begin{cases}\rho&#39;(x),&amp;\text{if }x\in\operatorname{dom}\rho&#39;\\\rho(x),&amp;\text{if }x\notin\operatorname{dom}\rho&#39;\end{cases}\end{aligned}
+</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>+</mo><annotation encoding="application/x-tex">+</annotation></semantics></math>
+运算也可以表示用一组绑定扩展环境：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>=</mo><mi>ρ</mi><mo>+</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\rho\{x_1\mapsto v_1,\ldots,x_n\mapsto v_n\}=\rho+\{x_1\mapsto v_1,\ldots,x_n\mapsto v_n\}.
+</annotation></semantics></math></p>
+<p>回到 <code>case</code>
+表达式：如果第一个模式不匹配，会怎样？求值就继续尝试下一个模式。操作语义从
+<code>case</code> 表达式中去掉分支
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[p_1\ e_1]</annotation></semantics></math>，然后对一个以
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[p_2\ e_2]</annotation></semantics></math>
+为第一个分支的新 <code>case</code> 表达式求值：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>p</mi><mn>1</mn></msub><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><mo>†</mo><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mo>CASE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><mi>…</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mi>v</mi><mi>′</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>CASE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><mi>…</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mi>v</mi><mi>′</mi></mrow></mfrac><mi>.</mi><mspace width="1.0em"></mspace><mtext mathvariant="normal">(CaseFail)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\langle p_1,v\rangle\rightarrowtail\dagger\qquad\langle\operatorname{CASE}(\operatorname{LITERAL}(v),[p_2\ e_2],\ldots,[p_n\ e_n]),\rho,\sigma\rangle\Downarrow v&#39;}{\langle\operatorname{CASE}(\operatorname{LITERAL}(v),[p_1\ e_1],\ldots,[p_n\ e_n]),\rho,\sigma\rangle\Downarrow v&#39;}.\quad\text{(CaseFail)}
+</annotation></semantics></math></p>
+<p>如果已经没有其他分支，也就是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n=1</annotation></semantics></math>，又会怎样？此时没有适用的规则。操作语义卡住，而解释器引发
+<code>RuntimeError</code> 异常。</p>
+<p>每条规则都实现为函数 <code>ev</code> 的一个分句。为避免无限循环，处理
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>CASE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>c</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{CASE}(\operatorname{LITERAL}(v),cs)</annotation></semantics></math>
+的分句必须位于处理
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>CASE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><mi>c</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{CASE}(e,cs)</annotation></semantics></math>
+的分句之前。匹配判断由函数 <code>match</code> 实现：匹配成功时返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>；否则引发异常
+<code>Doesn'tMatch</code>。后一种情形下，就该尝试余下的分支了。</p>
+<ol start="492" type="1">
+<li>⟨more alternatives for ev for nano-ML and µML 492⟩≡ (S429a) 493a
+▷</li>
+</ol>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>match : pat * value -&gt; value env</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>&lt;+&gt;   : &#39;a env * &#39;a env -&gt; &#39;a env</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>| ev (CASE (LITERAL v,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>                     (p, e) :: choices)) =</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">let</span> <span class="kw">val</span> rho&#39; = match (p, v)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>      <span class="kw">in</span>  eval (e, rho &lt;+&gt; rho&#39;)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>      <span class="kw">end</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>      <span class="kw">handle</span> Doesn&#39;tMatch =&gt; ev (CASE (LITERAL v, choices)))</span></code></pre></div>
+<p>如果没有分支与 <code>LITERAL</code> 形式匹配，那么这个
+<code>case</code> 表达式就匹配失败。</p>
+<p>493a. ⟨more alternatives for ev for nano-ML and µML 492⟩+≡ (S429a)
+◁492 493b ▷</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>| ev (CASE (LITERAL v, [])) =</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>     <span class="kw">raise</span> RuntimeError (<span class="st">&quot;&#39;case&#39; does not match &quot;</span> ^ valueString v)</span></code></pre></div>
+<p>如果被匹配对象
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+尚未求值，<code>ev</code> 就递归调用自身对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值，把所得的值放进一个 <code>LITERAL</code>
+表达式，再尾调用自身来选择分支。</p>
+<p>493b. ⟨more alternatives for ev for nano-ML and µML 492⟩+≡ (S429a)
+◁493a</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>| ev (CASE (e, choices)) =</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>     ev (CASE (LITERAL (ev e), choices))</span></code></pre></div>
+<p>知道了匹配如何使用之后，就可以详细、形式化地考察它如何工作。先从一个简单而常见的特例开始：把值构造器应用于一个变量列表。形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.222em"></mspace><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>x</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(K\ x_1\ \cdots\ x_m)</annotation></semantics></math>
+的模式与形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>VCON</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{VCON}(K,[v_1,\ldots,v_m])</annotation></semantics></math>
+的值匹配。这种情形可以用一条专门的规则描述：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>m</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> all distinct</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><mi>ρ</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>m</mi></msub><mo>↦</mo><msub><mi>v</mi><mi>m</mi></msub><mo stretchy="false" form="postfix">}</mo></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.222em"></mspace><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>x</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mo>VCON</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><mi>ρ</mi></mrow></mfrac><mi>.</mi><mspace width="1.0em"></mspace><mtext mathvariant="normal">(Specialized match rule)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}x_1,\ldots,x_m\text{ all distinct}\\\rho=\{x_1\mapsto v_1,\ldots,x_m\mapsto v_m\}\end{gathered}}{\langle(K\ x_1\ \cdots\ x_m),\operatorname{VCON}(K,[v_1,\ldots,v_m])\rangle\rightarrowtail\rho}.\quad\text{(Specialized match rule)}
+</annotation></semantics></math></p>
+<p>下面的例子展示了这种情形：</p>
+<p>493c. ⟨transcript 459a⟩+≡ ◁488b 494a ▷</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">case</span> &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>) [(cons x xs) (cons x (reverse xs))])</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>(<span class="dv">1</span> <span class="dv">5</span> <span class="dv">4</span> <span class="dv">3</span> <span class="dv">2</span>) : (<span class="dt">list</span> <span class="dt">int</span>)</span></code></pre></div>
+<p>这个简单情形很容易处理：把每个变量绑定到对应的值。不过它过于简单；在实际代码中，模式可以嵌套任意多层。嵌套让理论更复杂，但会使代码更简单，8.1
+节中的一些交通信号灯例子以及本书各处的 Standard ML
+代码都说明了这一点。如果想理解程序员为什么喜欢代数数据类型，不妨试试嵌套模式。等你确信它们值得拥有，理解这套理论也就容易些了。</p>
+<p>一般来说，值构造器
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+出现在模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+中时，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+所应用的不是变量列表，而是子模式列表：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.222em"></mspace><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>p</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">p=(K\ p_1\ \cdots\ p_m)</annotation></semantics></math>。每个子模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>i</mi></msub><annotation encoding="application/x-tex">p_i</annotation></semantics></math>
+都可能引入新变量，所有这些变量的绑定都必须合并起来。同一变量若出现在多个绑定中，就会造成歧义；操作语义在合并绑定时用一种新运算——不交并——来避免这种歧义。</p>
+<p>环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\rho_1</annotation></semantics></math>
+与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\rho_2</annotation></semantics></math>
+的不交并记作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mn>1</mn></msub><mo>⊎</mo><msub><mi>ρ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\rho_1\uplus\rho_2</annotation></semantics></math>，当且仅当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>dom</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>∩</mo><mo>dom</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo>=</mo><mi>∅</mi></mrow><annotation encoding="application/x-tex">\operatorname{dom}\rho_1\cap\operatorname{dom}\rho_2=\emptyset</annotation></semantics></math>
+时有定义：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mo>dom</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>⊎</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mo>dom</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>∪</mo><mo>dom</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>⊎</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left"><msub><mi>ρ</mi><mn>1</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mtd><mtd columnalign="left"><mrow><mtext mathvariant="normal">if </mtext><mspace width="0.333em"></mspace></mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><msub><mi>ρ</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd columnalign="left"><msub><mi>ρ</mi><mn>2</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mtd><mtd columnalign="left"><mrow><mtext mathvariant="normal">if </mtext><mspace width="0.333em"></mspace></mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><msub><mi>ρ</mi><mn>2</mn></msub><mi>.</mi></mtd></mtr></mtable></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}\operatorname{dom}(\rho_1\uplus\rho_2)&amp;=\operatorname{dom}\rho_1\cup\operatorname{dom}\rho_2,\\(\rho_1\uplus\rho_2)(x)&amp;=\begin{cases}\rho_1(x),&amp;\text{if }x\in\operatorname{dom}\rho_1\\\rho_2(x),&amp;\text{if }x\in\operatorname{dom}\rho_2.\end{cases}\end{aligned}
+</annotation></semantics></math></p>
+<p>如果模式匹配失败，没有产生环境，又该怎么办？可以把不交并扩展到所有模式匹配结果：失败与任何结果的不交并仍是失败：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>†</mo><mo>⊎</mo><mi>ρ</mi><mo>=</mo><mo>†</mo><mspace width="2.0em"></mspace><mi>ρ</mi><mo>⊎</mo><mo>†</mo><mo>=</mo><mo>†</mo><mspace width="2.0em"></mspace><mo>†</mo><mo>⊎</mo><mo>†</mo><mo>=</mo><mo>†</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\dagger\uplus\rho=\dagger\qquad\rho\uplus\dagger=\dagger\qquad\dagger\uplus\dagger=\dagger.
+</annotation></semantics></math></p>
+<p>这个扩展后的定义由附录 S 中的函数 <code>disjointUnion</code>
+实现。利用它，匹配构造器应用时，只需合并各个实参模式的匹配结果：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>p</mi><mi>i</mi></msub><mo>,</mo><msub><mi>v</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><msub><mi>r</mi><mi>i</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>m</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>r</mi><mo>=</mo><msub><mi>r</mi><mn>1</mn></msub><mo>⊎</mo><mi>⋯</mi><mo>⊎</mo><msub><mi>r</mi><mi>m</mi></msub></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.222em"></mspace><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>p</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mo>VCON</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><mi>r</mi></mrow></mfrac><mi>.</mi><mspace width="1.0em"></mspace><mtext mathvariant="normal">(MatchVcon)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}\langle p_i,v_i\rangle\rightarrowtail r_i,\quad1\le i\le m\\r=r_1\uplus\cdots\uplus r_m\end{gathered}}{\langle(K\ p_1\ \cdots\ p_m),\operatorname{VCON}(K,[v_1,\ldots,v_m])\rangle\rightarrowtail r}.\quad\text{(MatchVcon)}
+</annotation></semantics></math></p>
+<p>由于不交并满足结合律和交换律，结果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>i</mi></msub><annotation encoding="application/x-tex">r_i</annotation></semantics></math>
+可以按任意顺序合并。如果有任何子模式匹配失败，整个模式就匹配失败。</p>
+<p>如果值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+不是用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+构造的，构造器模式也会匹配失败。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>v</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> does not have the form </mtext><mspace width="0.333em"></mspace></mrow><mo>VCON</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.222em"></mspace><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>p</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><mo>†</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(FailVcon)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{v\text{ does not have the form }\operatorname{VCON}(K,[v_1,\ldots,v_m])}{\langle(K\ p_1\ \cdots\ p_m),v\rangle\rightarrowtail\dagger}\quad\text{(FailVcon)}
+</annotation></semantics></math></p>
+<p>其他模式的匹配规则简单得多。裸值构造器只与自身匹配，不产生绑定。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>K</mi><mo>,</mo><mo>VCON</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(MatchBareVcon)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{}{\langle K,\operatorname{VCON}(K,[])\rangle\rightarrowtail\{\}}\quad\text{(MatchBareVcon)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>v</mi><mo>≠</mo><mo>VCON</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>K</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><mo>†</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(FailBareVcon)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{v\ne\operatorname{VCON}(K,[])}{\langle K,v\rangle\rightarrowtail\dagger}\quad\text{(FailBareVcon)}
+</annotation></semantics></math></p>
+<p>通配符与任何值匹配，不产生绑定。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>WILDCARD</mo><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(MatchWildcard)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{}{\langle\operatorname{WILDCARD},v\rangle\rightarrowtail\{\}}\quad\text{(MatchWildcard)}
+</annotation></semantics></math></p>
+<p>变量与任何值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+匹配，并产生一个把自身绑定到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+的绑定。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>x</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(MatchVar)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{}{\langle x,v\rangle\rightarrowtail\{x\mapsto v\}}\quad\text{(MatchVar)}
+</annotation></semantics></math></p>
+<p>任意模式与任意值的匹配结果，都由上面的六条规则确定。下面再看一个例子及其推导，这次使用嵌套模式：</p>
+<p>494a. ⟨transcript 459a⟩+≡ ◁493c 499 ▷</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">case</span> &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>) [(cons x1 (cons x2 xs))    (cons x2 (cons x1 xs))])</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>(<span class="dv">2</span> <span class="dv">1</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>) : (<span class="dt">list</span> <span class="dt">int</span>)</span></code></pre></div>
+<p>推导树在每个叶节点应用 MatchVar 规则，在每个内部节点应用 MatchVcon
+规则，具体如下：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mn>1</mn></mstyle><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mn>1</mn></mstyle><mo>↦</mo><mn>1</mn><mo stretchy="false" form="postfix">}</mo><mspace width="2.0em"></mspace><mstyle displaystyle="true"><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mn>2</mn></mstyle><mo>,</mo><mn>2</mn><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mn>2</mn></mstyle><mo>↦</mo><mn>2</mn><mo stretchy="false" form="postfix">}</mo><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mi>𝚜</mi></mstyle><mo>,</mo><mstyle mathvariant="monospace"><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>3</mn><mspace width="0.222em"></mspace><mn>4</mn><mspace width="0.222em"></mspace><mn>5</mn><mo stretchy="true" form="postfix">)</mo></mrow></mstyle><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mi>𝚜</mi></mstyle><mo>↦</mo><mstyle mathvariant="monospace"><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>3</mn><mspace width="0.222em"></mspace><mn>4</mn><mspace width="0.222em"></mspace><mn>5</mn><mo stretchy="true" form="postfix">)</mo></mrow></mstyle><mo stretchy="false" form="postfix">}</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mstyle mathvariant="monospace"><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝚌</mi><mi>𝚘</mi><mi>𝚗</mi><mi>𝚜</mi><mspace width="0.222em"></mspace><mi>𝚡</mi><mn>2</mn><mspace width="0.222em"></mspace><mi>𝚡</mi><mi>𝚜</mi><mo stretchy="true" form="postfix">)</mo></mrow></mstyle><mo>,</mo><mo>VCON</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚘</mi><mi>𝚗</mi><mi>𝚜</mi></mstyle><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><mn>2</mn><mo>,</mo><mstyle mathvariant="monospace"><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>3</mn><mspace width="0.222em"></mspace><mn>4</mn><mspace width="0.222em"></mspace><mn>5</mn><mo stretchy="true" form="postfix">)</mo></mrow></mstyle><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mn>2</mn></mstyle><mo>↦</mo><mn>2</mn><mo>,</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mi>𝚜</mi></mstyle><mo>↦</mo><mstyle mathvariant="monospace"><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>3</mn><mspace width="0.222em"></mspace><mn>4</mn><mspace width="0.222em"></mspace><mn>5</mn><mo stretchy="true" form="postfix">)</mo></mrow></mstyle><mo stretchy="false" form="postfix">}</mo></mrow></mfrac></mstyle></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mstyle mathvariant="monospace"><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝚌</mi><mi>𝚘</mi><mi>𝚗</mi><mi>𝚜</mi><mspace width="0.222em"></mspace><mi>𝚡</mi><mn>1</mn><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝚌</mi><mi>𝚘</mi><mi>𝚗</mi><mi>𝚜</mi><mspace width="0.222em"></mspace><mi>𝚡</mi><mn>2</mn><mspace width="0.222em"></mspace><mi>𝚡</mi><mi>𝚜</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mstyle><mo>,</mo><mo>VCON</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚘</mi><mi>𝚗</mi><mi>𝚜</mi></mstyle><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>,</mo><mo>VCON</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚘</mi><mi>𝚗</mi><mi>𝚜</mi></mstyle><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><mn>2</mn><mo>,</mo><mstyle mathvariant="monospace"><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>3</mn><mspace width="0.222em"></mspace><mn>4</mn><mspace width="0.222em"></mspace><mn>5</mn><mo stretchy="true" form="postfix">)</mo></mrow></mstyle><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mn>1</mn></mstyle><mo>↦</mo><mn>1</mn><mo>,</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mn>2</mn></mstyle><mo>↦</mo><mn>2</mn><mo>,</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mi>𝚜</mi></mstyle><mo>↦</mo><mstyle mathvariant="monospace"><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>3</mn><mspace width="0.222em"></mspace><mn>4</mn><mspace width="0.222em"></mspace><mn>5</mn><mo stretchy="true" form="postfix">)</mo></mrow></mstyle><mo stretchy="false" form="postfix">}</mo></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\frac{\langle\mathtt{x1},1\rangle\to\{\mathtt{x1}\mapsto1\}\qquad\dfrac{\langle\mathtt{x2},2\rangle\to\{\mathtt{x2}\mapsto2\}\quad\langle\mathtt{xs},\mathtt{&#39;(3\ 4\ 5)}\rangle\to\{\mathtt{xs}\mapsto\mathtt{&#39;(3\ 4\ 5)}\}}{\langle\mathtt{(cons\ x2\ xs)},\operatorname{VCON}(\mathtt{cons},[2,\mathtt{&#39;(3\ 4\ 5)}])\rangle\to\{\mathtt{x2}\mapsto2,\mathtt{xs}\mapsto\mathtt{&#39;(3\ 4\ 5)}\}}}{\langle\mathtt{(cons\ x1\ (cons\ x2\ xs))},\operatorname{VCON}(\mathtt{cons},[1,\operatorname{VCON}(\mathtt{cons},[2,\mathtt{&#39;(3\ 4\ 5)}])])\rangle\to\{\mathtt{x1}\mapsto1,\mathtt{x2}\mapsto2,\mathtt{xs}\mapsto\mathtt{&#39;(3\ 4\ 5)}\}}.
+</annotation></semantics></math></p>
+<p>这些规则由函数 <code>match</code> 实现。它通过返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>
+来实现判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>p</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\langle p,v\rangle\rightarrowtail\rho&#39;</annotation></semantics></math>，通过引发
+ML 异常 <code>Doesn'tMatch</code> 来实现判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>p</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">⟩</mo><mo>↣</mo><mo>†</mo></mrow><annotation encoding="application/x-tex">\langle p,v\rangle\rightarrowtail\dagger</annotation></semantics></math>。</p>
+<p>494b. ⟨definitions of match and Doesn’tMatch 494b⟩≡ (S438e)</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>match         : pat * value -&gt; value env <span class="co">(* or raises Doesn&#39;tMatch *)</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>disjointUnion : &#39;a env <span class="dt">list</span> -&gt; &#39;a env</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="kw">exception</span> Doesn&#39;tMatch       <span class="co">(* pattern-match failure *)</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> match (CONPAT (k, ps), CONVAL (k&#39;, vs)) =</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>       <span class="kw">if</span> k = k&#39; <span class="kw">then</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>          disjointUnion (ListPair.mapEq match (ps, vs))</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>       <span class="kw">else</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>          <span class="kw">raise</span> Doesn&#39;tMatch</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>  | match (CONPAT _, _) = <span class="kw">raise</span> Doesn&#39;tMatch</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>  | match (WILDCARD, _) = emptyEnv</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>  | match (PVAR x,   v) = bind (x, v, emptyEnv)</span></code></pre></div>
+<p>如果模式列表 <code>ps</code> 与值列表 <code>vs</code>
+的长度不同，函数 <code>ListPair.mapEq</code> 就会引发异常，但 µML
+的类型系统保证了这种情况不会发生。</p>
+<h2 id="p519-type-inference">8.8.2 case 表达式与模式匹配的类型推断</h2>
+<p>与其他类型系统一样，µML 的类型系统保证运行时计算不会“出错”。µML
+的类型系统扩展了 nano-ML 的类型系统，提供以下保证：</p>
+<ul>
+<li>使用 <code>CONVAL</code>
+构造值时，所用的值构造器应用于数目恰当、类型恰当的值。</li>
+<li>在每个模式中，每个值构造器都应用于数目恰当、类型恰当的子模式。</li>
+<li>在每个 <code>case</code>
+表达式中，每个分支的每个模式的类型都与被匹配对象的类型一致。每个模式中的每个变量所绑定的值，也都与被匹配对象的类型和值一致。</li>
+<li>在每个 <code>case</code>
+表达式中，所有右侧表达式具有相同类型，这也是整个 <code>case</code>
+表达式的类型。</li>
+</ul>
+<p>与任何类型系统一样，这些保证由类型形成规则、引入规则和消去规则共同提供。µML
+使用 nano-ML 的全部规则，再加上用于构造数据的规则。</p>
+<ul>
+<li>与其他支持代数数据类型的语言一样，类型形成由一个类似 Typed µScheme
+所用系统的种类系统管理；<code>implicit-data</code> 和 <code>data</code>
+两种定义形式都指定每个新类型的种类。</li>
+<li>构造数据的引入形式是有名字的值构造器。它的类型规则与有名字的变量的类型规则一样：在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+中查找类型。</li>
+<li>消去形式是包含模式的 <code>case</code> 表达式。本节讨论的就是
+<code>case</code> 表达式和模式的类型规则。</li>
+</ul>
+<p>与 nano-ML 一样，µML
+有两套类型规则：非确定性规则和基于约束的规则。</p>
+<h3 id="p519-nondeterministic-rules">case
+表达式、分支与模式的非确定性类型规则</h3>
+<p>µML 继承了 nano-ML
+的全部判断形式和规则。其基本的非确定性判断形式仍然是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma\vdash e:\tau</annotation></semantics></math>。不过，<code>case</code>
+表达式和模式匹配需要新的判断形式。最容易解释的形式用于处理
+<code>case</code> 表达式中的一个分支，判断形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>p</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>:</mo><mi>τ</mi><mo>→</mo><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma\vdash[p\ e]:\tau\to\tau&#39;</annotation></semantics></math>。其中类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+是模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+的类型，类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau&#39;</annotation></semantics></math>
+是表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的类型。非正式地说，这个判断表示：如果某个 <code>case</code>
+表达式在检查类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的表达式，而且模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+与该表达式的值匹配，那么在这次匹配的上下文中，表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau&#39;</annotation></semantics></math>。这个判断用于
+<code>case</code> 表达式的非确定性类型规则：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>Γ</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mi>i</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>:</mo><mi>τ</mi><mo>→</mo><mi>τ</mi><mi>′</mi><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr></mtable><mrow><mi>Γ</mi><mo>⊢</mo><mo>CASE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><mi>…</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi><mi>′</mi></mrow></mfrac><mi>.</mi><mspace width="1.0em"></mspace><mtext mathvariant="normal">(Case)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}\Gamma\vdash e:\tau\\\Gamma\vdash[p_i\ e_i]:\tau\to\tau&#39;,\quad1\le i\le n\end{gathered}}{\Gamma\vdash\operatorname{CASE}(e,[p_1\ e_1],\ldots,[p_n\ e_n]):\tau&#39;}.\quad\text{(Case)}
+</annotation></semantics></math></p>
+<p>每个模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>i</mi></msub><annotation encoding="application/x-tex">p_i</annotation></semantics></math>
+都与被匹配对象
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+具有相同类型，每个右侧表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+都具有类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau&#39;</annotation></semantics></math>，它也是整个
+<code>case</code> 表达式的类型。</p>
+<p>与动态语义一样，关键判断是模式匹配判断。也与动态语义一样，模式匹配会产生一个环境——这里是类型环境，而非值环境。不过，与动态语义相比，类型系统更复杂：</p>
+<ul>
+<li>类型推断不仅产生输出环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma&#39;</annotation></semantics></math>，给出模式中出现的变量的类型，还产生类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>，即整个模式的类型。</li>
+<li>动态语义只需要模式和待匹配的值作为输入，尤其不需要环境。但类型推断需要一个输入环境，告诉系统模式中出现的每个值构造器的类型。</li>
+</ul>
+<p>因此，模式匹配的类型判断以
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+为输入，产生
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma&#39;</annotation></semantics></math>
+作为输出。这个双输入、双输出的判断形式记作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>,</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mi>p</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma,\Gamma&#39;\vdash p:\tau</annotation></semantics></math>。这套记号的灵感来自表达式类型检查的记号（练习
+33）。</p>
+<p>当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+是裸值构造器时，它具有输入环境中为它给定的类型，并产生空的输出环境。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><mi>K</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Γ</mi><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>K</mi><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(PatBareVcon)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma\vdash K:\tau}{\Gamma,\{\}\vdash K:\tau}\quad\text{(PatBareVcon)}
+</annotation></semantics></math></p>
+<p>前提是对表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+的类型判断，它是一个值构造器。与值变量一样，值构造器也要经过查找和实例化：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>σ</mi><mspace width="2.0em"></mspace><mi>τ</mi><mi>′</mi><mo>≤</mo><mi>σ</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mi>K</mi><mo>:</mo><mi>τ</mi><mi>′</mi></mrow></mfrac><mi>.</mi><mspace width="1.0em"></mspace><mtext mathvariant="normal">(Vcon)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma(K)=\sigma\qquad\tau&#39;\leqslant\sigma}{\Gamma\vdash K:\tau&#39;}.\quad\text{(Vcon)}
+</annotation></semantics></math></p>
+<p>通配符模式可以具有任意类型，并产生空的输出环境。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mi>Γ</mi><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mo>WILDCARD</mo><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(PatWildcard)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{}{\Gamma,\{\}\vdash\operatorname{WILDCARD}:\tau}\quad\text{(PatWildcard)}
+</annotation></semantics></math></p>
+<p>变量模式也可以具有任意类型，它产生的输出环境把自身绑定到自己的类型。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mi>Γ</mi><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>τ</mi><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>x</mi><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(PatVar)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{}{\Gamma,\{x\mapsto\tau\}\vdash x:\tau}\quad\text{(PatVar)}
+</annotation></semantics></math></p>
+<p>最重要的模式，是把值构造器
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+应用于一个子模式列表的模式：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.222em"></mspace><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>p</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">p=(K\ p_1\ \cdots\ p_m)</annotation></semantics></math>。各个子模式的类型必须是值构造器的实参类型，整个模式的类型则是值构造器的结果类型。每个子模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>i</mi></msub><annotation encoding="application/x-tex">p_i</annotation></semantics></math>
+都可能引入新变量；整个模式产生的环境，是各子模式产生的环境的不交并（第
+493 页）。如果这个不交并没有定义，模式就不能通过类型检查。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>Γ</mi><mo>⊢</mo><mi>K</mi><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>m</mi></msub><mo>→</mo><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>Γ</mi><mo>,</mo><msub><mi>Γ</mi><mi>i</mi></msub><mi>′</mi><mo>⊢</mo><msub><mi>p</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>m</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>Γ</mi><mi>′</mi><mo>=</mo><msub><mi>Γ</mi><mn>1</mn></msub><mi>′</mi><mo>⊎</mo><mi>⋯</mi><mo>⊎</mo><msub><mi>Γ</mi><mi>m</mi></msub><mi>′</mi></mtd></mtr></mtable><mrow><mi>Γ</mi><mo>,</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.222em"></mspace><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>p</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(PatVcon)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}\Gamma\vdash K:\tau_1\times\cdots\times\tau_m\to\tau\\\Gamma,\Gamma_i&#39;\vdash p_i:\tau_i,\quad1\le i\le m\\\Gamma&#39;=\Gamma_1&#39;\uplus\cdots\uplus\Gamma_m&#39;\end{gathered}}{\Gamma,\Gamma&#39;\vdash(K\ p_1\ \cdots\ p_m):\tau}\quad\text{(PatVcon)}
+</annotation></semantics></math></p>
+<p>模式判断用于分支
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">[</mo><mi>p</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[p\ e]</annotation></semantics></math>
+的规则。对模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+进行类型判断会产生一组变量绑定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma&#39;</annotation></semantics></math>。用保存了
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+的绑定的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma&#39;</annotation></semantics></math>
+扩展
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>，形成一个上下文，再在该上下文中检查右侧表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo>,</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mi>p</mi><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><mi>Γ</mi><mo>+</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mi>′</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>p</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>:</mo><mi>τ</mi><mo>→</mo><mi>τ</mi><mi>′</mi></mrow></mfrac><mi>.</mi><mspace width="1.0em"></mspace><mtext mathvariant="normal">(Choice)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma,\Gamma&#39;\vdash p:\tau\qquad\Gamma+\Gamma&#39;\vdash e:\tau&#39;}{\Gamma\vdash[p\ e]:\tau\to\tau&#39;}.\quad\text{(Choice)}
+</annotation></semantics></math></p>
+<p>Choice 规则为 <code>case</code>
+表达式的非确定性类型理论画上了句号。</p>
+<h3 id="p521-constraint-rules">case
+表达式、分支与模式的基于约束的类型推断</h3>
+<p>为了把非确定性规则变成推断算法，我引入约束。与第 7
+章一样，未知类型的每次出现都用一个新鲜类型变量表示，并在每条规则内部约束多次出现的类型相等。下一页的图
+8.9 给出了这些规则。实现使用的 <code>ty</code> 表示与 nano-ML 相同。</p>
+<p>Case 规则检查被匹配对象和每个分支。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><msub><mi>C</mi><mi>e</mi></msub><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>C</mi><mi>i</mi></msub><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mi>i</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>C</mi><mi>′</mi><mo>=</mo><munder><mo>⋀</mo><mi>i</mi></munder><mo stretchy="false" form="prefix">{</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>∼</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>→</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> where </mtext><mspace width="0.333em"></mspace></mrow><mi>α</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is fresh</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><mi>C</mi><mo>=</mo><msub><mi>C</mi><mi>e</mi></msub><mo>∧</mo><mi>C</mi><mi>′</mi><mo>∧</mo><msub><mi>C</mi><mn>1</mn></msub><mo>∧</mo><mi>⋯</mi><mo>∧</mo><msub><mi>C</mi><mi>n</mi></msub></mtd></mtr></mtable><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>CASE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><mi>…</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>α</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(Case)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}C_e,\Gamma\vdash e:\tau\\C_i,\Gamma\vdash[p_i\ e_i]:\tau_i,\quad1\le i\le n\\C&#39;=\bigwedge_i\{\tau_i\sim(\tau\to\alpha)\},\text{ where }\alpha\text{ is fresh}\\C=C_e\land C&#39;\land C_1\land\cdots\land C_n\end{gathered}}{C,\Gamma\vdash\operatorname{CASE}(e,[p_1\ e_1],\ldots,[p_n\ e_n]):\alpha}\quad\text{(Case)}
+</annotation></semantics></math></p>
+<p>被匹配对象的判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>e</mi></msub><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">C_e,\Gamma\vdash e:\tau</annotation></semantics></math>
+由函数 <code>typeof</code> 实现（第 7 章），分支判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>i</mi></msub><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mi>i</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">C_i,\Gamma\vdash[p_i\ e_i]:\tau_i</annotation></semantics></math>
+由函数 <code>choicetype</code> 实现（本页底部）。集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>∼</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>→</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{\tau_i\sim(\tau\to\alpha)\}</annotation></semantics></math>
+中的每个约束，都是把内部函数 <code>constrainArrow</code> 应用于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\tau_i</annotation></semantics></math>
+构造出来的。</p>
+<p>497a. ⟨more alternatives for ty 497a⟩≡ (438c)</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>ty         : exp                    -&gt; ty * con</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>typeof     : exp * type_env         -&gt; ty * con</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>choicetype : (pat * exp) * type_env -&gt; ty * con</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>| ty (CASE (e, choices)) =</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>     <span class="kw">let</span> <span class="kw">val</span> (tau, c_e) =</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>                  typeof (e, Gamma)</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>         <span class="kw">val</span> (tau_i&#39;s, c_i&#39;s) =</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>                  ListPair.unzip (map (<span class="kw">fn</span> ch =&gt; choicetype (ch,Gamma)) choices)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>         <span class="kw">val</span> alpha = freshtyvar ()</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>         <span class="kw">fun</span> constrainArrow tau_i = tau_i ~ funtype ([tau], alpha)</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>         <span class="kw">val</span> c&#39; = conjoinConstraints (map constrainArrow tau_i&#39;s)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>         <span class="kw">val</span> c = c_e /\ c&#39; /\ conjoinConstraints c_i&#39;s</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>     <span class="kw">in</span>  (alpha, c)</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>     <span class="kw">end</span></span></code></pre></div>
+<p>函数 <code>ListPair.unzip</code>
+把由对组成的列表转换成由列表组成的对。</p>
+<p>分支的规则分别推断模式和表达式的类型：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>,</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mi>p</mi><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><mi>C</mi><mi>′</mi><mo>,</mo><mi>Γ</mi><mo>+</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mi>′</mi></mrow><mrow><mi>C</mi><mo>∧</mo><mi>C</mi><mi>′</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>p</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>:</mo><mi>τ</mi><mo>→</mo><mi>τ</mi><mi>′</mi></mrow></mfrac><mi>.</mi><mspace width="1.0em"></mspace><mtext mathvariant="normal">(Choice)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{C,\Gamma,\Gamma&#39;\vdash p:\tau\qquad C&#39;,\Gamma+\Gamma&#39;\vdash e:\tau&#39;}{C\land C&#39;,\Gamma\vdash[p\ e]:\tau\to\tau&#39;}.\quad\text{(Choice)}
+</annotation></semantics></math></p>
+<p>函数 <code>choicetype</code> 返回一个对，其中包含箭头类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>→</mo><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau\to\tau&#39;</annotation></semantics></math>
+和合取后的约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>∧</mo><mi>C</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">C\land C&#39;</annotation></semantics></math>。</p>
+<p>497b. ⟨definition of function choicetype 497b⟩≡ (S453a)</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>choicetype : (pat * exp) * type_env -&gt; ty * con</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> choicetype ((p, e), Gamma) =</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> <span class="kw">val</span> (Gamma&#39;, tau, c) = pattype (p, Gamma)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>            <span class="kw">val</span> (tau&#39;, c&#39;) = typeof (e, extendTypeEnv (Gamma, Gamma&#39;))</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>            <span class="kw">val</span> (ty,  con) = (funtype ([tau], tau&#39;), c /\ c&#39;)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>            <span class="kw">val</span> _ = ⟨check p, e, Gamma&#39;, Gamma, ty, <span class="kw">and</span> con for escaping skolem types S460f⟩</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>        <span class="kw">in</span>  (ty, con)</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span></span></code></pre></div>
+<p>组合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>+</mo><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma+\Gamma&#39;</annotation></semantics></math>
+由补充材料中定义的函数 <code>extendTypeEnv</code> 实现。（因为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+是 <code>type_env</code>，而非 <code>ty env</code>，所以不能用
+<code>&lt;+&gt;</code> 函数扩展它。）</p>
+<h3 id="p522-figure-8-9">图 8.9：case
+表达式、分支与模式的基于约束的规则</h3>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">C,\Gamma\vdash e:\tau</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><msub><mi>C</mi><mi>e</mi></msub><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>C</mi><mi>i</mi></msub><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mi>i</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>C</mi><mi>′</mi><mo>=</mo><munder><mo>⋀</mo><mi>i</mi></munder><mo stretchy="false" form="prefix">{</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>∼</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>→</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> where </mtext><mspace width="0.333em"></mspace></mrow><mi>α</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is fresh</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><mi>C</mi><mo>=</mo><msub><mi>C</mi><mi>e</mi></msub><mo>∧</mo><mi>C</mi><mi>′</mi><mo>∧</mo><msub><mi>C</mi><mn>1</mn></msub><mo>∧</mo><mi>⋯</mi><mo>∧</mo><msub><mi>C</mi><mi>n</mi></msub></mtd></mtr></mtable><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>CASE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><mi>…</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>α</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(Case)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}C_e,\Gamma\vdash e:\tau\\C_i,\Gamma\vdash[p_i\ e_i]:\tau_i,\quad1\le i\le n\\C&#39;=\bigwedge_i\{\tau_i\sim(\tau\to\alpha)\},\text{ where }\alpha\text{ is fresh}\\C=C_e\land C&#39;\land C_1\land\cdots\land C_n\end{gathered}}{C,\Gamma\vdash\operatorname{CASE}(e,[p_1\ e_1],\ldots,[p_n\ e_n]):\alpha}\quad\text{(Case)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>Γ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mi>.</mi><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>α</mi><mn>1</mn></msub><mi>′</mi><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mi>′</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> are fresh and distinct</mtext></mrow></mtd></mtr></mtable><mrow><mstyle mathvariant="sans-serif"><mi>𝖳</mi></mstyle><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>K</mi><mo>:</mo><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>α</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>α</mi><mn>1</mn></msub><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∘</mo><mi>⋯</mi><mo>∘</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>α</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>α</mi><mi>n</mi></msub><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(Vcon)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}\Gamma(K)=\forall\alpha_1,\ldots,\alpha_n.\tau\\\alpha_1&#39;,\ldots,\alpha_n&#39;\text{ are fresh and distinct}\end{gathered}}{\mathsf T,\Gamma\vdash K:((\alpha_1\mapsto\alpha_1&#39;)\circ\cdots\circ(\alpha_n\mapsto\alpha_n&#39;))\tau}\quad\text{(Vcon)}
+</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>p</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>:</mo><mi>τ</mi><mo>→</mo><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">C,\Gamma\vdash[p\ e]:\tau\to\tau&#39;</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>,</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mi>p</mi><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><mi>C</mi><mi>′</mi><mo>,</mo><mi>Γ</mi><mo>+</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mi>′</mi></mrow><mrow><mi>C</mi><mo>∧</mo><mi>C</mi><mi>′</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>p</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>:</mo><mi>τ</mi><mo>→</mo><mi>τ</mi><mi>′</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(Choice)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{C,\Gamma,\Gamma&#39;\vdash p:\tau\qquad C&#39;,\Gamma+\Gamma&#39;\vdash e:\tau&#39;}{C\land C&#39;,\Gamma\vdash[p\ e]:\tau\to\tau&#39;}\quad\text{(Choice)}
+</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>,</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mi>p</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">C,\Gamma,\Gamma&#39;\vdash p:\tau</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mstyle mathvariant="sans-serif"><mi>𝖳</mi></mstyle><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>K</mi><mo>:</mo><msub><mi>τ</mi><mi>K</mi></msub></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>C</mi><mi>i</mi></msub><mo>,</mo><mi>Γ</mi><mo>,</mo><msub><mi>Γ</mi><mi>i</mi></msub><mi>′</mi><mo>⊢</mo><msub><mi>p</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>m</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>C</mi><mo>=</mo><msub><mi>τ</mi><mi>K</mi></msub><mo>∼</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>m</mi></msub><mo>→</mo><mi>α</mi><mo>,</mo><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> where </mtext><mspace width="0.333em"></mspace></mrow><mi>α</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is fresh</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><mi>C</mi><mi>′</mi><mo>=</mo><msub><mi>C</mi><mn>1</mn></msub><mo>∧</mo><mi>⋯</mi><mo>∧</mo><msub><mi>C</mi><mi>m</mi></msub><mspace width="2.0em"></mspace><mi>Γ</mi><mi>′</mi><mo>=</mo><msub><mi>Γ</mi><mn>1</mn></msub><mi>′</mi><mo>⊎</mo><mi>⋯</mi><mo>⊎</mo><msub><mi>Γ</mi><mi>m</mi></msub><mi>′</mi></mtd></mtr></mtable><mrow><mi>C</mi><mo>∧</mo><mi>C</mi><mi>′</mi><mo>,</mo><mi>Γ</mi><mo>,</mo><mi>Γ</mi><mi>′</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.222em"></mspace><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>p</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>α</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(PatVcon)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}\mathsf T,\Gamma\vdash K:\tau_K\\C_i,\Gamma,\Gamma_i&#39;\vdash p_i:\tau_i,\quad1\le i\le m\\C=\tau_K\sim\tau_1\times\cdots\times\tau_m\to\alpha,\text{ where }\alpha\text{ is fresh}\\C&#39;=C_1\land\cdots\land C_m\qquad\Gamma&#39;=\Gamma_1&#39;\uplus\cdots\uplus\Gamma_m&#39;\end{gathered}}{C\land C&#39;,\Gamma,\Gamma&#39;\vdash(K\ p_1\ \cdots\ p_m):\alpha}\quad\text{(PatVcon)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mstyle mathvariant="sans-serif"><mi>𝖳</mi></mstyle><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>K</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mstyle mathvariant="sans-serif"><mi>𝖳</mi></mstyle><mo>,</mo><mi>Γ</mi><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>K</mi><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(PatBareVcon)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\mathsf T,\Gamma\vdash K:\tau}{\mathsf T,\Gamma,\{\}\vdash K:\tau}\quad\text{(PatBareVcon)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>α</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is fresh</mtext></mrow></mrow><mrow><mstyle mathvariant="sans-serif"><mi>𝖳</mi></mstyle><mo>,</mo><mi>Γ</mi><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mo>WILDCARD</mo><mo>:</mo><mi>α</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(PatWildcard)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\alpha\text{ is fresh}}{\mathsf T,\Gamma,\{\}\vdash\operatorname{WILDCARD}:\alpha}\quad\text{(PatWildcard)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>α</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is fresh</mtext></mrow></mrow><mrow><mstyle mathvariant="sans-serif"><mi>𝖳</mi></mstyle><mo>,</mo><mi>Γ</mi><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>α</mi><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>x</mi><mo>:</mo><mi>α</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(PatVar)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\alpha\text{ is fresh}}{\mathsf T,\Gamma,\{x\mapsto\alpha\}\vdash x:\alpha}\quad\text{(PatVar)}
+</annotation></semantics></math></p>
+<p>函数 <code>pattype</code> 有四种情形，每种情形对应一条规则。</p>
+<ol start="498" type="1">
+<li>⟨definition of function pattype 498⟩≡ (S453a)</li>
+</ol>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>pattype : pat * type_env -&gt; type_scheme env * ty * con</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> pattype (p <span class="kw">as</span> CONPAT (vcon, pats <span class="kw">as</span> _ :: _), Gamma) =</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>       <span class="kw">let</span> <span class="kw">val</span> vcon_tau = pvconType (vcon, Gamma)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>           <span class="kw">val</span> (Gamma&#39;_is, tau_is, c_is) = pattypes (pats, Gamma)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>           <span class="kw">val</span> alpha  = freshtyvar ()</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>           <span class="kw">val</span> c      = vcon_tau ~ funtype (tau_is, alpha)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>           <span class="kw">val</span> c&#39;     = conjoinConstraints c_is</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>           <span class="kw">val</span> Gamma&#39; = disjointUnion Gamma&#39;_is</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>                            <span class="kw">handle</span> DisjointUnionFailed x =&gt;</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>                             <span class="kw">raise</span> TypeError (<span class="st">&quot;name &quot;</span> ^ x ^ <span class="st">&quot; is bound multiple &quot;</span> ^</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>                                              <span class="st">&quot;times in pattern &quot;</span> ^ patString p)</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>       <span class="kw">in</span>  (Gamma&#39;, alpha, c /\ c&#39;)</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>       <span class="kw">end</span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>  | pattype (CONPAT (K, []), Gamma) =</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>       (emptyEnv, pvconType (K, Gamma), TRIVIAL)</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>  | pattype (WILDCARD, _) =</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>       (emptyEnv, freshtyvar(), TRIVIAL)</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>  | pattype (PVAR x, _) =</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>       <span class="kw">let</span> <span class="kw">val</span> alpha = freshtyvar ()</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>       <span class="kw">in</span>  (bind (x, FORALL ([], alpha), emptyEnv), alpha, TRIVIAL)</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>       <span class="kw">end</span></span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a><span class="kw">and</span> pattypes (ps, Gamma) = unzip3 (map (<span class="kw">fn</span> p =&gt; pattype (p, Gamma)) ps)</span></code></pre></div>
+<p>值构造器
+<code>vcon</code>（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>）的类型来自
+<code>pvconType</code>（片段 S452d），它用新鲜类型变量实例化
+<code>vcon</code> 的类型方案。</p>
+<p><code>pattype</code> 和 <code>pattypes</code> 的实现补全了
+<code>case</code> 表达式的类型推断。除值构造器外，其他表达式的推断代码与
+nano-ML
+共用。值构造器的类型推断用新鲜变量实例化其类型方案；代码见补充材料。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="8.7.html" title="8.7 用户定义类型的理论与实现">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.9.html" title="8.9 代数数据类型的真实面貌">下一章 →</a></nav>
+</main></body>
+</html>

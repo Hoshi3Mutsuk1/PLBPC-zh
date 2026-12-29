@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8.4 语法糖：无处不在的模式</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="8.3.html" title="8.3 使用 case 表达式进行等式推理">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.5.html" title="8.5 类型生成性与类型等价">下一章 →</a></nav>
+<p class="source">原 PDF 第 504-507 页 · 原书第 480、481、482、483 页</p>
+<h1 id="p504-patterns-everywhere">8.4 语法糖：无处不在的模式</h1>
+<p>严格来说，µML 的模式只出现在 <code>case</code>
+表达式中。但在实际语言中，模式并非只用于 <code>case</code>
+表达式；凡是绑定变量的地方都可以使用模式，包括
+<code>lambda</code>、<code>let</code>、<code>let*</code>、<code>define</code>
+和 <code>val</code>。借助语法糖，µML
+的模式也能出现在所有这些地方。这些模式会被改写为 <code>case</code>
+表达式；下面介绍相应的改写规则，你可以自己实现这些规则（练习 23 至
+28）。</p>
+<p>模式可以作为 <code>lambda</code>
+表达式的唯一形参。当实参是序对、三元组或其他只有一个值构造器的类型的值时，这种模式最有用：</p>
+<p>480a. ⟨patterns-everywhere transcript 480a⟩ ≡ (480b ▷)</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">lambda</span> ((PAIR x <span class="op">_</span>)) x)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>&lt;function&gt; : (forall <span class="op">[</span>&#39;a &#39;b<span class="op">]</span> ((pair &#39;a &#39;b) -&gt; &#39;a))</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">lambda</span> ((PAIR <span class="op">_</span> y)) y)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>&lt;function&gt; : (forall <span class="op">[</span>&#39;a &#39;b<span class="op">]</span> ((pair &#39;a &#39;b) -&gt; &#39;b))</span></code></pre></div>
+<p>单参数 <code>lambda</code> 的去语法糖变换如下：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚊𝚖𝚋𝚍𝚊</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mover><mo>=</mo><mo accent="false">△</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚊𝚖𝚋𝚍𝚊</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚌𝚊𝚜𝚎</mtext><mspace width="0.278em"></mspace><mi>x</mi><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mi>p</mi><mspace width="0.278em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="1.0em"></mspace><mrow><mtext mathvariant="normal">where </mtext><mspace width="0.333em"></mspace></mrow><mi>x</mi><mo>∉</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+(\texttt{lambda}\;(p)\;e)\mathrel{\overset{\triangle}{=}}(\texttt{lambda}\;(x)\;(\texttt{case}\;x\;[p\;e])),\quad\text{where }x\notin\operatorname{fv}(e).
+</annotation></semantics></math></p>
+<p>变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+不能是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的自由变量，以免变量捕获改变
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的含义（第 2.13.3 节，第 165 页）。</p>
+<p>模式也可以出现在有多个参数的 lambda 抽象中。这种 <code>lambda</code>
+的去语法糖变换使用一个技巧：把实参打包成一个元组：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚊𝚖𝚋𝚍𝚊</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mover><mo>=</mo><mo accent="false">△</mo></mover></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚊𝚖𝚋𝚍𝚊</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚌𝚊𝚜𝚎</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑇</mi><mi>𝑛</mi></mstyle><mspace width="0.278em"></mspace><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑇</mi><mi>𝑛</mi></mstyle><mspace width="0.278em"></mspace><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+&amp;(\texttt{lambda}\;(p_1\;\cdots\;p_n)\;e)\mathrel{\overset{\triangle}{=}}\\
+&amp;\qquad(\texttt{lambda}\;(x_1\;\cdots\;x_n)\;(\texttt{case}\;(\mathit{Tn}\;x_1\;\cdots\;x_n)\;[(\mathit{Tn}\;p_1\;\cdots\;p_n)\;e])),
+\end{aligned}
+</annotation></semantics></math></p>
+<p>其中，对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">1\le i\le n</annotation></semantics></math>，都有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>i</mi></msub><mo>∉</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">x_i\notin\operatorname{fv}(e)</annotation></semantics></math>。值构造器
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="italic"><mi>𝑇</mi><mi>𝑛</mi></mstyle><annotation encoding="application/x-tex">\mathit{Tn}</annotation></semantics></math>
+在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">n=2</annotation></semantics></math>
+时是 <code>PAIR</code>，在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">n=3</annotation></semantics></math>
+时是 <code>TRIPLE</code>，在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>≤</mo><mi>n</mi><mo>≤</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">4\le n\le10</annotation></semantics></math>
+时是 <code>T4</code> 至 <code>T10</code>（片段 S441a）。值构造器
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="italic"><mi>𝑇</mi><mi>𝑛</mi></mstyle><annotation encoding="application/x-tex">\mathit{Tn}</annotation></semantics></math>
+用在两种外观相同、实际不同的语法形式中：在 <code>case</code>
+表达式的被匹配对象里，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑇</mi><mi>𝑛</mi></mstyle><mspace width="0.278em"></mspace><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathit{Tn}\;x_1\;\cdots\;x_n)</annotation></semantics></math>
+是表达式；而在分支里，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑇</mi><mi>𝑛</mi></mstyle><mspace width="0.278em"></mspace><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathit{Tn}\;p_1\;\cdots\;p_n)</annotation></semantics></math>
+是模式。</p>
+<p><code>lambda</code> 的去语法糖变换同样适用于
+<code>define</code>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚍𝚎𝚏𝚒𝚗𝚎</mtext><mspace width="0.278em"></mspace><mi>f</mi><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mover><mo>=</mo><mo accent="false">△</mo></mover></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚍𝚎𝚏𝚒𝚗𝚎</mtext><mspace width="0.278em"></mspace><mi>f</mi><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚌𝚊𝚜𝚎</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑇</mi><mi>𝑛</mi></mstyle><mspace width="0.278em"></mspace><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑇</mi><mi>𝑛</mi></mstyle><mspace width="0.278em"></mspace><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+&amp;(\texttt{define}\;f\;(p_1\;\cdots\;p_n)\;e)\mathrel{\overset{\triangle}{=}}\\
+&amp;\qquad(\texttt{define}\;f\;(x_1\;\cdots\;x_n)\;(\texttt{case}\;(\mathit{Tn}\;x_1\;\cdots\;x_n)\;[(\mathit{Tn}\;p_1\;\cdots\;p_n)\;e])).
+\end{aligned}
+</annotation></semantics></math></p>
+<p>但对于函数定义，还有一种有趣得多的变换：可以用一系列<em>分句</em>来定义函数，每个分句都像一个等式，也就是一条代数定律。这样的分句式定义会通过去语法糖变换成为使用
+<code>case</code> 表达式的普通函数定义。</p>
+<p>在 µML 中，分句式定义以关键字 <code>define*</code>
+开头，后面跟着一系列分句，每个分句都给出一个对所定义函数成立的等式。分句的左侧将函数应用于一列模式；右侧则给出该应用等于什么。例如，标准
+<code>length</code> 函数的分句式定义有两个分句：</p>
+<p>480b. ⟨patterns-everywhere transcript 480a⟩ +≡ (◁ 480a 481a ▷)</p>
+<p>类型标注：
+<code>length : (forall ['a] ((list 'a) -&gt; int))</code></p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define*</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">       </span><span class="op">[</span>(<span class="kw">length</span> &#39;())             <span class="dv">0</span><span class="op">]</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>(<span class="kw">length</span> (<span class="kw">cons</span> x xs))     (<span class="op">+</span> <span class="dv">1</span> (<span class="kw">length</span> xs))<span class="op">]</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">length</span> : (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((<span class="kw">list</span> &#39;a) -&gt; int))</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">length</span> &#39;(a b c))</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="dv">3</span> : int</span></code></pre></div>
+<p>本章开头的 <code>change-light</code> 函数可以用三个分句来定义：</p>
+<p>481a. ⟨patterns-everywhere transcript 480a⟩ +≡ (◁ 480b 481b ▷)</p>
+<p>类型标注：
+<code>change-light : (traffic-light -&gt; traffic-light)</code></p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define*</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">       </span><span class="op">[</span>(change-light GREEN)     YELLOW<span class="op">]</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>(change-light YELLOW)    RED<span class="op">]</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>(change-light RED)       GREEN<span class="op">]</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>change-light : (traffic-light -&gt; traffic-light)</span></code></pre></div>
+<p><code>define*</code> 形式也可以用来定义接收多个实参的函数，如下面
+<code>legal-speed?</code> 的分句式定义：</p>
+<p>481b. ⟨patterns-everywhere transcript 480a⟩ +≡ (◁ 481a 481c ▷)</p>
+<p>类型标注：
+<code>legal-speed? : (speed (option speed) -&gt; bool)</code></p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define*</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">       </span><span class="op">[</span>(legal-speed? my-speed (SOME limit)) (<span class="kw">not</span> (speed&lt; limit my-speed))<span class="op">]</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>(legal-speed? my-speed NONE)         <span class="dv">#t</span><span class="op">]</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>legal-speed? : (speed (option speed) -&gt; bool)</span></code></pre></div>
+<p>另一个例子是比较两个列表长度的
+<code>same-length</code>，它使用了更有意思的模式：</p>
+<p>481c. ⟨patterns-everywhere transcript 480a⟩ +≡ (◁ 481b 481d ▷)</p>
+<p>类型标注：
+<code>same-length? : (forall ['a 'b] ((list 'a) (list 'b) -&gt; bool))</code></p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define*</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">       </span><span class="op">[</span>(same-length? &#39;()         &#39;())         <span class="dv">#t</span><span class="op">]</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>(same-length? (<span class="kw">cons</span> <span class="op">_</span> xs) (<span class="kw">cons</span> <span class="op">_</span> ys))  (same-length? xs ys)<span class="op">]</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>(same-length? <span class="op">_</span>          <span class="op">_</span>)           <span class="dv">#f</span><span class="op">]</span>)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>same-length? : (forall <span class="op">[</span>&#39;a &#39;b<span class="op">]</span> ((<span class="kw">list</span> &#39;a) (<span class="kw">list</span> &#39;b) -&gt; bool))</span></code></pre></div>
+<p>这些定义都使用同一条规则进行去语法糖变换。一个分句式定义用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+个分句来定义函数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>；在每个分句中，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+都应用于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+个模式：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mtable><mtr><mtd columnalign="left"><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="monospace">𝚍𝚎𝚏𝚒𝚗𝚎*</mtext></mtd></mtr><mtr><mtd columnalign="left"><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mn>1</mn><mo>,</mo><mn>1</mn></mrow></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mn>1</mn><mo>,</mo><mi>n</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="left"><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mn>2</mn><mo>,</mo><mn>1</mn></mrow></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mn>2</mn><mo>,</mo><mi>n</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="left"><mspace width="1.0em"></mspace><mi>⋮</mi></mtd></mtr><mtr><mtd columnalign="left"><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mi>k</mi><mo>,</mo><mn>1</mn></mrow></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mi>k</mi><mo>,</mo><mi>n</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><msub><mi>e</mi><mi>k</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="false" form="postfix">)</mo></mtd></mtr></mtable><mover><mo>=</mo><mo accent="false">△</mo></mover><mtable><mtr><mtd columnalign="left"><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="monospace">𝚍𝚎𝚏𝚒𝚗𝚎</mtext><mspace width="0.278em"></mspace><mi>f</mi><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="left"><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="monospace">𝚌𝚊𝚜𝚎</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑇</mi><mi>𝑛</mi></mstyle><mspace width="0.278em"></mspace><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="left"><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑇</mi><mi>𝑛</mi></mstyle><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mn>1</mn><mo>,</mo><mn>1</mn></mrow></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mn>1</mn><mo>,</mo><mi>n</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="left"><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑇</mi><mi>𝑛</mi></mstyle><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mn>2</mn><mo>,</mo><mn>1</mn></mrow></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mn>2</mn><mo>,</mo><mi>n</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="left"><mspace width="2.0em"></mspace><mi>⋮</mi></mtd></mtr><mtr><mtd columnalign="left"><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑇</mi><mi>𝑛</mi></mstyle><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mi>k</mi><mo>,</mo><mn>1</mn></mrow></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mi>k</mi><mo>,</mo><mi>n</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><msub><mi>e</mi><mi>k</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo>,</mo></mtd></mtr></mtable></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+&amp;\begin{array}{l}
+(\texttt{define*}\\
+\quad[(f\;p_{1,1}\;\cdots\;p_{1,n})\;e_1]\\
+\quad[(f\;p_{2,1}\;\cdots\;p_{2,n})\;e_2]\\
+\quad\vdots\\
+\quad[(f\;p_{k,1}\;\cdots\;p_{k,n})\;e_k])
+\end{array}
+\mathrel{\overset{\triangle}{=}}
+\begin{array}{l}
+(\texttt{define}\;f\;(x_1\;\cdots\;x_n)\\
+\quad(\texttt{case}\;(\mathit{Tn}\;x_1\;\cdots\;x_n)\\
+\qquad[(\mathit{Tn}\;p_{1,1}\;\cdots\;p_{1,n})\;e_1]\\
+\qquad[(\mathit{Tn}\;p_{2,1}\;\cdots\;p_{2,n})\;e_2]\\
+\qquad\vdots\\
+\qquad[(\mathit{Tn}\;p_{k,1}\;\cdots\;p_{k,n})\;e_k])),
+\end{array}
+\end{aligned}
+</annotation></semantics></math></p>
+<p>其中，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">x_1,\ldots,x_n</annotation></semantics></math>
+都不在任何表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+中自由出现。</p>
+<p>匿名函数可以用 <code>lambda*</code>
+以分句形式定义；例如，下面定义一个将列表分成两半的函数（第 E.2
+节）。它使用内部函数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚜𝚌𝚊𝚗</mtext><mspace width="0.278em"></mspace><mover><mi>l</mi><mo accent="true">̂</mo></mover><mspace width="0.278em"></mspace><mi>r</mi><mspace width="0.278em"></mspace><mi>y</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\texttt{scan}\;\hat l\;r\;ys)</annotation></semantics></math>；该函数在可能时将一个元素从
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
+移到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>l</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat l</annotation></semantics></math>，从
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">ys</annotation></semantics></math>
+中丢弃两个元素，然后继续。当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">ys</annotation></semantics></math>
+或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
+耗尽时，<code>scan</code> 返回序对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>l</mi><mo>,</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(l,r)</annotation></semantics></math>。使用分句式
+<code>lambda*</code> 的 <code>letrec</code> 比嵌套的 <code>case</code>
+表达式简单得多（片段 S130a）：</p>
+<p>481d. ⟨patterns-everywhere transcript 480a⟩ +≡ (◁ 481c 482a ▷)</p>
+<p>类型标注：
+<code>halves : (forall ['a] ((list 'a) -&gt; (pair (list 'a) (list 'a))))</code></p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> halves </span>(xs)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">letrec</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>         (<span class="op">[</span>scan</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>            (lambda*</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>                <span class="op">[</span>(left^ (<span class="kw">cons</span> w ws) (<span class="kw">cons</span> <span class="op">_</span> (<span class="kw">cons</span> <span class="op">_</span> zs)))</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>                                               (scan (<span class="kw">cons</span> w left^) ws zs)<span class="op">]</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>                <span class="op">[</span>(left^ right          <span class="op">_</span>)      (pair (<span class="kw">reverse</span> left^) right)<span class="op">]</span>)<span class="op">]</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>       (scan &#39;() xs xs)))</span></code></pre></div>
+<p><code>halves</code> 函数确实把列表分成了两半：</p>
+<p>482a. ⟨patterns-everywhere transcript 480a⟩ +≡ (◁ 481d 482b ▷)</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>-&gt; (halves &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>))</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>(PAIR (<span class="dv">1</span> <span class="dv">2</span>) (<span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>)) : (pair (<span class="kw">list</span> int) (<span class="kw">list</span> int))</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>-&gt; (halves &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>))</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>(PAIR (<span class="dv">1</span> <span class="dv">2</span>) (<span class="dv">3</span> <span class="dv">4</span>)) : (pair (<span class="kw">list</span> int) (<span class="kw">list</span> int))</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>-&gt; (halves &#39;())</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>(PAIR () ()) : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (pair (<span class="kw">list</span> &#39;a) (<span class="kw">list</span> &#39;a)))</span></code></pre></div>
+<p><code>lambda*</code> 的去语法糖变换方式与 <code>define*</code>
+相同：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mtable><mtr><mtd columnalign="left"><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚊𝚖𝚋𝚍𝚊*</mtext></mtd></mtr><mtr><mtd columnalign="left"><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>p</mi><mrow><mn>1</mn><mo>,</mo><mn>1</mn></mrow></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mn>1</mn><mo>,</mo><mi>n</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="left"><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>p</mi><mrow><mn>2</mn><mo>,</mo><mn>1</mn></mrow></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mn>2</mn><mo>,</mo><mi>n</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="left"><mspace width="1.0em"></mspace><mi>⋮</mi></mtd></mtr><mtr><mtd columnalign="left"><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>p</mi><mrow><mi>k</mi><mo>,</mo><mn>1</mn></mrow></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mi>k</mi><mo>,</mo><mi>n</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><msub><mi>e</mi><mi>k</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="false" form="postfix">)</mo></mtd></mtr></mtable><mover><mo>=</mo><mo accent="false">△</mo></mover><mtable><mtr><mtd columnalign="left"><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚊𝚖𝚋𝚍𝚊</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="left"><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="monospace">𝚌𝚊𝚜𝚎</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑇</mi><mi>𝑛</mi></mstyle><mspace width="0.278em"></mspace><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="left"><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑇</mi><mi>𝑛</mi></mstyle><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mn>1</mn><mo>,</mo><mn>1</mn></mrow></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mn>1</mn><mo>,</mo><mi>n</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="left"><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑇</mi><mi>𝑛</mi></mstyle><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mn>2</mn><mo>,</mo><mn>1</mn></mrow></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mn>2</mn><mo>,</mo><mi>n</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="left"><mspace width="2.0em"></mspace><mi>⋮</mi></mtd></mtr><mtr><mtd columnalign="left"><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑇</mi><mi>𝑛</mi></mstyle><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mi>k</mi><mo>,</mo><mn>1</mn></mrow></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>p</mi><mrow><mi>k</mi><mo>,</mo><mi>n</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><msub><mi>e</mi><mi>k</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mtd></mtr></mtable></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+&amp;\begin{array}{l}
+(\texttt{lambda*}\\
+\quad[(p_{1,1}\;\cdots\;p_{1,n})\;e_1]\\
+\quad[(p_{2,1}\;\cdots\;p_{2,n})\;e_2]\\
+\quad\vdots\\
+\quad[(p_{k,1}\;\cdots\;p_{k,n})\;e_k])
+\end{array}
+\mathrel{\overset{\triangle}{=}}
+\begin{array}{l}
+(\texttt{lambda}\;(x_1\;\cdots\;x_n)\\
+\quad(\texttt{case}\;(\mathit{Tn}\;x_1\;\cdots\;x_n)\\
+\qquad[(\mathit{Tn}\;p_{1,1}\;\cdots\;p_{1,n})\;e_1]\\
+\qquad[(\mathit{Tn}\;p_{2,1}\;\cdots\;p_{2,n})\;e_2]\\
+\qquad\vdots\\
+\qquad[(\mathit{Tn}\;p_{k,1}\;\cdots\;p_{k,n})\;e_k])).
+\end{array}
+\end{aligned}
+</annotation></semantics></math></p>
+<p>最后，模式还可以出现在 <code>let</code> 表达式中。<code>let</code>
+表达式的去语法糖规则最复杂，因为变换必须确保每个模式的每个自由变量，其类型都可以泛化为多态类型方案。假设一个
+<code>let</code> 表达式绑定了模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mn>1</mn></msub><annotation encoding="application/x-tex">p_1</annotation></semantics></math>，其中有自由变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>y</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">y_1,\ldots,y_n</annotation></semantics></math>。去语法糖变换的思路是把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mn>1</mn></msub><annotation encoding="application/x-tex">p_1</annotation></semantics></math>
+从 <code>let</code> 移到 <code>case</code>
+中。一个简单的变换差一点就能奏效：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚎𝚝</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mn>2</mn></msub><mspace width="0.278em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.278em"></mspace><mi>…</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mover><mo>≠</mo><mo accent="false">△</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚎𝚝</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mn>2</mn></msub><mspace width="0.278em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.278em"></mspace><mi>…</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚌𝚊𝚜𝚎</mtext><mspace width="0.278em"></mspace><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">
+(\texttt{let}\;([p_1\;e_1]\;[p_2\;e_2]\;\ldots)\;e)\mathrel{\overset{\triangle}{\ne}}(\texttt{let}\;([x_1\;e_1]\;[p_2\;e_2]\;\ldots)\;(\texttt{case}\;x_1\;[p_1\;e])),
+</annotation></semantics></math></p>
+<p>其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>∉</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">x_1\notin\operatorname{fv}(e)</annotation></semantics></math>。只要模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mn>1</mn></msub><annotation encoding="application/x-tex">p_1</annotation></semantics></math>
+的每个自由变量都仅以单态类型方案使用，这个变换就有效。但如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mn>1</mn></msub><annotation encoding="application/x-tex">p_1</annotation></semantics></math>
+的自由变量以多态方式使用，它就会失败，如下例中的 <code>f</code>：</p>
+<p>482b. ⟨patterns-everywhere transcript 480a⟩ +≡ (◁ 482a 482c ▷)</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">let</span> (<span class="op">[</span>(PAIR f n)     (pair (<span class="kw">lambda</span> (x) x) <span class="dv">73</span>)<span class="op">]</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>       (TRIPLE (f n) (f f) (f <span class="dv">#t</span>)))</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>(TRIPLE <span class="dv">73</span> &lt;function&gt; <span class="dv">#t</span>) : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (triple int (&#39;a -&gt; &#39;a) bool))</span></code></pre></div>
+<p>如果直接把这段代码变换成单个
+<code>case</code>，结果就无法通过类型检查：</p>
+<p>482c. ⟨patterns-everywhere transcript 480a⟩ +≡ (◁ 482b 482d ▷)</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">let</span> (<span class="op">[</span>x_1    (pair (<span class="kw">lambda</span> (x) x) <span class="dv">73</span>)<span class="op">]</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">case</span> x_1 <span class="op">[</span>(PAIR f n)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>                     (TRIPLE (f n) (f f) (f <span class="dv">#t</span>))<span class="op">]</span>))</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>type error: cannot make int equal to (int -&gt; int)</span></code></pre></div>
+<p>要让 <code>f</code> 能以多态方式使用，就必须由 <code>let</code>
+来绑定它，而不能由 <code>case</code> 来绑定。示例中的 <code>let</code>
+应当这样进行去语法糖变换：</p>
+<p>482d. ⟨patterns-everywhere transcript 480a⟩ +≡ (◁ 482c 483a ▷)</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">let</span> (<span class="op">[</span>x_1    (pair (<span class="kw">lambda</span> (x) x) <span class="dv">73</span>)<span class="op">]</span>)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">let</span> (<span class="op">[</span>f (<span class="kw">case</span> x_1 ((PAIR f n) f))<span class="op">]</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>             <span class="op">[</span>n (<span class="kw">case</span> x_1 ((PAIR f n) n))<span class="op">]</span>)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>         (TRIPLE (f n) (f f) (f <span class="dv">#t</span>))))</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>(TRIPLE <span class="dv">73</span> &lt;function&gt; <span class="dv">#t</span>) : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (triple int (&#39;a -&gt; &#39;a) bool))</span></code></pre></div>
+<p>在一般的 <code>let</code> 表达式中，每个模式—表达式对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mi>i</mi></msub><mspace width="0.278em"></mspace><msub><mi>e</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[p_i\;e_i]</annotation></semantics></math>
+都独立进行去语法糖变换。如果模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>i</mi></msub><annotation encoding="application/x-tex">p_i</annotation></semantics></math>
+是变量，就保持不变。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>i</mi></msub><annotation encoding="application/x-tex">p_i</annotation></semantics></math>
+是通配符，就把它转换为一个不在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+中自由出现的新变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>i</mi></msub><annotation encoding="application/x-tex">p_i</annotation></semantics></math>
+是构造器应用，并绑定变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>y</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">y_1,\ldots,y_n</annotation></semantics></math>，就改写
+<code>let</code> 表达式，在其主体
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+外包上一层 <code>let</code> 表达式，用来绑定所有变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>y</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">y_1,\ldots,y_n</annotation></semantics></math>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚎𝚝</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>⋯</mi><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mi>i</mi></msub><mspace width="0.278em"></mspace><msub><mi>e</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.278em"></mspace><mi>⋯</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mover><mo>=</mo><mo accent="false">△</mo></mover><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚎𝚝</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>⋯</mi><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mi>i</mi></msub><mspace width="0.278em"></mspace><msub><mi>e</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.278em"></mspace><mi>⋯</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚎𝚝</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>⋯</mi><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>y</mi><mi>j</mi></msub><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚌𝚊𝚜𝚎</mtext><mspace width="0.278em"></mspace><msub><mi>x</mi><mi>i</mi></msub><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mi>i</mi></msub><mspace width="0.278em"></mspace><msub><mi>y</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.278em"></mspace><mi>⋯</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">)</mo><mo>,</mo></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+(\texttt{let}\;(\cdots\;[p_i\;e_i]\;\cdots)\;e)&amp;\mathrel{\overset{\triangle}{=}}(\texttt{let}\;(\cdots\;[x_i\;e_i]\;\cdots)\\
+&amp;\qquad(\texttt{let}\;(\cdots\;[y_j\;(\texttt{case}\;x_i\;[p_i\;y_j])]\;\cdots)\;e)),
+\end{aligned}
+</annotation></semantics></math></p>
+<p>其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+不在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+中自由出现。持续进行这种改写，直到所有 <code>let</code>
+形式都只绑定变量，而不绑定其他模式。</p>
+<p>需要注意：由于去语法糖变换会把没有嵌套的 <code>let</code>
+转换成嵌套的 <code>let</code>，所以必须在变换开始<em>之前</em>检查模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>i</mi></msub><annotation encoding="application/x-tex">p_i</annotation></semantics></math>
+中是否有重复变量，如下例所示：</p>
+<p>483a. ⟨patterns-everywhere transcript 480a⟩ +≡ (◁ 482d 483b ▷)</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">let</span> (<span class="op">[</span>(PAIR x y) (pair <span class="dv">3</span> <span class="dv">4</span>)<span class="op">]</span> <span class="op">[</span>(PAIR y z) (pair <span class="dv">7</span> <span class="dv">8</span>)<span class="op">]</span>) (<span class="op">+</span> x (<span class="op">+</span> y z)))</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="kw">syntax</span> error: bound name y appears twice in <span class="kw">let</span></span></code></pre></div>
+<p>模式在 <code>val</code> 形式中也很有用。<code>val</code> 形式与
+<code>let</code>
+密切相关；如果也能用同样的技巧进行去语法糖变换，事情就好办了。遗憾的是，与“一个不在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+中自由出现的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>”相对应的条件是“一个不在程序其余部分使用的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>”。但是，去语法糖变换无法知道程序其余部分可能使用哪些
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>。它最多只能选一个名字，而这个名字一旦绑定，就会一直留在基中。一个合理的名字是
+<code>it</code>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚟𝚊𝚕</mtext><mspace width="0.278em"></mspace><mi>p</mi><mspace width="0.278em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mover><mo>=</mo><mo accent="false">△</mo></mover></mtd><mtd columnalign="left"><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚟𝚊𝚕</mtext><mspace width="0.278em"></mspace><mtext mathvariant="monospace">𝚒𝚝</mtext><mspace width="0.278em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mspace width="2.0em"></mspace><mi>⋮</mi></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚟𝚊𝚕</mtext><mspace width="0.278em"></mspace><msub><mi>y</mi><mi>i</mi></msub><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚌𝚊𝚜𝚎</mtext><mspace width="0.278em"></mspace><mtext mathvariant="monospace">𝚒𝚝</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mi>p</mi><mspace width="0.278em"></mspace><msub><mi>y</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mspace width="2.0em"></mspace><mi>⋮</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+(\texttt{val}\;p\;e)\mathrel{\overset{\triangle}{=}}&amp;\;(\texttt{val}\;\texttt{it}\;e)\\
+&amp;\qquad\vdots\\
+&amp;\;(\texttt{val}\;y_i\;(\texttt{case}\;\texttt{it}\;[p\;y_i]))\\
+&amp;\qquad\vdots
+\end{aligned}
+</annotation></semantics></math></p>
+<p>这种展开确实只对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值一次，也确实用正确的、已经泛化的类型方案绑定每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>y</mi><mi>i</mi></msub><annotation encoding="application/x-tex">y_i</annotation></semantics></math>。但它会覆盖变量
+<code>it</code>。</p>
+<p>483b. ⟨patterns-everywhere transcript 480a⟩ +≡ (◁ 483a)</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val (PAIR left right) (halves &#39;(a b c d)))</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>(PAIR (a b) (c d)) : (pair (<span class="kw">list</span> sym) (<span class="kw">list</span> sym))</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>(c d) : (<span class="kw">list</span> sym)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>(a b) : (<span class="kw">list</span> sym)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>-&gt; left</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>(a b) : (<span class="kw">list</span> sym)</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>-&gt; right</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>(c d) : (<span class="kw">list</span> sym)</span></code></pre></div>
+<p>有了这些语法糖，你就具备了使用代数数据类型有效编程所需的知识。要更深入地理解它们的工作原理，可以参阅后续各节的理论和代码：用户定义的类型何时以及如何有别于相似的类型（第
+8.5 节），相关语法和值如何表示（第 8.6
+节），类型定义如何进行类型检查和求值（第 8.7 节），以及
+<code>case</code> 表达式如何进行类型检查和求值（第 8.8 节）。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="8.3.html" title="8.3 使用 case 表达式进行等式推理">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.5.html" title="8.5 类型生成性与类型等价">下一章 →</a></nav>
+</main></body>
+</html>

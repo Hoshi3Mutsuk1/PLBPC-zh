@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第二部分 大规模编程</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="7.9.html" title="7.9 练习">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.html" title="8 第 8 章 用户定义的代数类型（及模式匹配）">下一章 →</a></nav>
+<p class="source">原 PDF 第 477-479 页 · 原书第 453、454、455 页</p>
+<h1 id="p477-programming-at-scale">第二部分 大规模编程</h1>
+<p>许多技术、工具和语言特性都能支持大规模编程，但使这一切成为可能的关键思想是隐藏信息。编程语言的作用，是隐藏有关数据表示的信息，这称为<em>数据抽象</em>。实现数据抽象有两种技术：<em>抽象数据类型</em>利用类型系统限制对表示的访问；<em>对象</em>利用环境限制对表示的访问。本书将通过
+Molecule（第九章）和 µSmalltalk（第十章）这两种语言说明这些思想。</p>
+<p>要编写大规模程序，尤其是希望用类型系统描述数据表示时，你需要比 Typed
+Impcore、Typed µScheme、nano-ML
+等语言所提供的更多的数据类型。为提供合适的类型，本部分从 µML 开始，它在
+nano-ML 的基础上加入了用户定义类型。µML
+的代数数据类型让程序员能够将各个部分组合起来，表达一种表示的多种形式之间的选择，并定义递归表示。它们还支持模式匹配。</p>
+<p>Molecule 以 µML 的数据表示和 Typed µScheme
+的类型系统为起点，增加了一个能够描述接口与实现的模块系统。与 Typed
+µScheme 一样，Molecule 只需要类型检查，不需要类型推断。</p>
+<p>µSmalltalk
+引入了一种不同的编程范式：对象。代码不调用函数，而是向对象发送<em>消息</em>，这些消息被动态分派给<em>方法</em>。在
+µSmalltalk
+中，方法由<em>类</em>定义，类可以<em>继承</em>其他类的方法。动态分派和继承的机制很简单，影响却十分深远。恰当地运用它们，能够实现新的复用方式，但也需要新的思维方式。</p>
+<p>Molecule 与 µSmalltalk
+以不同方式提供数据抽象。两者都隐藏表示，只让抽象内部的代码访问，但对“内部”的界定不同。在
+Molecule
+模块内部，一个操作可以看到该模块内定义的任意抽象类型的任意值的表示。在
+µSmalltalk
+类内部，一个操作只能看到一个对象的表示：该操作所定义于的那个对象。其他对象的表示都被隐藏起来。这些不同的信息隐藏方式带来了不同的灵活性。使用
+Molecule
+的抽象数据类型，很容易定义检查多个表示的操作，例如高效地合并左偏堆。但无法定义操作，使其处理在该操作所属簇之外定义的新抽象：每个操作只能处理静态类型与其签名所指定类型相符的实参。使用
+µSmalltalk
+的对象，可以定义检查多个表示的操作，但这需要暴露表示，从而破坏抽象。如果不破坏抽象，则很容易把已有操作用于新的表示：只要一个对象能正确响应规格说明的协议所规定的消息，每个操作就都能处理它。这些关于可见性与互操作性的差异是本质差异；比较任何使用抽象数据类型的语言与任何使用对象的语言时，它们都适用。</p>
+<p>Molecule 与 Smalltalk
+的其他差异，只适用于较小范围的一些语言。例如，Molecule
+通过参数多态实现代码复用，µSmalltalk
+则通过继承实现代码复用。但是，语言可以有抽象数据类型而没有参数多态，也可以有对象而没有类和继承。还有一些附带的差异；例如，Molecule
+模块控制哪些操作导出给客户代码，而 Smalltalk
+类则向每个客户暴露所有操作。放在各自语言的语义背景中，每一种设计决定都有其道理。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="7.9.html" title="7.9 练习">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.html" title="8 第 8 章 用户定义的代数类型（及模式匹配）">下一章 →</a></nav>
+</main></body>
+</html>

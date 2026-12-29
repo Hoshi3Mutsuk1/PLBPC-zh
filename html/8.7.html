@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8.7 用户定义类型的理论与实现</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="8.6.html" title="8.6 µML 的抽象语法与值">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.8.html" title="8.8 case 表达式的理论与实现">下一章 →</a></nav>
+<p class="source">原 PDF 第 510-514 页 · 原书第 486、487、488、489、490 页</p>
+<h1 id="p510-user-defined-types">8.7 用户定义类型的理论与实现</h1>
+<p>新的类型构造器由类型定义创建。在任何支持用户定义类型的语言中，类型定义都会引入新名字，类型理论必须将这些名字考虑在内。如果类型构造器与类型名字有所区别，那么也必须考虑类型构造器。在
+µML 的类型理论中，具体做法如下：</p>
+<ul>
+<li>每个类型名字和类型变量都有一个种类，并代表一个类型。种类环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>
+将这个种类和类型与该名字关联起来；它是 µML 的基的一部分。每个
+<code>data</code> 定义都会扩展
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>，为所定义类型的名字添加一个绑定。</li>
+<li>µML 的基还包括一个类型构造器集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>，其中包含迄今创建的所有类型构造器。由
+<code>data</code> 定义创建的类型构造器不能是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
+的成员；这一要求使 <code>data</code>
+形式具有生成性。每个新类型构造器一经创建，就会加入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>。代码用可变变量
+<code>nextIdentity</code> 表示集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>；<code>freshTycon</code>
+使用它来保证每个类型构造器都有唯一的身份（片段
+S449b）。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
+是下式给出的集合：</li>
+</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>i</mi><mo>∣</mo><mn>0</mn><mo>≤</mo><mi>i</mi><mo>&lt;</mo><mtext mathvariant="monospace">!𝚗𝚎𝚡𝚝𝙸𝚍𝚎𝚗𝚝𝚒𝚝𝚢</mtext><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+M = \{i \mid 0 \leq i &lt; \texttt{!nextIdentity}\}.
+</annotation></semantics></math></p>
+<p>除
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
+以外，µML 的基还包括类型环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>。与
+nano-ML
+一样，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+为每个值给出一个类型方案，且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+由 <code>val</code>、<code>val-rec</code> 和 <code>define</code>
+扩展。在 µML 中，<code>data</code> 也会扩展
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>：一个
+<code>data</code> 定义为每个值构造器添加一个值绑定。</p>
+<p>为 µML 定义确定类型时，基的任何部分都可能改变。因此，判断形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><mi>Γ</mi><mo>,</mo><mi>Δ</mi><mo>,</mo><mi>M</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>Γ</mi><mi>′</mi><mo>,</mo><mi>Δ</mi><mi>′</mi><mo>,</mo><mi>M</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle d,\Gamma,\Delta,M\rangle \rightarrow \langle\Gamma&#39;,\Delta&#39;,M&#39;\rangle</annotation></semantics></math>。这一判断形式的规则依赖以下其他判断形式：</p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>形式</th>
+<th>非正式含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\langle d,\Gamma\rangle \rightarrow \Gamma&#39;</annotation></semantics></math></td>
+<td>为 nano-ML 定义
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+确定类型（新值）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><mi>Γ</mi><mo>,</mo><mi>Δ</mi><mo>,</mo><mi>M</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>Γ</mi><mi>′</mi><mo>,</mo><mi>Δ</mi><mi>′</mi><mo>,</mo><mi>M</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle d,\Gamma,\Delta,M\rangle \rightarrow \langle\Gamma&#39;,\Delta&#39;,M&#39;\rangle</annotation></semantics></math></td>
+<td>为 µML 定义
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+确定类型（新值／类型）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>≼</mo><mi>μ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">\sigma \preccurlyeq \mu :: \kappa</annotation></semantics></math></td>
+<td>类型方案
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+可用于类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
+的值构造器</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>⊢</mo><mi>t</mi><mo>⤳</mo><mi>σ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow><annotation encoding="application/x-tex">\Delta \vdash t \leadsto \sigma :: *</annotation></semantics></math></td>
+<td>将类型语法
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
+翻译为类型方案
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table></div>
+<p>第三个判断是<em>相容性判断</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>≼</mo><mi>μ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">\sigma \preccurlyeq \mu :: \kappa</annotation></semantics></math>；它表示：“类型方案
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+可以作为代数数据类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
+的某个值构造器的类型，而该代数数据类型的种类为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>。”下文将详细讨论它。</p>
+<h2 id="p511-typing-datatype-definitions">8.7.1
+利用类型相容性为数据类型定义确定类型</h2>
+<p>在 µML 的 <code>data</code>
+形式中，每个值构造器的类型都在语法中明确写出。每个值构造器的类型都必须与正在定义的新类型相容；例如，类型为
+<code>int</code> 的值构造器与 <code>bool</code>
+类型的定义不相容。下列规则中的前提
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mi>i</mi></msub><mo>≼</mo><mi>μ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">\sigma_i \preccurlyeq \mu :: \kappa</annotation></semantics></math>
+保证了相容性：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>μ</mi><mo>∉</mo><mi>M</mi><mspace width="2.0em"></mspace><mi>M</mi><mi>′</mi><mo>=</mo><mi>M</mi><mo>∪</mo><mo stretchy="false" form="prefix">{</mo><mi>μ</mi><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="center"><mi>Δ</mi><mi>′</mi><mo>=</mo><mi>Δ</mi><mo stretchy="false" form="prefix">{</mo><mi>T</mi><mo>↦</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>μ</mi><mo>,</mo><mi>κ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="center"><mi>Δ</mi><mi>′</mi><mo>⊢</mo><msub><mi>t</mi><mi>i</mi></msub><mo>⤳</mo><msub><mi>σ</mi><mi>i</mi></msub><mo>:</mo><mo>:</mo><mo>*</mo><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>σ</mi><mi>i</mi></msub><mo>≼</mo><mi>μ</mi><mo>:</mo><mo>:</mo><mi>κ</mi><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>Γ</mi><mi>′</mi><mo>=</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>K</mi><mn>1</mn></msub><mo>:</mo><msub><mi>σ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>K</mi><mi>n</mi></msub><mo>:</mo><msub><mi>σ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>DATA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo>:</mo><mo>:</mo><mi>κ</mi><mo>,</mo><msub><mi>K</mi><mn>1</mn></msub><mo>:</mo><msub><mi>t</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>K</mi><mi>n</mi></msub><mo>:</mo><msub><mi>t</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo>,</mo><mi>Δ</mi><mo>,</mo><mi>M</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>Γ</mi><mi>′</mi><mo>,</mo><mi>Δ</mi><mi>′</mi><mo>,</mo><mi>M</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(DATA)</mtext><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\frac{
+\begin{gathered}
+\mu \notin M \qquad M&#39; = M \cup \{\mu\} \\
+\Delta&#39; = \Delta\{T \mapsto (\mu,\kappa)\} \\
+\Delta&#39; \vdash t_i \leadsto \sigma_i :: *,\ 1 \leq i \leq n \\
+\sigma_i \preccurlyeq \mu :: \kappa,\ 1 \leq i \leq n \\
+\Gamma&#39; = \Gamma\{K_1:\sigma_1,\ldots,K_n:\sigma_n\}
+\end{gathered}
+}{\langle\operatorname{DATA}(T::\kappa,K_1:t_1,\ldots,K_n:t_n),\Gamma,\Delta,M\rangle \rightarrow \langle\Gamma&#39;,\Delta&#39;,M&#39;\rangle}
+\quad\text{(DATA)}.
+</annotation></semantics></math></p>
+<p>DATA 规则可按以下操作步骤理解：</p>
+<ol type="1">
+<li>创建一个新鲜类型构造器
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>，并在种类环境中记录：类型名字
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+代表种类为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
+的类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>。</li>
+<li>对于给定类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>i</mi></msub><annotation encoding="application/x-tex">t_i</annotation></semantics></math>
+的每个值构造器
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>i</mi></msub><annotation encoding="application/x-tex">K_i</annotation></semantics></math>，确认类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>i</mi></msub><annotation encoding="application/x-tex">t_i</annotation></semantics></math>
+的种类为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math>，并将它翻译为内部类型方案
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\sigma_i</annotation></semantics></math>。这个操作由判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>′</mi><mo>⊢</mo><msub><mi>t</mi><mi>i</mi></msub><mo>⤳</mo><msub><mi>σ</mi><mi>i</mi></msub><mo>:</mo><mo>:</mo><mo>*</mo></mrow><annotation encoding="application/x-tex">\Delta&#39; \vdash t_i \leadsto \sigma_i :: *</annotation></semantics></math>
+表示，它扩展了 Typed µScheme 的判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>′</mi><mo>⊢</mo><msub><mi>t</mi><mi>i</mi></msub><mo>:</mo><mo>:</mo><mo>*</mo></mrow><annotation encoding="application/x-tex">\Delta&#39; \vdash t_i :: *</annotation></semantics></math>；后者只检查程序员写出的类型语法是否种类正确。下文将介绍这一操作。</li>
+<li>同样对于每个值构造器，检查其类型方案是否与正在定义的新类型相容（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mi>i</mi></msub><mo>≼</mo><mi>μ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">\sigma_i \preccurlyeq \mu :: \kappa</annotation></semantics></math>）。</li>
+<li>最后，假定所有类型都相容，就将各值构造器的类型录入类型环境。</li>
+</ol>
+<p>相容性判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>≼</mo><mi>μ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">\sigma \preccurlyeq \mu :: \kappa</annotation></semantics></math>
+表示：类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
+的值构造器，要么本身<em>就是</em>一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>，要么<em>返回</em>一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>。例如，我定义一个
+<code>fish</code>
+类型，其中有两个相容的值构造器和一个不相容的值构造器：</p>
+<p>488a. ⟨<em>transcript</em> 459a⟩ +≡ (◁ 474f 488b ▷)</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>-&gt; (data <span class="op">*</span> fish</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>          <span class="op">[</span>BLUEGILL : fish<span class="op">]</span>          <span class="co">; OK, you&#39;re a fish</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>          <span class="op">[</span>BASS     : (sym -&gt; fish)<span class="op">]</span> <span class="co">; OK, you return a fish</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>          <span class="op">[</span>PISCES   : sym<span class="op">]</span>           <span class="co">; No good!  A symbol is not a fish</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>   )</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>type error: value constructor PISCES should have type fish, but it has type sym</span></code></pre></div>
+<p>由于 <code>PISCES</code> 的类型不相容，这个定义会被拒绝。删去
+<code>PISCES</code>，定义就没有问题了：<a href="#fn1"
+class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<p>488b. ⟨<em>transcript</em> 459a⟩ +≡ (◁ 488a 493c ▷)</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>-&gt; (data <span class="op">*</span> fish</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>          <span class="op">[</span>BLUEGILL : fish<span class="op">]</span>          <span class="co">; OK, you&#39;re a fish</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>          <span class="op">[</span>BASS     : (sym -&gt; fish)<span class="op">]</span> <span class="co">; OK, you return a fish</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>   )</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>-&gt; BLUEGILL</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>BLUEGILL : fish@<span class="op">{</span><span class="dv">2</span><span class="op">}</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>-&gt; (BASS &#39;largemouth)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>(BASS largemouth) : fish@<span class="op">{</span><span class="dv">2</span><span class="op">}</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>-&gt; (BASS &#39;striped)</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>(BASS striped) : fish@<span class="op">{</span><span class="dv">2</span><span class="op">}</span></span></code></pre></div>
+<p>单态值构造器如果本身<em>就是</em>一条鱼，或<em>返回</em>一条鱼，就是相容的。多态构造器也是如此，只是细节更繁琐（规则中的
+<code>all distinct</code> 表示“互不相同”）：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><menclose notation="box"><mrow><mi>σ</mi><mo>≼</mo><mi>μ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow></menclose><mspace width="2.0em"></mspace><mfrac><mrow></mrow><mrow><mi>μ</mi><mo>≼</mo><mi>μ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">MONOISCOMPAT</mtext><mspace width="2.0em"></mspace><mfrac><mrow></mrow><mrow><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>μ</mi><mo>≼</mo><mi>μ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">MONORETURNSCOMPAT</mtext></mrow><annotation encoding="application/x-tex">
+\boxed{\sigma \preccurlyeq \mu :: \kappa}
+\qquad
+\frac{}{\mu \preccurlyeq \mu :: *}\;\text{MONOISCOMPAT}
+\qquad
+\frac{}{\tau_1 \times \cdots \times \tau_n \rightarrow \mu \preccurlyeq \mu :: *}\;\text{MONORETURNSCOMPAT}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>α</mi><msub><mi>′</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><mi>α</mi><msub><mi>′</mi><mi>k</mi></msub><mspace width="0.222em"></mspace><mtext mathvariant="normal">all distinct</mtext></mrow><mrow><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>k</mi></msub><mi>.</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><msub><mi>′</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><mi>α</mi><msub><mi>′</mi><mi>k</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>μ</mi><mo>≼</mo><mi>μ</mi><mo>:</mo><mo>:</mo><munder><mo>*</mo><mn>1</mn></munder><mi>⋯</mi><munder><mo>*</mo><mi>k</mi></munder><mo>⇒</mo><mo>*</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">POLYISCOMPAT</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\alpha&#39;_1,\ldots,\alpha&#39;_k\ \text{all distinct}}
+{\forall\alpha_1,\ldots,\alpha_k.(\alpha&#39;_1,\ldots,\alpha&#39;_k)\,\mu \preccurlyeq \mu :: *_1\cdots *_k \Rightarrow *}
+\;\text{POLYISCOMPAT}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>α</mi><msub><mi>′</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><mi>α</mi><msub><mi>′</mi><mi>k</mi></msub><mspace width="0.222em"></mspace><mtext mathvariant="normal">all distinct</mtext></mrow><mrow><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>k</mi></msub><mi>.</mi><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><msub><mi>′</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><mi>α</mi><msub><mi>′</mi><mi>k</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>μ</mi><mo>≼</mo><mi>μ</mi><mo>:</mo><mo>:</mo><munder><mo>*</mo><mn>1</mn></munder><mi>⋯</mi><munder><mo>*</mo><mi>k</mi></munder><mo>⇒</mo><mo>*</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">POLYRETURNSCOMPAT</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\alpha&#39;_1,\ldots,\alpha&#39;_k\ \text{all distinct}}
+{\forall\alpha_1,\ldots,\alpha_k.\tau_1 \times \cdots \times \tau_n \rightarrow (\alpha&#39;_1,\ldots,\alpha&#39;_k)\,\mu \preccurlyeq \mu :: *_1\cdots *_k \Rightarrow *}
+\;\text{POLYRETURNSCOMPAT}
+</annotation></semantics></math></p>
+<h3 id="p513-type-syntax-translation">图 8.6：带有种类的 µML
+类型语法翻译</h3>
+<p>规则中的 <code>are all distinct</code> 表示“全都互不相同”。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><menclose notation="box"><mrow><mi>Δ</mi><mo>⊢</mo><mi>t</mi><mo>⤳</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow></menclose><mspace width="2.0em"></mspace><mfrac><mrow><mi>T</mi><mo>∈</mo><mo>dom</mo><mi>Δ</mi><mspace width="2.0em"></mspace><mi>Δ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mi>κ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>Δ</mi><mo>⊢</mo><mi>T</mi><mo>⤳</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">KINDINTROCON</mtext></mrow><annotation encoding="application/x-tex">
+\boxed{\Delta \vdash t \leadsto \tau :: \kappa}
+\qquad
+\frac{T \in \operatorname{dom}\Delta \qquad \Delta(T)=(\tau,\kappa)}
+{\Delta \vdash T \leadsto \tau :: \kappa}\;\text{KINDINTROCON}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>α</mi><mo>∈</mo><mo>dom</mo><mi>Δ</mi><mspace width="2.0em"></mspace><mi>Δ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mi>κ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>Δ</mi><mo>⊢</mo><mi>α</mi><mo>⤳</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">KINDINTROVAR</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\alpha \in \operatorname{dom}\Delta \qquad \Delta(\alpha)=(\tau,\kappa)}
+{\Delta \vdash \alpha \leadsto \tau :: \kappa}\;\text{KINDINTROVAR}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Δ</mi><mo>⊢</mo><mi>t</mi><mo>⤳</mo><mi>τ</mi><mo>:</mo><mo>:</mo><msub><mi>κ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>κ</mi><mi>n</mi></msub><mo>⇒</mo><mi>κ</mi><mspace width="2.0em"></mspace><mi>Δ</mi><mo>⊢</mo><msub><mi>t</mi><mi>i</mi></msub><mo>⤳</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>:</mo><mo>:</mo><msub><mi>κ</mi><mi>i</mi></msub><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mrow><mrow><mi>Δ</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mspace width="0.222em"></mspace><msub><mi>t</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>t</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⤳</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>τ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">KINDAPP</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Delta \vdash t \leadsto \tau :: \kappa_1 \times \cdots \times \kappa_n \Rightarrow \kappa
+\qquad \Delta \vdash t_i \leadsto \tau_i :: \kappa_i,\ 1 \leq i \leq n}
+{\Delta \vdash (t\ t_1\ \cdots\ t_n) \leadsto (\tau_1,\ldots,\tau_n)\,\tau :: \kappa}\;\text{KINDAPP}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Δ</mi><mo>⊢</mo><msub><mi>t</mi><mi>i</mi></msub><mo>⤳</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>:</mo><mo>:</mo><mo>*</mo><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi><mspace width="2.0em"></mspace><mi>Δ</mi><mo>⊢</mo><mi>t</mi><mo>⤳</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow><mrow><mi>Δ</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>t</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>t</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><mtext mathvariant="monospace">-&gt;</mtext><mspace width="0.222em"></mspace><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>⤳</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">KINDFUNCTION</mtext><mspace width="2.0em"></mspace><menclose notation="box"><mrow><mi>Δ</mi><mo>⊢</mo><mi>t</mi><mo>⤳</mo><mi>σ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow></menclose></mrow><annotation encoding="application/x-tex">
+\frac{\Delta \vdash t_i \leadsto \tau_i :: *,\ 1 \leq i \leq n \qquad \Delta \vdash t \leadsto \tau :: *}
+{\Delta \vdash (t_1\ \cdots\ t_n\ \texttt{-&gt;}\ t) \leadsto \tau_1 \times \cdots \times \tau_n \rightarrow \tau :: *}
+\;\text{KINDFUNCTION}
+\qquad \boxed{\Delta \vdash t \leadsto \sigma :: *}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><mtext mathvariant="normal">are all distinct</mtext></mtd></mtr><mtr><mtd columnalign="center"><mi>Δ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>1</mn></msub><mo>↦</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mo>*</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo>↦</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>α</mi><mi>n</mi></msub><mo>,</mo><mo>*</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>t</mi><mo>⤳</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mtd></mtr></mtable><mrow><mi>Δ</mi><mo>⊢</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚏𝚘𝚛𝚊𝚕𝚕</mtext><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>α</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>α</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>⤳</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mi>.</mi><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">SCHEMEKINDALL</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}\alpha_1,\ldots,\alpha_n\ \text{are all distinct}\\
+\Delta\{\alpha_1\mapsto(\alpha_1,*),\ldots,\alpha_n\mapsto(\alpha_n,*)\}\vdash t\leadsto\tau :: *\end{gathered}}
+{\Delta\vdash(\texttt{forall}\ (\alpha_1\ \cdots\ \alpha_n)\ t)\leadsto\forall\alpha_1,\ldots,\alpha_n.\tau :: *}
+\;\text{SCHEMEKINDALL}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Δ</mi><mo>⊢</mo><mi>t</mi><mo>⤳</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow><mrow><mi>Δ</mi><mo>⊢</mo><mi>t</mi><mo>⤳</mo><mo>∀</mo><mi>.</mi><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">SCHEMEKINDMONOTYPE</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Delta\vdash t\leadsto\tau :: *}{\Delta\vdash t\leadsto\forall.\tau :: *}\;\text{SCHEMEKINDMONOTYPE}
+</annotation></semantics></math></p>
+<p>作为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
+的参数的类型变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><msub><mi>′</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><mi>α</mi><msub><mi>′</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\alpha&#39;_1,\ldots,\alpha&#39;_k</annotation></semantics></math>，实际上是量化类型变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_1,\ldots,\alpha_k</annotation></semantics></math>
+的一个排列。但在相容性判断中，只要求各个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><msub><mi>′</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\alpha&#39;_i</annotation></semantics></math>
+互不相同就够了。只要它们互不相同，翻译判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>′</mi><mo>⊢</mo><msub><mi>t</mi><mi>i</mi></msub><mo>⤳</mo><msub><mi>σ</mi><mi>i</mi></msub><mo>:</mo><mo>:</mo><mo>*</mo></mrow><annotation encoding="application/x-tex">\Delta&#39; \vdash t_i \leadsto \sigma_i :: *</annotation></semantics></math>（下文介绍）就保证它们是各个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\alpha_i</annotation></semantics></math>
+的一个排列。</p>
+<p>相容性规则由附录 S 中的函数 <code>validate</code> 实现。函数
+<code>typeDataDef</code> 使用这个函数，并使用函数
+<code>txTyScheme</code> 实现下文介绍的翻译判断，从而为 <code>data</code>
+定义确定类型。它返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma&#39;</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Delta&#39;</annotation></semantics></math>
+和一个字符串列表：名字
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>，后接名字
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>K</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>K</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[K_1,\ldots,K_n]</annotation></semantics></math>。</p>
+<ol start="489" type="1">
+<li>⟨<em>typing and evaluation of data definitions</em> 489⟩ ≡ (S437a;
+490 ▷)</li>
+</ol>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>typeDataDef : data_def * type_env * (ty * kind) env</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>               -&gt; type_env * (ty * kind) env * <span class="dt">string</span> <span class="dt">list</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> typeDataDef ((T, kind, vcons), Gamma, Delta) =</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> ⟨definition <span class="kw">of</span> validate, for the types <span class="kw">of</span> the value constructors <span class="kw">of</span> T S450a⟩</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>      <span class="kw">val</span> mu       = freshTycon T</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>      <span class="kw">val</span> Delta&#39;   = bind (T, (TYCON mu, kind), Delta)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>      <span class="kw">fun</span> translateVcon (K, tx) = (K, txTyScheme (tx, Delta&#39;))</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>      <span class="kw">val</span> Ksigmas = map translateVcon vcons</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>      <span class="kw">val</span> ()       = app (<span class="kw">fn</span> (K, sigma) =&gt; validate (K, sigma, mu, kind))</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>                            Ksigmas</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>      <span class="kw">val</span> Gamma&#39;   = extendTypeEnv (Gamma, Ksigmas)</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>      <span class="kw">val</span> strings = kindString kind :: map (typeSchemeString o snd) Ksigmas</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>  <span class="kw">in</span>  (Gamma&#39;, Delta&#39;, strings)</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>  <span class="kw">end</span></span></code></pre></div>
+<h2 id="p513-translating-type-syntax">8.7.2 将类型语法翻译为类型</h2>
+<p>与 Typed µScheme 一样，不能信任程序员写出的类型语法；类型系统会拒绝
+<code>(int int)</code> 和 <code>(list -&gt; list)</code>
+这样的无意义写法。在 Typed µScheme
+中，只需检查每个类型的种类，然后就可以将其语法交给类型检查器。但在 µML
+中，类型的语法不同于类型推断所用的内部表示，因此不能直接传递这种语法，而要将它翻译为内部表示。</p>
+<p>翻译用两个判断形式表示：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>⊢</mo><mi>t</mi><mo>⤳</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">\Delta \vdash t \leadsto \tau :: \kappa</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>⊢</mo><mi>t</mi><mo>⤳</mo><mi>σ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow><annotation encoding="application/x-tex">\Delta \vdash t \leadsto \sigma :: *</annotation></semantics></math>，它们分别将
+µML 类型语法翻译为 Hindley-Milner 类型和类型方案。规则见图 8.6。实现与
+Typed µScheme
+的种类检查非常相似，我想你未必需要看。不过，如果你想看，可以在附录 S
+中找到函数 <code>txType</code> 和 <code>txTyScheme</code>。</p>
+<h2 id="p514-runtime-value-constructors">8.7.3 值构造器的运行时表示</h2>
+<p>数据类型定义既要确定类型，也要求值。对数据类型定义求值，会为每个值构造器引入一个函数或值。函数类型的值构造器得到一个函数；非函数类型的值构造器本身就是一个值。函数
+<code>isPolymorphicFuntyex</code> 通过查看类型语法来区分这两种情况。与
+nano-ML 一样，这里的求值没有形式化描述。</p>
+<ol start="490" type="1">
+<li>⟨<em>typing and evaluation of data definitions</em> 489⟩ +≡ (S437a;
+◁ 489)</li>
+</ol>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>evalDataDef : data_def * value env -&gt; value env * <span class="dt">string</span> <span class="dt">list</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>isPolymorphicFuntyex : tyex -&gt; <span class="dt">bool</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> evalDataDef ((_, _, typed_vcons), rho) =</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> <span class="kw">fun</span> valFor (K, t) = <span class="kw">if</span> isPolymorphicFuntyex t <span class="kw">then</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>                           PRIMITIVE (<span class="kw">fn</span> vs =&gt; CONVAL (K, vs))</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>                        <span class="kw">else</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>                           CONVAL (K, [])</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>      <span class="kw">fun</span> addVcon ((K, t), rho) = bind (K, valFor (K, t), rho)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="kw">in</span>  (foldl addVcon rho typed_vcons, map fst typed_vcons)</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  <span class="kw">end</span></span></code></pre></div>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p>因为每个 <code>data</code>
+都生成一个新鲜类型构造器，所以新类型打印为
+<code>fish@{2}</code>，以便将它与原先那个有问题的 <code>fish</code>
+区分开来。<a href="#fnref1" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="8.6.html" title="8.6 µML 的抽象语法与值">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.8.html" title="8.8 case 表达式的理论与实现">下一章 →</a></nav>
+</main></body>
+</html>

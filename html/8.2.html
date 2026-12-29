@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8.2 µML 中的代数数据类型</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="8.1.html" title="8.1 case 表达式与模式匹配">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.3.html" title="8.3 使用 case 表达式进行等式推理">下一章 →</a></nav>
+<p class="source">原 PDF 第 490-500 页 · 原书第 466、467、468、469、470、471、472、473、474、475、476 页</p>
+<h1 id="p490-algebraic-data-types-in-muml">8.2 µML 中的代数数据类型</h1>
+<p>代数数据类型与 nano-ML 可以很好地结合；得到的语言称为 µML。µML
+的具体语法见对页的图 8.1。这套语法不仅包含 case
+表达式和数据定义形式，还包含 nano-ML
+中没有的三个语法类别：模式、种类和类型表达式。</p>
+<ul>
+<li>模式用于 case 表达式。case
+表达式的求值方式，前面已有示例，下面会给出非形式化说明，第 8.8
+节则给出形式化规定。</li>
+<li>类型和种类用于数据定义。唯一真正新增的定义形式是
+<code>data</code>；<code>implicit-data</code> 和 <code>record</code>
+形式都是 <code>data</code> 的语法糖。nano-ML
+的定义和表达式形式不涉及种类或类型；<code>data</code> 定义则同时指定
+<em>kind</em> 和 <em>type-exp</em>，采用与 Typed µScheme
+相同的语法。</li>
+</ul>
+<p>图 8.1 暗示了一种 Typed µScheme 和 nano-ML
+都没有的语法区别，确切地说，是词法区别：µML
+的项语言使用两组互不相交的名字。一组用于值变量，另一组用于值构造器。这与
+Typed µScheme、nano-ML 以及现在的 µML
+在类型语言中所作的区别相对应：类型变量和类型构造器采用不同的记法。（类型变量的名字以
+ASCII 单引号字符开头，类型构造器的名字则不以它开头。）在 µML
+的项语言中，受到特殊标记的是值构造器：略去前面以点分隔的各个片段后，值构造器的名字以大写字母或井号开头，值变量的名字则不这样开头。细节见第
+8.2.2 节。</p>
+<h3 id="p491-concrete-syntax">图 8.1：µML 的具体语法（⋆
+标记语法糖）</h3>
+<pre class="text"><code>def ::= (val value-variable-name exp)
+    ⋆ | (val pattern exp)
+      | (val-rec value-variable-name exp)
+      | exp
+      | (define function-name ({value-variable-name}) exp)
+    ⋆ | (define* {[(function-name {pattern}) exp]})
+      | (data kind type-constructor-name {[value-constructor-name : type-exp]})
+    ⋆ | (implicit-data ⟦ [ {&#39;type-variable-name} ] ⟧ type-constructor-name
+                       {value-constructor-name | [value-constructor-name of {type-exp}]})
+    ⋆ | (record ⟦ [ {&#39;type-variable-name} ] ⟧ record-name ({[field-name : type-exp]}))
+      | (use file-name)
+      | unit-test
+type-exp ::= type-constructor-name
+           | &#39;type-variable-name
+           | (forall [ {&#39;type-variable-name} ] type-exp)
+           | [{type-exp} -&gt; type-exp]
+           | [type-exp {type-exp}]
+kind ::= * | ({kind} =&gt; kind)
+unit-test ::= (check-expect exp exp)
+            | (check-assert exp)
+            | (check-error exp)
+            | (check-type exp type-exp)
+            | (check-principal-type exp type-exp)
+            | (check-type-error exp)
+exp ::= literal
+      | value-variable-name | value-constructor-name
+      | (case exp {choice})
+      | (if exp exp exp)
+      | (begin {exp})
+      | (exp {exp})
+      | ((let | let* | letrec) ({[value-variable-name exp]}) exp)
+      | (lambda ({value-variable-name}) exp)
+    ⋆ | ((let | let*) ({[pattern exp]}) exp)
+    ⋆ | (lambda ({pattern}) exp)
+choice ::= [pattern exp]
+pattern ::= value-variable-name
+          | value-constructor-name
+          | (value-constructor-name {pattern})
+          | _
+literal ::= numeral | &#39;S-exp | (quote S-exp)
+S-exp ::= literal | symbol-name | ({S-exp})
+numeral ::= token composed only of digits, possibly prefixed with a plus
+            or minus sign
+value-constructor-name
+        ::= cons | &#39;() | a token that begins with # or with a capital letter
+            or with make-
+*-name ::= token that is not a bracket, a numeral, a value-constructor-
+           name, or one of the “reserved” words shown in typewriter font</code></pre>
+<p>图中 <code>numeral</code>
+是只由数字组成、前面可以带正号或负号的词元；<code>value-constructor-name</code>
+可以是 <code>cons</code>、<code>'()</code>，或以
+<code>#</code>、大写字母或 <code>make-</code>
+开头的词元。<code>*-name</code>
+是既非括号、数码串和值构造器名，也非以打字机字体列出的“保留”字的词元。</p>
+<p>图 8.1 只展示 µML 的语法，没有展示它的值。除了 µScheme 和 nano-ML
+中已有的符号、数和函数，µML
+只额外提供一种值形式：构造值。构造值不仅表示用户定义的代数数据类型的值，也表示序对、cons
+单元、<code>NIL</code> 和布尔值。相比之下，在 nano-ML
+中，序对、列表和布尔值各有专门的表示。这一变化听起来可能很大——对于编译器编写者、类型理论研究者或语义学研究者来说，这的确是一项可喜的简化——但作为程序员，你不会察觉到它。</p>
+<p>本节余下部分介绍 case
+表达式的求值、模式匹配和数据定义，也展示一些用于构建 µML
+初始基的代码。接下来，本章讨论等式推理（第 8.3 节）和常用的语法糖（第
+8.4 节），最后讨论理论主题（第 8.5、8.7 和 8.8 节）。</p>
+<h2 id="p492-evaluation-of-pattern-matching">8.2.1 模式匹配的求值</h2>
+<p>给定环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>，形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚊</mi><mi>𝚜</mi><mi>𝚎</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{case}\ e\ [p_1\ e_1]\ \cdots\ [p_n\ e_n])</annotation></semantics></math>
+的表达式通过模式匹配求值。</p>
+<ol type="1">
+<li>首先在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值，得到值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>（被匹配对象）。</li>
+<li>接着依次用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>p</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">p_1,\ldots,p_n</annotation></semantics></math>
+检查
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，找出第一个匹配的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>i</mi></msub><annotation encoding="application/x-tex">p_i</annotation></semantics></math>。<a
+href="#fn1" class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a> 匹配不仅选中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>p</mi><mi>i</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[p_i\ e_i]</annotation></semantics></math>，还产生一组绑定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>，用于扩展环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>。环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>
+为模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>i</mi></msub><annotation encoding="application/x-tex">p_i</annotation></semantics></math>
+中出现的每个变量都包含一个绑定。</li>
+<li>最后，在同时包含
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>
+中绑定的扩展环境中对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+求值。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+的值成为整个 case 表达式的值。</li>
+</ol>
+<p>匹配按模式的结构归纳定义：</p>
+<ul>
+<li>变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+匹配任意值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，匹配产生只含一个绑定的集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{x\mapsto v\}</annotation></semantics></math>。</li>
+<li>通配符匹配任意值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，匹配不产生绑定。</li>
+<li>值构造器
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+匹配值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，当且仅当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><mi>K</mi></mrow><annotation encoding="application/x-tex">v=K</annotation></semantics></math>。也就是说，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+就是值构造器本身，没有应用于任何实参。匹配不产生绑定。</li>
+<li>最后，当模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+是把值构造器
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+应用于一个或多个子模式所得的模式，例如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.222em"></mspace><mi>p</mi><msub><mi>′</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><mi>p</mi><msub><mi>′</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">p=(K\ p&#39;_1\ \cdots\ p&#39;_m)</annotation></semantics></math>
+时，如果存在值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">v_1,\ldots,v_m</annotation></semantics></math>，使得
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.222em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>v</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">v=(K\ v_1\ \cdots\ v_m)</annotation></semantics></math>，并且对从
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>1</mn><annotation encoding="application/x-tex">1</annotation></semantics></math>
+到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+的每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><msub><mi>′</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">p&#39;_i</annotation></semantics></math>
+都匹配
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mi>i</mi></msub><annotation encoding="application/x-tex">v_i</annotation></semantics></math>，那么该模式就匹配值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>。每次将
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>i</mi></msub><annotation encoding="application/x-tex">p_i</annotation></semantics></math>
+与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mi>i</mi></msub><annotation encoding="application/x-tex">v_i</annotation></semantics></math>
+进行子匹配都会产生一组绑定，把这些集合取并集，就是整个匹配产生的绑定。为保证这个并集有明确定义，各个子模式中出现的变量必须互不相同。</li>
+</ul>
+<h3 id="p493-pattern-matching-examples">表 8.2：模式匹配示例</h3>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>模式</th>
+<th>值</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>(cons x xs)</code></td>
+<td><code>'(1 2 3)</code></td>
+<td>成功，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="monospace"><mi>𝚡</mi></mstyle><mo>↦</mo><mn>1</mn><mo>,</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mi>𝚜</mi></mstyle><mo>↦</mo><mstyle mathvariant="monospace"><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mspace width="0.222em"></mspace><mn>3</mn><mo stretchy="true" form="postfix">)</mo></mrow></mstyle><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\rho&#39;=\{\mathtt{x}\mapsto 1,\mathtt{xs}\mapsto\mathtt{&#39;(2\ 3)}\}</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td><code>(cons x2 xs)</code></td>
+<td><code>'(b c)</code></td>
+<td>成功，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mn>2</mn></mstyle><mo>↦</mo><mstyle mathvariant="monospace"><mi>′</mi><mi>𝚋</mi></mstyle><mo>,</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mi>𝚜</mi></mstyle><mo>↦</mo><mstyle mathvariant="monospace"><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝚌</mi><mo stretchy="true" form="postfix">)</mo></mrow></mstyle><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\rho&#39;=\{\mathtt{x2}\mapsto\mathtt{&#39;b},\mathtt{xs}\mapsto\mathtt{&#39;(c)}\}</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td><code>x1</code></td>
+<td><code>'a</code></td>
+<td>成功，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mn>1</mn></mstyle><mo>↦</mo><mstyle mathvariant="monospace"><mi>′</mi><mi>𝚊</mi></mstyle><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\rho&#39;=\{\mathtt{x1}\mapsto\mathtt{&#39;a}\}</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td><code>(cons x1 (cons x2 xs))</code></td>
+<td><code>'(a b c)</code></td>
+<td>成功，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mn>1</mn></mstyle><mo>↦</mo><mstyle mathvariant="monospace"><mi>′</mi><mi>𝚊</mi></mstyle><mo>,</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mn>2</mn></mstyle><mo>↦</mo><mstyle mathvariant="monospace"><mi>′</mi><mi>𝚋</mi></mstyle><mo>,</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mi>𝚜</mi></mstyle><mo>↦</mo><mstyle mathvariant="monospace"><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝚌</mi><mo stretchy="true" form="postfix">)</mo></mrow></mstyle><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\rho&#39;=\{\mathtt{x1}\mapsto\mathtt{&#39;a},\mathtt{x2}\mapsto\mathtt{&#39;b},\mathtt{xs}\mapsto\mathtt{&#39;(c)}\}</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td><code>(cons x1 (cons x2 xs))</code></td>
+<td><code>'(a)</code></td>
+<td>失败</td>
+</tr>
+<tr class="even">
+<td><code>(cons x2 xs)</code></td>
+<td><code>'()</code></td>
+<td>失败</td>
+</tr>
+<tr class="odd">
+<td><code>(cons x '())</code></td>
+<td><code>'()</code></td>
+<td>失败</td>
+</tr>
+<tr class="even">
+<td><code>(cons x '())</code></td>
+<td><code>'(a)</code></td>
+<td>成功，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="monospace"><mi>𝚡</mi></mstyle><mo>↦</mo><mstyle mathvariant="monospace"><mi>′</mi><mi>𝚊</mi></mstyle><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\rho&#39;=\{\mathtt{x}\mapsto\mathtt{&#39;a}\}</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td><code>(cons x '())</code></td>
+<td><code>'(a b)</code></td>
+<td>失败</td>
+</tr>
+<tr class="even">
+<td><code>'()</code></td>
+<td><code>'(a)</code></td>
+<td>失败</td>
+</tr>
+<tr class="odd">
+<td><code>'()</code></td>
+<td><code>'()</code></td>
+<td>成功，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\rho&#39;=\{\}</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table></div>
+<p>一个简单的好例子是用非嵌套模式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.222em"></mspace><msub><mi>x</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>x</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(K\ x_1\cdots x_m)</annotation></semantics></math>
+匹配值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.222em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>v</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(K\ v_1\cdots v_m)</annotation></semantics></math>；这个匹配成功，并产生绑定集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>m</mi></msub><mo>↦</mo><msub><mi>v</mi><mi>m</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{x_1\mapsto v_1,\ldots,x_m\mapsto v_m\}</annotation></semantics></math>。表
+8.2 的前两个示例条目就是这种匹配。表中第四个条目使用了嵌套模式：用
+<code>(cons x1 (cons x2 xs))</code> 匹配值
+<code>'(a b c)</code>。各子模式的匹配见前两个条目：子模式
+<code>x1</code> 匹配值 <code>'a</code> 成功，产生绑定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mn>1</mn></mstyle><mo>↦</mo><mstyle mathvariant="monospace"><mi>′</mi><mi>𝚊</mi></mstyle><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{\mathtt{x1}\mapsto\mathtt{&#39;a}\}</annotation></semantics></math>。子模式
+<code>(cons x2 xs)</code> 匹配值 <code>'(b c)</code> 成功，产生绑定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mn>2</mn></mstyle><mo>↦</mo><mstyle mathvariant="monospace"><mi>′</mi><mi>𝚋</mi></mstyle><mo>,</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mi>𝚜</mi></mstyle><mo>↦</mo><mstyle mathvariant="monospace"><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝚌</mi><mo stretchy="true" form="postfix">)</mo></mrow></mstyle><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{\mathtt{x2}\mapsto\mathtt{&#39;b},\mathtt{xs}\mapsto\mathtt{&#39;(c)}\}</annotation></semantics></math>。因此，整个匹配成功，产生绑定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mn>1</mn></mstyle><mo>↦</mo><mstyle mathvariant="monospace"><mi>′</mi><mi>𝚊</mi></mstyle><mo>,</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mn>2</mn></mstyle><mo>↦</mo><mstyle mathvariant="monospace"><mi>′</mi><mi>𝚋</mi></mstyle><mo>,</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mi>𝚜</mi></mstyle><mo>↦</mo><mstyle mathvariant="monospace"><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝚌</mi><mo stretchy="true" form="postfix">)</mo></mrow></mstyle><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{\mathtt{x1}\mapsto\mathtt{&#39;a},\mathtt{x2}\mapsto\mathtt{&#39;b},\mathtt{xs}\mapsto\mathtt{&#39;(c)}\}</annotation></semantics></math>。</p>
+<p>在下一个条目中，同一个模式 <code>(cons x1 (cons x2 xs))</code>
+用来匹配值 <code>'(a)</code>。第一个子匹配成功，产生
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="monospace"><mi>𝚡</mi><mn>1</mn></mstyle><mo>↦</mo><mstyle mathvariant="monospace"><mi>′</mi><mi>𝚊</mi></mstyle><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{\mathtt{x1}\mapsto\mathtt{&#39;a}\}</annotation></semantics></math>。但用
+<code>(cons x2 xs)</code> 匹配 <code>'()</code> 的子匹配失败，因为
+<code>cons</code> 和 <code>'()</code>
+是不同的值构造器。因此，整个匹配失败。</p>
+<h2 id="p493-distinguishing-value-constructors">8.2.2
+区分值构造器与变量</h2>
+<p>Standard ML
+所实现的模式匹配有一个陷阱：值构造器只匹配自身，而如果你拼错了它的名字，Standard
+ML
+可能会把这个拼错的名字当成值变量，后者可以匹配任何值。运气好的话，编译器会给你警告；但无论是否警告，得到的行为都会与你的意图不同。例如，给定一个交通信号灯列表，下面这段
+Standard ML 代码是在检查第一个信号灯是否为绿灯吗？</p>
+<ol start="469" type="1">
+<li>⟨pitfall in Standard ML 469⟩ ≡（Standard ML 中的陷阱）</li>
+</ol>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> traffic_light = GREEN | YELLOW | RED</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> startsWithGreen : traffic_light <span class="dt">list</span> -&gt; <span class="dt">bool</span> =</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>   <span class="kw">fn</span> lights =&gt;</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>       <span class="kw">case</span> lights</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>        <span class="kw">of</span> GREEEN :: _ =&gt; <span class="kw">true</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>         | _           =&gt; <span class="kw">false</span></span></code></pre></div>
+<p>正如下页所示，这段代码的行为可能与你想象的不同。</p>
+<p>似乎任何列表都以 <code>GREEN</code> 开头：</p>
+<p>470a. ⟨transcript of Standard ML using <code>startsWithGreen</code>
+470a⟩ ≡（在 Standard ML 中使用 <code>startsWithGreen</code>
+的交互记录）</p>
+<pre class="text"><code>- startsWithGreen [GREEN, YELLOW, RED];
+val it = true : bool
+- startsWithGreen [YELLOW, RED, GREEN];
+val it = true : bool</code></pre>
+<p>在上一页的 case 表达式中，我拼错了 <code>GREEN</code>。编译器把
+<code>GREEEN</code>
+解析为变量，因此第一个分支能匹配任何非空列表。而且编译器不会警告，因为第二个分支也能匹配：它匹配空列表。这个名为
+<code>startsWithGreen</code> 的函数实际上是一个“非空”函数。</p>
+<p>谨慎使用通配符模式可以缓解这个问题，例如，只把它用作值构造器的实参。但通过更好的语言设计，可以完全避免这个问题。OCaml、Haskell
+和 µML
+等语言强制采用一套拼写约定：由名字的拼写方式决定，它可以代表变量，也可以代表值构造器，但绝不能兼为两者。（Standard
+ML 在类型语言中采用了这样的约定，在项语言中却没有。）µML 为保持与
+nano-ML 和 µScheme 的兼容，其约定比大多数语言更复杂：</p>
+<ul>
+<li>如果名字包含点（<code>.</code>），就去掉直到最后一个点为止的所有字符，包括这个点本身。如果余下部分以大写字母或
+<code>#</code> 符号开头，它就是值构造器的名字，不能代表变量或函数。</li>
+<li>为了让我们能写出外观与 µScheme 和 nano-ML 列表相同的列表，名字
+<code>cons</code> 和语法 <code>'()</code> 都被视为值构造器。</li>
+<li>为兼容 <code>record</code> 形式，任何以 <code>make-</code>
+开头的名字都是值构造器的名字。</li>
+<li>其他名字都是值变量的名字，简称变量；它不能代表值构造器。</li>
+</ul>
+<p>在 µML 中，名字 <code>GREEEN</code>
+以大写字母开头，所以它必定是值构造器的名字。由于环境中没有这个名字的值构造器，下面的
+<code>starts-with-green</code>
+函数虽然与上面的版本有相同的错误，却会被类型检查器拒绝。以下片段名中的
+<code>transcript</code> 表示交互记录。</p>
+<p>470b. ⟨transcript 459a⟩ +≡ ◁ 465 470c ▷</p>
+<pre class="text"><code>-&gt; (val starts-with-green
+      (lambda (lights)
+        (case lights
+            [(cons GREEEN _)  #t]
+            [_                #f])))
+type error: no value constructor named GREEEN</code></pre>
+<p>纠正拼写之后，一切就都正常了：</p>
+<p>470c. ⟨transcript 459a⟩ +≡ ◁ 470b 474d ▷</p>
+<pre class="text"><code>starts-with-green : ((list traffic-light) -&gt; bool)
+-&gt; (val starts-with-green
+      (lambda (lights)
+        (case lights
+            [(cons GREEN _)  #t]
+            [_               #f])))
+starts-with-green : ((list traffic-light) -&gt; bool)
+-&gt; (starts-with-green (list3 GREEN YELLOW RED))
+#t : bool
+-&gt; (starts-with-green (list3 YELLOW RED GREEN))
+#f : bool</code></pre>
+<p>处理用 Standard ML
+编写的解释器时，要当心这个陷阱。如果你看到有关“冗余”模式匹配的奇怪错误消息，或者代码产生了莫名其妙的结果，就检查是否拼错了值构造器。</p>
+<h2 id="p495-typing-datatype-definitions">8.2.3
+数据类型定义的类型判定与求值</h2>
+<p>与 Haskell 一样，µML
+可以用两种方式定义代数数据类型。<code>data</code>
+形式给出类型构造器的种类，以及它的每个值构造器的类型。<code>implicit-data</code>
+形式让类型构造器的种类通过推断得到，并且只给出每个值构造器的实参类型（如果有的话）。两种形式各有优缺点：</p>
+<ul>
+<li>在 <code>data</code>
+形式中，所有类型和种类都显式出现在源代码中，因此一目了然。但要使用
+<code>data</code>
+形式，就必须理解并遵守下面给出的值构造器类型规则；如果违反规则，类型检查器就会拒绝你的定义。</li>
+<li>在 <code>implicit-data</code>
+形式中，只须遵守一条规则：每个值构造器的实参类型都必须种类正确。但值构造器的类型并不出现在源代码中；想知道这些类型，就得在脑中重建它们。</li>
+</ul>
+<p><code>data</code> 形式支持附录 S 所述的一些复杂扩展，但
+<code>implicit-data</code> 形式更容易书写，并且与 Standard ML 和 OCaml
+中的对应形式同构。（完整的 Haskell 支持这两种形式及其扩展；OCaml
+则通过给 <code>implicit-data</code> 形式添加约束来支持扩展。）</p>
+<p>定义代数数据类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+的 <code>data</code> 形式如下：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚍</mi><mi>𝚊</mi><mi>𝚝</mi><mi>𝚊</mi></mstyle><mspace width="0.222em"></mspace><mi>κ</mi><mspace width="0.222em"></mspace><mi>T</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>K</mi><mn>1</mn></msub><mo>:</mo><msub><mi>t</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mi>⋯</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>K</mi><mi>n</mi></msub><mo>:</mo><msub><mi>t</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">
+(\mathtt{data}\ \kappa\ T\ [K_1:t_1]\cdots[K_n:t_n]),
+</annotation></semantics></math></p>
+<p>其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
+是种类，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+是所定义的类型或类型构造器的名字，每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>i</mi></msub><annotation encoding="application/x-tex">K_i</annotation></semantics></math>
+是值构造器的名字，而每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>i</mi></msub><annotation encoding="application/x-tex">t_i</annotation></semantics></math>
+是给出相应值构造器类型的类型表达式。为使类型推断能够工作，每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>i</mi></msub><annotation encoding="application/x-tex">t_i</annotation></semantics></math>
+都必须遵守以下规则：</p>
+<ul>
+<li><p>每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>i</mi></msub><annotation encoding="application/x-tex">t_i</annotation></semantics></math>
+都必须种类正确。每个类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>i</mi></msub><annotation encoding="application/x-tex">t_i</annotation></semantics></math>
+都可以使用类型名
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>，但用法必须与它的种类
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
+一致：如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
+是 <code>*</code>，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+本身就是类型，不接受参数。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
+形如 <code>(* ··· * =&gt; *)</code>，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+接受的类型参数数目就与箭头左边的星号数目相同。</p></li>
+<li><p>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+接受类型参数，那么每个值构造器都必须是多态的，并且在它的类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>i</mi></msub><annotation encoding="application/x-tex">t_i</annotation></semantics></math>
+中，<code>forall</code> 下的变量数目必须等于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+所要求的类型参数数目。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+不接受类型参数，每个值构造器就都必须是单态的。</p>
+<p>例如，<code>traffic-light</code>
+类型不接受参数，它的值构造器都是单态的。但 <code>option</code>
+类型接受一个类型参数，因此它的值构造器 <code>SOME</code> 和
+<code>NONE</code> 都是多态的。</p></li>
+<li><p>在 <code>forall</code>（如果有的话）之下，每个类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>i</mi></msub><annotation encoding="application/x-tex">t_i</annotation></semantics></math>
+都有一个结果类型，而且这个类型必须有效。结果类型由 <code>forall</code>
+下类型的形状决定：如果它是函数类型，结果类型就是函数箭头右侧的类型；否则，结果类型就是
+<code>forall</code> 下出现的整个类型。任意给定的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>i</mi></msub><annotation encoding="application/x-tex">t_i</annotation></semantics></math>
+可以使用或不使用
+<code>forall</code>，也可以是或不是函数类型，因此总共有四种情况，如下例所示：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>类型</th>
+<th>结果类型</th>
+<th>有效性</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>traffic-light</code></td>
+<td><code>traffic-light</code></td>
+<td>有效</td>
+</tr>
+<tr class="even">
+<td><code>(forall ['a] (list 'a))</code></td>
+<td><code>(list 'a)</code></td>
+<td>有效</td>
+</tr>
+<tr class="odd">
+<td><code>(int -&gt; speed)</code></td>
+<td><code>speed</code></td>
+<td>有效</td>
+</tr>
+<tr class="even">
+<td><code>(forall ['a] ('a -&gt; (option 'a)))</code></td>
+<td><code>(option 'a)</code></td>
+<td>有效</td>
+</tr>
+</tbody>
+</table></div>
+<p>结果类型有效，当且仅当它是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+本身，或者是把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+应用于一个或多个互不相同的类型变量。上面四个例子的结果类型都有效；下面两个例子的结果类型无效：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>类型</th>
+<th>结果类型</th>
+<th>有效性</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>(list int)</code></td>
+<td><code>(list int)</code></td>
+<td>无效</td>
+</tr>
+<tr class="even">
+<td><code>(forall ['a] ('a -&gt; (pair 'a 'a))</code></td>
+<td><code>(pair 'a 'a)</code></td>
+<td>无效</td>
+</tr>
+</tbody>
+</table></div></li>
+</ul>
+<p>这些规则使类型推断相对直接。在追求更多功能的语言中，有些规则可以放宽——Haskell
+这样的完整语言不仅支持标准的代数数据类型，还支持广义代数数据类型和存在代数数据类型，见附录
+S——但放宽规则会增加类型推断的难度。</p>
+<p>在判定 <code>data</code>
+定义的类型时，会检查这些规则。如果定义遵守了规则，就把类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+加入基中，让它代表种类为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
+的唯一类型构造器，与其他所有类型构造器都不同。这种保证彼此不同的性质，使该定义具有生成性。每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>i</mi></msub><annotation encoding="application/x-tex">K_i</annotation></semantics></math>
+也加入基中：在类型环境中具有类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>i</mi></msub><annotation encoding="application/x-tex">t_i</annotation></semantics></math>，在值环境中则是裸的构造值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>i</mi></msub><annotation encoding="application/x-tex">K_i</annotation></semantics></math>，或者是一个把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>i</mi></msub><annotation encoding="application/x-tex">K_i</annotation></semantics></math>
+应用于实参的匿名原语函数。</p>
+<p><code>implicit-data</code> 形式由以下 EBNF 描述：</p>
+<pre class="text"><code>def ::= (implicit-data ⟦ [ {&#39;type-variable-name} ] ⟧ type-constructor-name
+                      {value-constructor-name | [value-constructor-name of {type-exp}]})</code></pre>
+<p>该形式包含可选的类型参数、所定义的类型构造器的名字，以及一个或多个值构造器的规格。不接受实参的值构造器只须给出名字。接受实参的值构造器则依次给出名字、关键字
+<code>of</code>、各实参的类型，再把它们整体放在括号里。使用元变量，可以把该形式的一个例子写成：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mo stretchy="false" form="prefix">(</mo></mtd><mtd columnalign="left"><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚖</mi><mi>𝚙</mi><mi>𝚕</mi><mi>𝚒</mi><mi>𝚌</mi><mi>𝚒</mi><mi>𝚝</mi><mtext mathvariant="normal">-</mtext><mi>𝚍</mi><mi>𝚊</mi><mi>𝚝</mi><mi>𝚊</mi></mstyle><mspace width="0.222em"></mspace><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">⟦</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>α</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>α</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">⟧</mo><mspace width="0.222em"></mspace><mi>T</mi></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><msub><mi>K</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>K</mi><mi>k</mi></msub><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>K</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>𝚘</mi><mi>𝚏</mi></mstyle><mspace width="0.222em"></mspace><mi>t</mi><mi>⋯</mi><mi>t</mi><mo stretchy="true" form="postfix">]</mo></mrow><mi>⋯</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>K</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>𝚘</mi><mi>𝚏</mi></mstyle><mspace width="0.222em"></mspace><mi>t</mi><mi>⋯</mi><mi>t</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="false" form="postfix">)</mo></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+(&amp;\mathtt{implicit\text{-}data}\ \bigl\llbracket[\alpha_1\cdots\alpha_m]\bigr\rrbracket\ T\\
+ &amp;K_1\cdots K_k\ [K_{k+1}\ \mathtt{of}\ t\cdots t]\cdots[K_n\ \mathtt{of}\ t\cdots t])
+\end{aligned}
+</annotation></semantics></math></p>
+<p>这种 <code>implicit-data</code> 形式比 <code>data</code>
+形式所需的记号少——例如，绝不会显式写出
+<code>forall</code>——而且只规定一条规则：各个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
+必须种类正确。<code>implicit-data</code> 形式与 Standard ML 的
+<code>datatype</code> 形式非常相似；本书从第 5
+章起，就用后者来实现解释器。</p>
+<p><code>implicit-data</code> 的类型判定和求值与 <code>data</code>
+完全相同：把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+加入基中，绑定到一个新鲜的类型构造器，并加入每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>i</mi></msub><annotation encoding="application/x-tex">K_i</annotation></semantics></math>。每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>i</mi></msub><annotation encoding="application/x-tex">K_i</annotation></semantics></math>
+的结果类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>
+在没有类型参数时就是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+本身，在有类型参数时则是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mspace width="0.222em"></mspace><msub><mi>α</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>α</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(T\ \alpha_1\cdots\alpha_m)</annotation></semantics></math>。如果只用名字指定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>i</mi></msub><annotation encoding="application/x-tex">K_i</annotation></semantics></math>，它的类型就是结果类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math>；如果用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>K</mi><mi>i</mi></msub><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>𝚘</mi><mi>𝚏</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>t</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>t</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[K_i\ \mathtt{of}\ t_1\cdots t_n]</annotation></semantics></math>
+形式指定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>i</mi></msub><annotation encoding="application/x-tex">K_i</annotation></semantics></math>，它的类型就是函数类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>t</mi><mi>n</mi></msub><mo>→</mo><msub><mi>t</mi><mi>r</mi></msub></mrow><annotation encoding="application/x-tex">t_1\times\cdots\times t_n\to t_r</annotation></semantics></math>。在这两种情况下，只要存在类型参数，就会用
+<code>forall</code> 量化这些参数，把每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>i</mi></msub><annotation encoding="application/x-tex">K_i</annotation></semantics></math>
+的类型变成多态类型方案。</p>
+<h3 id="p497-desugaring-implicit-data">图
+8.3：<code>implicit-data</code> 的去语法糖变换</h3>
+<ol type="a">
+<li>不带类型参数</li>
+</ol>
+<pre class="text"><code>(implicit-data T                  (data * T
+    K₁                               [K₁ : T]
+    ⋮                                ⋮
+    [Kᵢ of t₁ ··· tₙ]      ≜         [Kᵢ : (t₁ ··· tₙ -&gt; T)]
+    ⋮                                ⋮
+)                                )</code></pre>
+<ol start="2" type="a">
+<li>带类型参数</li>
+</ol>
+<pre class="text"><code>(implicit-data (α₁ ··· αₘ) T       (data (*₁ ··· *ₘ =&gt; *) T
+    K₁                               [K₁ : (forall (α₁ ··· αₘ)
+                                              (T α₁ ··· αₘ))]
+    ⋮                                ⋮
+    [Kᵢ of t₁ ··· tₙ]      ≜         [Kᵢ : (forall (α₁ ··· αₘ)
+                                              (t₁ ··· tₙ -&gt;
+                                                (T α₁ ··· αₘ)))]
+    ⋮                                ⋮
+)                                )</code></pre>
+<p>形式上，<code>implicit-data</code> 是 <code>data</code>
+的语法糖。根据是否存在类型参数，使用两个等式之一进行去语法糖变换（图
+8.3）。没有类型参数时，每个值构造器都得到一个单态类型。有类型参数时，每个值构造器都恰好对这些参数多态。类型名
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+应用于这些参数，并被赋予一个与它们一致的种类。在解释器中，去语法糖变换由函数
+<code>makeExplicit</code> 实现（附录 S，第 S469 页）。</p>
+<h2 id="p497-predefined-algebraic-data-types">8.2.4
+预定义的代数数据类型</h2>
+<p>Standard ML 中的许多代数数据类型在 µML 中也有预定义。它们使用
+<code>data</code> 或 <code>implicit-data</code>
+定义。在大多数情况下，为了显式呈现值构造器的类型，我使用
+<code>data</code> 形式。以下片段名中的 <code>predefined µML types</code>
+意为“预定义的 µML 类型”。</p>
+<p>布尔值不是 <code>#t</code> 就是 <code>#f</code>。</p>
+<p>473a. ⟨predefined µML types 463a⟩ +≡ ◁ 463a 473b ▷</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(data <span class="op">*</span> bool</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="op">[</span><span class="dv">#t</span> : bool<span class="op">]</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="op">[</span><span class="dv">#f</span> : bool<span class="op">]</span>)</span></code></pre></div>
+<p>列表用 <code>'()</code> 或 <code>cons</code> 构成。</p>
+<p>473b. ⟨predefined µML types 463a⟩ +≡ ◁ 473a 474a ▷</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(data (<span class="op">*</span> <span class="op">=&gt;</span> <span class="op">*</span>) <span class="kw">list</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="op">[</span>&#39;() : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (<span class="kw">list</span> &#39;a))<span class="op">]</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="op">[</span><span class="kw">cons</span> : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a (<span class="kw">list</span> &#39;a) -&gt; (<span class="kw">list</span> &#39;a)))<span class="op">]</span>)</span></code></pre></div>
+<p><code>unit</code> 类型是 <code>println</code> 和 <code>print</code>
+的结果类型，它只有一个值 <code>UNIT</code>。</p>
+<p>474a. ⟨predefined µML types 463a⟩ +≡ ◁ 473b 474b ▷</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(data <span class="op">*</span> unit <span class="op">[</span>UNIT : unit<span class="op">]</span>)</span></code></pre></div>
+<p>类型 <code>pair</code> 已在第 464 页定义，配套函数是
+<code>pair</code>、<code>fst</code> 和
+<code>snd</code>。三元组及更大元组的类型也有预定义；类型
+<code>triple</code> 的值构造器是 <code>TRIPLE</code>，类型
+<code>4-tuple</code> 至 <code>10-tuple</code> 的值构造器分别是
+<code>T4</code> 至 <code>T10</code>（附录
+S）。这些类型的定义都不附带配套函数。如果需要函数，就使用模式匹配来定义。也可以做练习
+27，在 <code>let</code> 形式中直接匹配元组。</p>
+<p><code>order</code>
+类型是比较函数的一种标准结果类型。它表示全序集内元素之间的关系：一个元素可以小于、等于或大于另一个元素。</p>
+<p>474b. ⟨predefined µML types 463a⟩ +≡ ◁ 474a</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(implicit-data order LESS EQUAL GREATER)</span></code></pre></div>
+<p>预定义函数 <code>Int.compare</code> 使用了这种表示。以下片段名中的
+<code>predefined µML functions</code> 意为“预定义的 µML 函数”。</p>
+<p>474c. ⟨predefined µML functions 458⟩ +≡ ◁ 464e 475a ▷</p>
+<pre class="text"><code>Int.compare : (int int -&gt; order)</code></pre>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> Int.compare </span>(n1 n2)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>   (<span class="kw">if</span> (<span class="op">&lt;</span> n1 n2) LESS</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">if</span> (<span class="op">&lt;</span> n2 n1) GREATER</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>            EQUAL)))</span></code></pre></div>
+<p><code>order</code> 类型在用户定义的函数中同样有用：</p>
+<p>474d. ⟨transcript 459a⟩ +≡ ◁ 470c 474e ▷</p>
+<pre class="text"><code>compare-speeds : (speed speed -&gt; order)
+-&gt; (define compare-speeds (speed1 speed2)
+       (if (speed&lt; speed1 speed2)
+            LESS
+            (if (speed&lt; speed2 speed1)
+                 GREATER
+                 EQUAL)))</code></pre>
+<p>因为 <code>order</code> 类型的值可以在 case
+表达式中接受检查，使用它们所得到的代码往往比使用布尔值更简单，后者需要嵌套的
+<code>if</code> 表达式。嵌套的 <code>if</code> 可以实现三路比较：</p>
+<p>474e. ⟨transcript 459a⟩ +≡ ◁ 474d 474f ▷</p>
+<pre class="text"><code>speed-opinion : (speed -&gt; sym)
+-&gt; (define speed-opinion (s)
+       (if (speed&lt; s (MPH 65))
+            &#39;too-slow
+            (if (speed&lt; (MPH 65) s)
+                &#39;too-fast
+                &#39;just-right)))
+-&gt; (speed-opinion (KPH 110)) ; guide for Canadians in the US
+too-fast : sym</code></pre>
+<p>其中注释说明，这是给身在美国的加拿大人的参考。</p>
+<p>但对 <code>order</code> 进行模式匹配更简单明了：</p>
+<p>474f. ⟨transcript 459a⟩ +≡ ◁ 474e 488a ▷</p>
+<pre class="text"><code>speed-opinion-too : (speed -&gt; sym)
+-&gt; (define speed-opinion-too (s)
+       (case (compare-speeds s (MPH 65))
+           [LESS     &#39;too-slow]
+           [GREATER  &#39;too-fast]
+           [EQUAL    &#39;just-right]))
+-&gt; (speed-opinion-too (KPH 110))
+too-fast : sym
+-&gt; (speed-opinion-too (MPH 65))
+just-right : sym</code></pre>
+<h2 id="p499-pattern-matching-in-predefined-functions">8.2.5
+预定义函数中的模式匹配</h2>
+<p>在 µScheme 和 nano-ML
+中，列表值是内置的，因此基本列表函数也必须作为原语内置。在 µML
+中，基本列表函数由用户定义。</p>
+<p>475a. ⟨predefined µML functions 458⟩ +≡ ◁ 474c 475b ▷</p>
+<pre class="text"><code>null? : (forall [&#39;a] ((list &#39;a) -&gt; bool))
+car   : (forall [&#39;a] ((list &#39;a) -&gt; &#39;a))
+cdr   : (forall [&#39;a] ((list &#39;a) -&gt; (list &#39;a)))</code></pre>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> null? </span>(xs)</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">case</span> xs <span class="op">[</span>&#39;()         <span class="dv">#t</span><span class="op">]</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>                <span class="op">[</span>(<span class="kw">cons</span> <span class="op">_</span> <span class="op">_</span>) <span class="dv">#f</span><span class="op">]</span>))</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> car </span>(xs)</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">case</span> xs <span class="op">[</span>&#39;()         (<span class="kw">error</span> &#39;car-of-empty-list)<span class="op">]</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>                <span class="op">[</span>(<span class="kw">cons</span> y <span class="op">_</span>) y<span class="op">]</span>))</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> cdr </span>(xs)</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">case</span> xs <span class="op">[</span>&#39;()         (<span class="kw">error</span> &#39;cdr-of-empty-list)<span class="op">]</span></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>                <span class="op">[</span>(<span class="kw">cons</span> <span class="op">_</span> ys) ys<span class="op">]</span>))</span></code></pre></div>
+<p>别对 <code>null?</code>、<code>car</code> 和 <code>cdr</code>
+恋恋不舍。这些函数很少用得上；大多数代码使用模式匹配，例如下面这两个版本的
+<code>append</code> 和 <code>revapp</code>：</p>
+<p>475b. ⟨predefined µML functions 458⟩ +≡ ◁ 475a 475c ▷</p>
+<pre class="text"><code>append : (forall [&#39;a] ((list &#39;a) (list &#39;a) -&gt; (list &#39;a)))
+revapp : (forall [&#39;a] ((list &#39;a) (list &#39;a) -&gt; (list &#39;a)))</code></pre>
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> append </span>(xs ys)</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">case</span> xs</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>&#39;()          ys<span class="op">]</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>(<span class="kw">cons</span> z zs) (<span class="kw">cons</span> z (<span class="kw">append</span> zs ys))<span class="op">]</span>))</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> revapp </span>(xs ys)</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">case</span> xs</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>&#39;()          ys<span class="op">]</span></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>(<span class="kw">cons</span> z zs) (revapp zs (<span class="kw">cons</span> z ys))<span class="op">]</span>))</span></code></pre></div>
+<p>函数 <code>bind</code> 操作关联列表。这段代码只使用模式匹配，不使用
+<code>null?</code>、<code>car</code> 或
+<code>cdr</code>。我建议你把它与片段 S423b 中的 nano-ML 版本比较。</p>
+<p>475c. ⟨predefined µML functions 458⟩ +≡ ◁ 475b 475d ▷</p>
+<pre class="text"><code>bind : (forall [&#39;a &#39;b] (&#39;a &#39;b (list (pair &#39;a &#39;b)) -&gt; (list (pair &#39;a &#39;b))))</code></pre>
+<div class="sourceCode" id="cb23"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> list1 </span>(x) (<span class="kw">cons</span> x &#39;()))</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> bind </span>(x y alist)</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">case</span> alist</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>&#39;() (list1 (pair x y))<span class="op">]</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>(<span class="kw">cons</span> p ps)</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>          (<span class="kw">if</span> (<span class="op">=</span> x (fst p))</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>                (<span class="kw">cons</span> (pair x y) ps)</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>                (<span class="kw">cons</span> p (bind x y ps)))<span class="op">]</span>))</span></code></pre></div>
+<p>函数 <code>find</code> 和 <code>bound?</code> 也比它们的 nano-ML
+版本有所改进。找不到键时，<code>find</code> 不必调用
+<code>error</code>；它可以改为返回一个 <code>option</code>
+类型的值。利用嵌套模式，可以在不使用 <code>fst</code> 或
+<code>snd</code> 的情况下实现 <code>find</code>。</p>
+<p>475d. ⟨predefined µML functions 458⟩ +≡ ◁ 475c 476 ▷</p>
+<pre class="text"><code>find : (forall [&#39;a &#39;b] (&#39;a (list (pair &#39;a &#39;b)) -&gt; (option &#39;b)))</code></pre>
+<div class="sourceCode" id="cb25"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> find </span>(x alist)</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">case</span> alist</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>         <span class="op">[</span>&#39;()    NONE<span class="op">]</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>         <span class="op">[</span>(<span class="kw">cons</span> (PAIR key value) pairs)</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>              (<span class="kw">if</span> (<span class="op">=</span> x key)</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>                 (SOME value)</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>                 (<span class="kw">find</span> x pairs))<span class="op">]</span>))</span></code></pre></div>
+<p>在 nano-ML 中，<code>bound?</code> 必须重新实现 <code>find</code>
+所用的同一个查找算法。但在 µML 中，<code>bound?</code> 只须调用
+<code>find</code>。</p>
+<ol start="476" type="1">
+<li>⟨predefined µML functions 458⟩ +≡ ◁ 475d</li>
+</ol>
+<pre class="text"><code>bound? : (forall [&#39;a &#39;b] (&#39;a (list (pair &#39;a &#39;b)) -&gt; bool))</code></pre>
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> bound? </span>(x alist)</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>   (<span class="kw">case</span> (<span class="kw">find</span> x alist)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>      <span class="op">[</span>(SOME <span class="op">_</span>) <span class="dv">#t</span><span class="op">]</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>      <span class="op">[</span>NONE     <span class="dv">#f</span><span class="op">]</span>))</span></code></pre></div>
+<p>其余预定义函数在第 S.2.4 节（第 S445 页）定义。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p>对于使用代数数据类型的语言，包括 ML
+和 Haskell，编译器实际上不会依次尝试每个模式，而是把每个 case
+表达式翻译成一个高效的自动机。使用这样的自动机，找到匹配模式的代价很低；典型代价是几条机器指令乘以任一模式中所出现的值构造器数目的最大值。<a
+href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="8.1.html" title="8.1 case 表达式与模式匹配">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.3.html" title="8.3 使用 case 表达式进行等式推理">下一章 →</a></nav>
+</main></body>
+</html>

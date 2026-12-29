@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8.11.7 练习：树结构</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="8.11.2.html" title="8.11.2 练习：模式匹配、列表、序对与 option">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.11.8.html" title="8.11.8 练习：等式推理、语法糖、类型与模式匹配理论">下一章 →</a></nav>
+<p class="source">原 PDF 第 532-539 页 · 原书第 508、509、510、511、512、513、514、515 页</p>
+<h1 id="p532-tree-structures">8.11.7 树结构</h1>
+<p>代数数据类型定义了一组树，而模式匹配尤其适合编写树上的递归函数。</p>
+<h2 id="p532-ex13">13. 二叉树</h2>
+<p>实现函数 <code>bt-depth</code>，求出第 8.1 节（第 463
+页）中二叉树的深度。空树的深度为零；非空树的深度比其各子树深度的最大值大
+1。</p>
+<h2 id="p532-ex14">14. 二叉搜索树</h2>
+<p>二叉搜索树可以表示有限映射，也就是一组键值对，其中每个键至多出现一次。二叉搜索树是以下两种情况之一：</p>
+<ul>
+<li>空树，表示空的键值对集合。</li>
+<li>内部节点，包含一个键、一个值、一棵左子树和一棵右子树。它表示的集合是：由给定键和值组成的单元素集合，与左右子树所表示的集合的并集。</li>
+</ul>
+<p>每棵二叉搜索树都满足一个<em>顺序不变式</em>。根据定义，空树满足顺序不变式。内部节点在具备以下全部性质时满足顺序不变式：</p>
+<ul>
+<li>左子树满足顺序不变式。</li>
+<li>右子树满足顺序不变式。</li>
+<li>左子树中的每个键都小于内部节点的键。</li>
+<li>右子树中的每个键都大于内部节点的键。</li>
+</ul>
+<p>使用代数数据类型实现二叉搜索树。使用模式匹配，不要使用
+<code>if</code>。理想情况下，你的树对键和值都具有多态性；但如果使用整数键能让事情简化许多，也可以这样做。</p>
+<ol type="a">
+<li><p>定义一个表示二叉搜索树的代数数据类型。我建议这个代数数据类型包含一个不接受实参、表示空树的值构造器。</p></li>
+<li><p>定义函数
+<code>insert</code>，接受一个键、一个值和一棵树，返回一棵与原树相似的新树，但将给定的键绑定到给定的值。（特别地，如果给定的键已存在于旧树中，新树应当将该键关联到新值。）</p></li>
+<li><p>定义函数
+<code>lookup</code>，接受一个键和一棵树。如果树将这个键关联到值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，函数应返回
+<code>(SOME</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math><code>)</code>；否则，函数应返回
+<code>NONE</code>。</p></li>
+<li><p>定义函数
+<code>delete</code>，接受一棵树和一个键，返回一棵与原树等价的树，但这个键不再关联到任何值。如果你不熟悉二叉搜索树中的删除操作，通常的思路是将每种情况都归结为从给定内部节点删除键值对的问题。这个问题分为三种相互重叠的情况：</p></li>
+</ol>
+<ul>
+<li>如果左子树为空，可以用右子树替换这个内部节点。</li>
+<li>如果右子树为空，可以用左子树替换这个内部节点。</li>
+<li>如果两棵子树都不为空，就从左子树中删除键最大的键值对。用该键值对、修改后的左子树和原来的右子树组成一个新的内部节点。</li>
+</ul>
+<ol start="5" type="a">
+<li><p>定义一个记录类型，保存 <code>insert</code>、<code>lookup</code>
+和 <code>delete</code> 函数。定义一个多态函数，接受一个
+<code>compare</code> 函数，并返回这样一个记录。</p></li>
+<li><p>定义函数
+<code>treefoldr</code>，对二叉搜索树进行中序遍历。例如，给定树
+<code>t</code>，</p></li>
+</ol>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(treefoldr (<span class="kw">lambda</span> (key value answer) (<span class="kw">cons</span> key answer)) &#39;() t)</span></code></pre></div>
+<p>将返回由树中各键组成的<em>有序</em>列表。</p>
+<h2 id="p533-ex15">15. 支持快速追加的序列</h2>
+<p>列表追加所需的时间和空间与左侧实参的长度成正比。本题要求定义一种新的序列表示，支持在常数时间内完成追加。</p>
+<p>非形式地说，由
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+类型的值组成的序列，要么为空，要么是一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+类型的值，要么是一个由
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+类型的值组成的序列，后接另一个由
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+类型的值组成的序列。</p>
+<ol type="a">
+<li><p>根据这个非形式定义，定义种类为 <code>(* =&gt; *)</code>
+的代数数据类型
+<code>seq</code>。与所有通过若干选择来定义的抽象一样，你的定义应为每一种选择提供一个值构造器。</p></li>
+<li><p>定义 <code>s-cons</code>，类型为
+<code>(forall ['a] ('a (seq 'a) -&gt; (seq 'a)))</code>，<em>以常数时间和空间</em>将单个元素添加到序列的开头。</p></li>
+<li><p>定义 <code>s-snoc</code>，类型为
+<code>(forall ['a] ('a (seq 'a) -&gt; (seq 'a)))</code>，<em>以常数时间和空间</em>将单个元素添加到序列的末尾。（和往常一样，<code>snoc</code>
+就是将 <code>cons</code> 倒过来拼写。）</p></li>
+</ol>
+<p>这里实参的顺序与结果在数据结构中的排列顺序<em>相反</em>。也就是说，在
+<code>(s-snoc x xs)</code> 中，<code>x</code> 位于 <code>xs</code>
+<em>之后</em>。采用这样的实参顺序，是为了让 <code>s-snoc</code> 能与
+<code>foldl</code> 和 <code>foldr</code> 一起使用。</p>
+<ol start="4" type="a">
+<li><p>定义 <code>s-append</code>，类型为
+<code>(forall ['a] ((seq 'a) (seq 'a) -&gt; (seq 'a)))</code>，<em>以常数时间和空间</em>将两个序列连接起来。</p></li>
+<li><p>定义 <code>list-of-seq</code>，类型为
+<code>(forall ['a] ((seq 'a) -&gt; (list 'a)))</code>，将序列转换为包含相同元素、顺序也相同的列表。函数
+<code>list-of-seq</code> 分配的空间应当仅够存放结果。</p></li>
+<li><p>不使用显式递归，定义函数 <code>seq-of-list</code>，类型为
+<code>(forall ['a] ((list 'a) -&gt; (seq 'a)))</code>，将普通列表转换为包含相同元素、顺序也相同的序列。</p></li>
+<li><p>理想情况下，函数 <code>list-of-seq</code>
+所需的时间应与序列中的元素个数成正比。但如果序列包含许多空序列构造器，就可能耗时更长。修改你的解答以避免这种情况，维持如下不变式：空序列值构造器绝不位于另一个序列之前或之后。</p></li>
+</ol>
+<h2 id="p534-ex16">16. 模拟可变列表</h2>
+<p>当列表不可变时，如同在 µScheme 和 ML
+语言族中那样，它似乎不支持典型的命令式操作，例如在某个位置插入或删除节点。但这些操作可以在纯函数式数据结构上高效地实现，而且用起来像命令式操作。这种实现使用了一种称为<em>拉链结构</em>（zipper）的技术。</p>
+<p>你将通过实现<em>带指示器的列表</em>来学习拉链结构。带指示器的列表是一个<em>非空</em>的值序列，外加一个指向序列中某个值的“指示器”。可以在指示器处以常数时间插入或删除元素。</p>
+<ol type="a">
+<li>为种类是 <code>(* =&gt; *)</code> 的类型 <code>ilist</code>
+定义一种表示。用一条简短的注释说明你的表示：任意一个
+<code>'a ilist</code> 类型的值表示什么序列。</li>
+</ol>
+<p>有了好的表示，代码就很容易编写：几乎每个函数都可以实现为一个有一两个选择的
+<code>case</code>
+表达式，每个选择的右侧都很简单。不过，设计出一种好的表示可能颇具挑战。</p>
+<ol start="2" type="a">
+<li>编写 <code>list-of-ilist</code>，为 (a) 中的说明提供支持。以下片段名
+<code>list-with-indicator functions</code>
+表示“带指示器的列表函数”：</li>
+</ol>
+<p><strong>510.</strong> ⟨list-with-indicator functions 510⟩ ≡　511a
+▷</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(check-type list-of-ilist</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>              (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((ilist &#39;a) -&gt; (<span class="kw">list</span> &#39;a))))</span></code></pre></div>
+<ol start="3" type="a">
+<li>定义函数
+<code>singleton-ilist</code>，接受一个值，返回一个指示器指向该值的列表。</li>
+</ol>
+<p><strong>511a.</strong> ⟨list-with-indicator functions 510⟩ +≡　◁ 510
+511b ▷</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(check-type singleton-ilist (forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a -&gt; (ilist &#39;a))))</span></code></pre></div>
+<ol start="4" type="a">
+<li>定义函数 <code>at-indicator</code>，返回指示器所指向的值。</li>
+</ol>
+<p><strong>511b.</strong> ⟨list-with-indicator functions 510⟩ +≡　◁ 511a
+511c ▷</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(check-type at-indicator (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((ilist &#39;a) -&gt; &#39;a)))</span></code></pre></div>
+<ol start="5" type="a">
+<li>为了移动指示器，定义以下类型的 <code>indicator-left</code> 和
+<code>indicator-right</code>：</li>
+</ol>
+<p><strong>511c.</strong> ⟨list-with-indicator functions 510⟩ +≡　◁ 511b
+511d ▷</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(check-type indicator-left</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>              (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((ilist &#39;a) -&gt; (option (ilist &#39;a)))))</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>(check-type indicator-right</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>              (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((ilist &#39;a) -&gt; (option (ilist &#39;a)))))</span></code></pre></div>
+<p>调用 <code>(indicator-left xs)</code> 会创建一个新列表
+<code>ys</code>，它与 <code>xs</code>
+相似，只是指示器向左移动了一个位置；调用返回
+<code>(SOME ys)</code>。但如果 <code>xs</code>
+的指示器已经指向最左侧的位置，<code>(indicator-left xs)</code> 就返回
+<code>NONE</code>。函数 <code>indicator-right</code>
+与之类似。这两个函数都必须使用<em>常数时间和空间</em>。</p>
+<p>这些函数会“移动指示器”，但不涉及修改。每个函数都创建一个新列表，而不是修改已有的列表。</p>
+<ol start="6" type="a">
+<li>为了删除元素，定义以下类型的 <code>delete-left</code> 和
+<code>delete-right</code>：</li>
+</ol>
+<p><strong>511d.</strong> ⟨list-with-indicator functions 510⟩ +≡　◁ 511c
+511e ▷</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(check-type delete-left</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>              (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((ilist &#39;a) -&gt; (option (ilist &#39;a)))))</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>(check-type delete-right</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>              (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((ilist &#39;a) -&gt; (option (ilist &#39;a)))))</span></code></pre></div>
+<p>调用 <code>(delete-left xs)</code> 会创建一个新列表
+<code>ys</code>，它与 <code>xs</code>
+相似，只是指示器左侧的元素被删除了；调用返回
+<code>(SOME ys)</code>。如果指示器指向最左侧的位置，<code>delete-left</code>
+就返回 <code>NONE</code>。函数 <code>delete-right</code>
+与之类似。这两个函数都必须使用常数时间和空间，而且与前面一样，不涉及修改。</p>
+<ol start="7" type="a">
+<li>为了插入元素，定义以下类型的 <code>insert-left</code> 和
+<code>insert-right</code>：</li>
+</ol>
+<p><strong>511e.</strong> ⟨list-with-indicator functions 510⟩ +≡　◁ 511d
+512a ▷</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(check-type insert-left</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>              (forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a (ilist &#39;a) -&gt; (ilist &#39;a))))</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>(check-type insert-right</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>              (forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a (ilist &#39;a) -&gt; (ilist &#39;a))))</span></code></pre></div>
+<p>调用 <code>(insert-left x xs)</code> 返回一个新列表，它与
+<code>xs</code> 相似，只是在指示器左侧插入了值 <code>x</code>。函数
+<code>insert-right</code>
+与之类似。这两个函数都必须使用常数时间和空间。与前面一样，不涉及修改。</p>
+<ol start="8" type="a">
+<li>定义以下类型的函数 <code>ffoldl</code> 和 <code>ffoldr</code>：</li>
+</ol>
+<p><strong>512a.</strong> ⟨list-with-indicator functions 510⟩ +≡　◁
+511e</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(check-type ffoldl</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>            (forall <span class="op">[</span>&#39;a &#39;b<span class="op">]</span> ((&#39;a &#39;b -&gt; &#39;b) &#39;b (ilist &#39;a) -&gt; &#39;b)))</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>(check-type ffoldr</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>            (forall <span class="op">[</span>&#39;a &#39;b<span class="op">]</span> ((&#39;a &#39;b -&gt; &#39;b) &#39;b (ilist &#39;a) -&gt; &#39;b)))</span></code></pre></div>
+<p>这些函数与 <code>foldl</code> 和 <code>foldr</code>
+做同样的事情，但作用于带指示器的列表。它们忽略指示器的位置。</p>
+<p>测试这些函数时，从下面定义的列表 <code>test-ilist</code>
+开始。以下片段名 <code>list-with-indicator test cases</code>
+表示“带指示器的列表测试用例”。这个列表通过一连串插入操作和一次移动操作创建。为了突出这一抽象的命令式用法，创建
+<code>test-ilist</code> 时用 <code>let*</code> 反复重新绑定名字
+<code>xs</code>。这段代码应该让你联想到一连串赋值语句。</p>
+<p><strong>512b.</strong> ⟨list-with-indicator test cases 512b⟩ ≡　512c
+▷</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(val test-ilist</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let*</span> ((xs (singleton-ilist <span class="dv">3</span>))</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>         (xs (insert-left <span class="dv">1</span> xs))</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>         (xs (insert-left <span class="dv">2</span> xs))</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>         (xs (insert-right <span class="dv">4</span> xs))</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>         (xs (<span class="kw">case</span> (indicator-right xs) ((SOME ys) ys)))</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>         (xs (insert-right <span class="dv">5</span> xs)))</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    xs))</span></code></pre></div>
+<p>得到的 <code>test-ilist</code> 应是列表
+<code>'(1 2 3 4 5)</code>，指示器指向
+<code>4</code>。它应当通过以下测试：</p>
+<p><strong>512c.</strong> ⟨list-with-indicator test cases 512b⟩ +≡　◁
+512b</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(check-expect (list-of-ilist test-ilist) &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>))</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>(check-expect (at-indicator          test-ilist) <span class="dv">4</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>(check-expect (Option.map list-of-ilist (delete-left test-ilist))</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>                 (SOME &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">4</span> <span class="dv">5</span>)))</span></code></pre></div>
+<h2 id="p536-ex17">17. 用字典树表示集合</h2>
+<p><em>二叉字典树</em>通过查看整数的各个位进行搜索。二叉字典树可以表示整数集合，而且很容易高效地实现集合的并、交、差运算。你将实现一种<em>小端</em>二叉字典树，它先查看最低有效位。</p>
+<p>二叉字典树有三种节点：空节点、单元素节点和并节点。</p>
+<ul>
+<li><p>空字典树表示空的整数集合。</p></li>
+<li><p>单元素字典树包含一个整数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>，表示单元素集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mi>n</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{n\}</annotation></semantics></math>。</p></li>
+<li><p>并字典树包含两棵子字典树
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>o</mi><annotation encoding="application/x-tex">o</annotation></semantics></math>（分别代表“偶数”
+even 和“奇数” odd），它们分别表示集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟦</mo><mi>e</mi><mo stretchy="false" form="postfix">⟧</mo></mrow><annotation encoding="application/x-tex">\llbracket e\rrbracket</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟦</mo><mi>o</mi><mo stretchy="false" form="postfix">⟧</mo></mrow><annotation encoding="application/x-tex">\llbracket o\rrbracket</annotation></semantics></math>。在小端形式下，并字典树表示集合</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mn>2</mn><mo>⋅</mo><mi>k</mi><mo>∣</mo><mi>k</mi><mo>∈</mo><mo stretchy="false" form="prefix">⟦</mo><mi>e</mi><mo stretchy="false" form="postfix">⟧</mo><mo stretchy="false" form="postfix">}</mo><mo>∪</mo><mo stretchy="false" form="prefix">{</mo><mn>2</mn><mo>⋅</mo><mi>k</mi><mo>+</mo><mn>1</mn><mo>∣</mo><mi>k</mi><mo>∈</mo><mo stretchy="false" form="prefix">⟦</mo><mi>o</mi><mo stretchy="false" form="postfix">⟧</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo></mrow><annotation encoding="application/x-tex">
+\{2\cdot k\mid k\in\llbracket e\rrbracket\}\cup\{2\cdot k+1\mid k\in\llbracket o\rrbracket\},
+</annotation></semantics></math></p>
+<p>其中，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>⋅</mo><mi>k</mi></mrow><annotation encoding="application/x-tex">2\cdot k</annotation></semantics></math>
+表示
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+的两倍。根据这个定义，在并字典树中查找元素
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+时，如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+是偶数，就在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+中查找；如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+是奇数，就在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>o</mi><annotation encoding="application/x-tex">o</annotation></semantics></math>
+中查找。而无论是哪种情况，在子字典树中查找的都是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mstyle mathvariant="normal"><mi>d</mi><mi>i</mi><mi>v</mi></mstyle><mn>2</mn></mrow><annotation encoding="application/x-tex">n\mathbin{\mathrm{div}}2</annotation></semantics></math>。</p></li>
+</ul>
+<p>按以下步骤实现小端二叉字典树：</p>
+<ol type="a">
+<li><p>定义代数数据类型
+<code>ints</code>，表示二叉字典树，进而表示整数集合。</p></li>
+<li><p>定义函数
+<code>ints-member?</code>，判断某个整数是否在集合中。</p></li>
+<li><p>定义函数 <code>ints-insert</code>，将一个整数插入集合。</p></li>
+<li><p>定义函数
+<code>ints-delete</code>，从集合中删除一个整数（如果存在）。</p></li>
+<li><p>定义函数
+<code>ints-union</code>，求两个集合的并集。找出一种实现，使它分配的
+<code>CONVAL</code> 比简单地通过反复插入求并集更少。</p></li>
+<li><p>定义函数 <code>ints-inter</code>，求两个集合的交集。</p></li>
+<li><p>定义函数 <code>ints-diff</code>，求两个集合的交集。</p></li>
+<li><p>定义函数
+<code>ints-fold</code>，折叠遍历字典树中的所有整数。令其类型为
+<code>(forall ['a] ((int 'a -&gt; 'a) 'a ints -&gt; 'a))</code>。</p></li>
+</ol>
+<p>作为集合的表示，二叉字典树存在一些冗余：</p>
+<ul>
+<li>空集不仅可以表示为空字典树，还可以表示为两棵空字典树的并，或者任意两棵均表示空集的字典树的并。空集最节省空间的表示是空字典树。</li>
+<li>单元素集合不仅可以表示为单元素字典树，还可以表示为一棵单元素字典树与一棵空字典树的并，或者任意两棵分别表示相应单元素集合和空集的字典树的并。单元素集合最节省空间的表示是单元素字典树。</li>
+</ul>
+<p>可以用“智能构造器”包装并运算的值构造器，消除潜在的冗余：</p>
+<ol type="i">
+<li>重新查看你在上面实现的函数，找出哪些函数可能创建这样的并节点：一个子节点为空，另一个子节点为空或为单元素节点。</li>
+</ol>
+<ol start="10" type="a">
+<li>重写你在上面实现的函数，确保任何函数都不会创建一个子节点为空、另一个子节点为空或为单元素节点的并节点。标准做法是不直接使用并运算的值构造器，而是定义一个<em>智能构造器</em>：智能构造器是一个函数，在抽象层面具有与值构造器相同的规格说明，但在表示层面可能更高效。对于二叉字典树，智能构造器应识别两种特殊情况：空与空的并应返回空；单元素
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+与空的并应返回单元素
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>⋅</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">2\cdot n</annotation></semantics></math>
+或单元素
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>⋅</mo><mi>n</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">2\cdot n+1</annotation></semantics></math>。在其他情况下，智能构造器的行为应与并字典树的值构造器相同。</li>
+</ol>
+<h2 id="p537-ex18">18. 用字典树表示有限映射</h2>
+<p>推广练习 17 的结果，实现以整数为键的有限映射。</p>
+<ol type="a">
+<li><p>为了表示以整数为键的有限映射，定义种类为 <code>(* =&gt; *)</code>
+的代数数据类型 <code>intmap</code>。</p></li>
+<li><p>定义以下类型的值和函数（片段名 <code>exercise transcripts</code>
+意为“练习交互记录”）：</p></li>
+</ol>
+<p><strong>514a.</strong> ⟨exercise transcripts 505b⟩ +≡　◁ 508c 514b
+▷</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>-&gt; (check-type empty-intmap</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>                (forall <span class="op">[</span>&#39;a<span class="op">]</span> (intmap &#39;a)))</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>-&gt; (check-type intmap-insert</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>                (forall <span class="op">[</span>&#39;a<span class="op">]</span> (int &#39;a (intmap &#39;a) -&gt; (intmap &#39;a))))</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>-&gt; (check-type intmap-find</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>                (forall <span class="op">[</span>&#39;a<span class="op">]</span> (int (intmap &#39;a) -&gt; (option &#39;a))))</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>-&gt; (check-type intmap-delete</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>                (forall <span class="op">[</span>&#39;a<span class="op">]</span> (int (intmap &#39;a) -&gt; (intmap &#39;a))))</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>-&gt; (check-type intmap-fold</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>                (forall <span class="op">[</span>&#39;a &#39;b<span class="op">]</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>                          ((int &#39;a &#39;b -&gt; &#39;b) &#39;b (intmap &#39;a) -&gt; &#39;b)))</span></code></pre></div>
+<h2 id="p538-ex19">19. 以列表为键的搜索树</h2>
+<p><em>三叉搜索树</em>结合了字典树和二叉搜索树的特点。最初的三叉搜索树专门用于以空字符结尾的
+C 字符串（Bentley and Sedgewick 1997,
+1998）。你要实现的三叉搜索树具有多态性：它适用于任意类型的列表。</p>
+<p>类型为 <code>(ternary</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>a</mi></msub><annotation encoding="application/x-tex">\tau_a</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>b</mi></msub><annotation encoding="application/x-tex">\tau_b</annotation></semantics></math><code>)</code>
+的树表示一个有限映射，其<em>键</em>的类型为 <code>(list</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>a</mi></msub><annotation encoding="application/x-tex">\tau_a</annotation></semantics></math><code>)</code>，<em>值</em>的类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>b</mi></msub><annotation encoding="application/x-tex">\tau_b</annotation></semantics></math>。三叉搜索树有两类节点：<em>决策</em>节点和<em>终结</em>节点。</p>
+<ul>
+<li><em>决策节点</em>包含一个类型为 <code>'a</code> 的<em>决策元素</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>，并有三个子节点，每个子节点也都是一棵三叉搜索树：
+<ul>
+<li><em>左</em>子树存放所有键以小于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+的元素开头的键值对。</li>
+<li><em>右</em>子树存放所有键以大于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+的元素开头的键值对。</li>
+<li><em>中间</em>子树存放所有键形如 <code>(cons</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">xs</annotation></semantics></math><code>)</code>
+的键值对。不过，在中间子树中，只使用键的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">xs</annotation></semantics></math>
+部分；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+部分隐含在中间子树紧接于决策节点之下这一位置中。</li>
+</ul>
+除了三棵子树外，决策节点还存储以空列表为键的值（如果有）。</li>
+<li><em>终结节点</em>只存储以空列表为键的值（如果有）。它没有子节点。</li>
+</ul>
+<p>本题分为三个部分：</p>
+<ol type="a">
+<li><p>使用代数数据类型，定义三叉搜索树的一种表示。</p></li>
+<li><p>定义函数
+<code>ternary-insert</code>，将一个键值对插入三叉搜索树。</p></li>
+<li><p>定义函数
+<code>ternary-find</code>，在三叉搜索树中查找一个键。</p></li>
+</ol>
+<p>你的函数应是高阶函数，并具有以下类型：</p>
+<p><strong>514b.</strong> ⟨exercise transcripts 505b⟩ +≡　◁ 514a 522b
+▷</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>-&gt; (check-type ternary-find</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>     (forall <span class="op">[</span>&#39;a &#39;b<span class="op">]</span> ((&#39;a &#39;a -&gt; order) -&gt;</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>                        ((<span class="kw">list</span> &#39;a) (ternary &#39;a &#39;b) -&gt; (option &#39;b)))))</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>-&gt; (check-type ternary-insert</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>     (forall <span class="op">[</span>&#39;a &#39;b<span class="op">]</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>          ((&#39;a &#39;a -&gt; order) -&gt;</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>           ((<span class="kw">list</span> &#39;a) &#39;b (ternary &#39;a &#39;b) -&gt; (ternary &#39;a &#39;b)))))</span></code></pre></div>
+<p><em>提示：</em>容易出错的是键为空列表的情况。如果你能把一个值关联到空列表，并成功查找到它，就已经走在正确的路上了。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="8.11.2.html" title="8.11.2 练习：模式匹配、列表、序对与 option">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.11.8.html" title="8.11.8 练习：等式推理、语法糖、类型与模式匹配理论">下一章 →</a></nav>
+</main></body>
+</html>

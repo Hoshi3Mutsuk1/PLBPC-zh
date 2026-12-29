@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8.6 µML 的抽象语法与值</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="8.5.html" title="8.5 类型生成性与类型等价">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.7.html" title="8.7 用户定义类型的理论与实现">下一章 →</a></nav>
+<p class="source">原 PDF 第 509-510 页 · 原书第 485、486 页</p>
+<h1 id="p509-abstract-syntax-values">8.6 µML 的抽象语法与值</h1>
+<p>用户定义的代数数据类型需要新的语法形式，如图 8.5 所示：</p>
+<ul>
+<li><p><code>DATA</code> 定义形式用于定义类型。</p></li>
+<li><p><code>VCONX</code> 表达式形式用于引入构造数据，<code>CASE</code>
+表达式则用于观察它。（在表达式中，值构造器 <code>VCONX</code> 与值变量
+<code>VAR</code> 具有相同的类型理论和操作语义，但正如第 8.2.2 节［第 469
+页］所述，<code>VCONX</code> 和 <code>VAR</code>
+在源代码中的写法不同，在模式中所起的作用也不同。在表达式中，它们也采用不同的表示；这样，如果某个名字未找到，错误消息就能明确说明解释器原本期望找到什么，如代码片段
+S452c 所示。）</p></li>
+</ul>
+<p><strong>486a. ⟨definition of def for µML 486a⟩ ≡</strong> (S437b)</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">type</span> data_def</span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> def = DATA <span class="kw">of</span> data_def</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>             | ⟨forms <span class="kw">of</span> def carried over from nano-ML S438b⟩</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">withtype</span> data_def = name * kind * (vcon * tyex) <span class="dt">list</span></span></code></pre></div>
+<p><strong>486b. ⟨definitions of exp and value for µML 486b⟩ ≡</strong>
+(S437b) 486d ▷</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">type</span> vcon = name   <span class="co">(* a value constructor *)</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> exp</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  = VCONX <span class="kw">of</span> vcon</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  | CASE  <span class="kw">of</span> exp * (pat * exp) <span class="dt">list</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  | ⟨forms <span class="kw">of</span> exp carried over from nano-ML S438a⟩</span></code></pre></div>
+<p><code>case</code> 表达式包含模式。代码注释说明，<code>vcon</code>
+是值构造器。</p>
+<p><strong>486c. ⟨definition of pat, for patterns 486c⟩ ≡</strong>
+(S437b)</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> pat = WILDCARD</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>             | PVAR    <span class="kw">of</span> name</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>             | CONPAT  <span class="kw">of</span> vcon * pat <span class="dt">list</span></span></code></pre></div>
+<p><strong>486d. ⟨definitions of exp and value for µML 486b⟩ +≡</strong>
+(S437b) ◁ 486b</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">and</span> value</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  = CONVAL <span class="kw">of</span> vcon * value <span class="dt">list</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  | SYM    <span class="kw">of</span> name</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  | NUM    <span class="kw">of</span> <span class="dt">int</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  | CLOSURE   <span class="kw">of</span> lambda * value env <span class="dt">ref</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  | PRIMITIVE <span class="kw">of</span> primop</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a> <span class="kw">withtype</span> lambda = name <span class="dt">list</span> * exp</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>      <span class="kw">and</span> primop = value <span class="dt">list</span> -&gt; value</span></code></pre></div>
+<p>图 8.5：µML 抽象语法与值的关键要素</p>
+<p>构造数据需要一种表示；在 µML 中，这种表示由 <code>CONVAL</code>
+构成（见图 8.5 底部）。</p>
+<p>由 <code>CONVAL</code> 构成的值取代了 nano-ML 中使用的某些
+<code>value</code> 形式。nano-ML 的 <code>BOOLV</code> 形式不再需要；在
+µML 中，<code>#t</code> 和 <code>#f</code> 通过数据定义被定义为
+<code>bool</code> 类型的值构造器。例如，<code>#t</code> 用
+<code>CONVAL ("#t", [])</code> 表示，而不是 nano-ML 中使用的
+<code>BOOLV true</code>。同样，nano-ML 的 <code>NIL</code> 和
+<code>PAIR</code> 形式也不再需要：值构造器 <code>'()</code> 和
+<code>cons</code> 也通过数据定义来定义。µML
+的值只包含构造数据、符号、数和函数——这是一个可喜的简化。<a href="#fn1"
+class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<p><code>DATA</code> 定义和 <code>CONVAL</code> 值将在下面的第 8.7
+节中说明。<code>CASE</code> 表达式及相关模式将在第 8.8 节中说明。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p>还可以去掉 <code>IFX</code>
+语法，进一步简化 nano-ML 的内部语言；<code>if</code> 可以作为
+<code>case</code> 的语法糖。但为了让 µML 解释器能够与 nano-ML
+解释器共享代码，我保留了这两种形式。<a href="#fnref1"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="8.5.html" title="8.5 类型生成性与类型等价">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.7.html" title="8.7 用户定义类型的理论与实现">下一章 →</a></nav>
+</main></body>
+</html>

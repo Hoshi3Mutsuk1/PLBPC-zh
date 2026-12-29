@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8.3 使用 case 表达式进行等式推理</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="8.2.html" title="8.2 µML 中的代数数据类型">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.4.html" title="8.4 语法糖：无处不在的模式">下一章 →</a></nav>
+<p class="source">原 PDF 第 500-503 页 · 原书第 476、477、478、479 页</p>
+<h1 id="p500-equational-reasoning">8.3 使用 case 表达式进行等式推理</h1>
+<p>与 µScheme 和 nano-ML 一样，µML 也是函数式语言。因此，它支持与
+µScheme 相同的等式推理技巧，甚至支持相同的代数定律（§2.5）。但与 µScheme
+不同，µML 具有代数数据类型和 <code>case</code>
+表达式。等式推理也适用于它们。</p>
+<ul>
+<li><code>case</code> 表达式遵循几条有用的定律。</li>
+<li>把用于证明列表和 S
+表达式性质的归纳证明技巧加以推广，就能证明涉及构造数据的定律。</li>
+</ul>
+<p><code>case</code> 表达式的定律来自它的求值规则：</p>
+<ul>
+<li>如果被匹配对象与第一个分支中的模式匹配，<code>case</code>
+表达式就等价于一个 <code>let</code> 表达式。</li>
+<li>如果被匹配对象与第一个分支中的模式不匹配，<code>case</code>
+表达式就等价于删除第一个分支后所得的同一 <code>case</code> 表达式。</li>
+</ul>
+<p>如果无法判断被匹配对象是否与第一个分支中的模式匹配，就分情况证明：为某个代数数据类型的每个值构造器各设一种情况。消除嵌套模式后，就容易判断是否匹配。非嵌套模式的匹配可以用简单的定律来描述。</p>
+<p>每条匹配定律都适用于这样一种 <code>case</code>
+表达式：其第一个分支包含某种特定形式的模式——变量、单独的构造器或构造器应用。如果第一个模式是变量，<code>case</code>
+表达式就等价于一个 <code>let</code> 表达式。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚊</mi><mi>𝚜</mi><mi>𝚎</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mi>x</mi><mspace width="0.222em"></mspace><mi>e</mi><mi>′</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.222em"></mspace><mi>⋯</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚎</mi><mi>𝚝</mi></mstyle><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>x</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+(\mathtt{case}\ e\ [x\ e&#39;]\ \cdots)=(\mathtt{let}\ ([x\ e])\ e&#39;)
+</annotation></semantics></math></p>
+<p>如果第一个模式是值构造器，而且被匹配对象就是同一个值构造器，<code>case</code>
+表达式就等价于第一个分支的右侧表达式。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚊</mi><mi>𝚜</mi><mi>𝚎</mi></mstyle><mspace width="0.222em"></mspace><mi>K</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mi>K</mi><mspace width="0.222em"></mspace><mi>e</mi><mi>′</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.222em"></mspace><mi>⋯</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>e</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">
+(\mathtt{case}\ K\ [K\ e&#39;]\ \cdots)=e&#39;
+</annotation></semantics></math></p>
+<p>如果第一个模式<em>应用</em>了值构造器
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>，而被匹配对象也是通过应用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+构造出来的，<code>case</code> 表达式就等价于一个 <code>let</code>
+表达式。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mo stretchy="false" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚊</mi><mi>𝚜</mi><mi>𝚎</mi></mstyle><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.222em"></mspace><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mi>′</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.222em"></mspace><mi>⋯</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚎</mi><mi>𝚝</mi></mstyle><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+&amp; (\mathtt{case}\ (K\ e_1\ \cdots\ e_n)\\
+&amp;\qquad [(K\ x_1\ \cdots\ x_n)\ e&#39;]\ \cdots)
+=(\mathtt{let}\ ([x_1\ e_1]\ \cdots\ [x_n\ e_n])\ e&#39;)
+\end{aligned}
+</annotation></semantics></math></p>
+<p>如果第一个模式涉及值构造器，它可能与被匹配对象不匹配。这时，<code>case</code>
+表达式就等价于删除第一个分支后所得的类似表达式。例如，当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>≠</mo><mi>K</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">K\ne K&#39;</annotation></semantics></math>
+时，</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mo stretchy="false" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚊</mi><mi>𝚜</mi><mi>𝚎</mi></mstyle><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mi>′</mi><mspace width="0.222em"></mspace><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>x</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mi>′</mi><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mi>p</mi><mspace width="0.222em"></mspace><mi>e</mi><mi>″</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.222em"></mspace><mi>⋯</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mtable><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">[</mo><mi>t</mi><mo stretchy="true" form="postfix">]</mo></mrow></mtd><mtd columnalign="left"><mo stretchy="false" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚊</mi><mi>𝚜</mi><mi>𝚎</mi></mstyle><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>K</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mi>p</mi><mspace width="0.222em"></mspace><mi>e</mi><mi>″</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.222em"></mspace><mi>⋯</mi><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mtd></mtr></mtable></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+&amp; (\mathtt{case}\ (K\ e_1\ \cdots\ e_n)\\
+&amp;\qquad [(K&#39;\ x_1\ \cdots\ x_m)\ e&#39;]\\
+&amp;\qquad [p\ e&#39;&#39;]\ \cdots)
+=\begin{aligned}[t]
+&amp; (\mathtt{case}\ (K\ e_1\ \cdots\ e_n)\\
+&amp;\qquad [p\ e&#39;&#39;]\ \cdots).
+\end{aligned}
+\end{aligned}
+</annotation></semantics></math></p>
+<p>其他定律可以由你自行推导。</p>
+<p>为了展示几条 <code>case</code> 表达式定律的用法，我来证明
+<code>bt-map</code> 函数的两个性质。这个函数定义在 §8.1（原书第 463
+页）的二叉树上：</p>
+<pre class="text"><code>         (bt-map f BTEMPTY) = BTEMPTY
+(bt-map f (BTNODE x t1 t2)) = (BTNODE (f x) (bt-map f t1) (bt-map f t2))</code></pre>
+<p>两个性质都通过引用 <code>bt-map</code> 的定义来证明；证明见图
+8.4。</p>
+<p>第一个证明只用了一条 <code>case</code> 表达式定律；第二个证明用了两条
+<code>case</code> 表达式定律，以及化简 <code>let</code>
+表达式的定律。</p>
+<p>这些例子表明，<code>case</code>
+表达式的定律使我们能够证明涉及特定构造值的等式。但要证明对给定类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的<em>所有</em>值都成立的性质，就需要针对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的证明原理。当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+是代数数据类型时，这一证明原理只要求对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的每个值构造器各证明一种情况。如果某个值构造器接受类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的实参，那么在相应情况中就可以使用归纳假设。</p>
+<p>例如，我来证明以下“map-preorder”性质：</p>
+<pre class="text"><code>(preorder-elems (bt-map f t)) = (map f (preorder-elems t))</code></pre>
+<p>这样的性质有时会用<em>交换图</em>表示。假设 <code>f</code> 的类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mstyle mathvariant="monospace"><mo>−</mo><mo>&gt;</mo></mstyle><mi>τ</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\tau\mathbin{\mathtt{-&gt;}}\tau&#39;)</annotation></semantics></math>，交换图如下：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="center"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚝</mi></mstyle><mspace width="0.222em"></mspace><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="center"><mover><mo>→</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚝</mi><mtext mathvariant="normal">-</mtext><mi>𝚖</mi><mi>𝚊</mi><mi>𝚙</mi><mspace width="0.222em"></mspace><mi>𝚏</mi></mstyle></mover></mtd><mtd columnalign="center"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚝</mi></mstyle><mspace width="0.222em"></mspace><mi>τ</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="center"><mstyle mathvariant="monospace"><mi>𝚙</mi><mi>𝚛</mi><mi>𝚎</mi><mi>𝚘</mi><mi>𝚛</mi><mi>𝚍</mi><mi>𝚎</mi><mi>𝚛</mi><mtext mathvariant="normal">-</mtext><mi>𝚎</mi><mi>𝚕</mi><mi>𝚎</mi><mi>𝚖</mi><mi>𝚜</mi></mstyle><mo>↓</mo></mtd><mtd columnalign="center"></mtd><mtd columnalign="center"><mo>↓</mo><mstyle mathvariant="monospace"><mi>𝚙</mi><mi>𝚛</mi><mi>𝚎</mi><mi>𝚘</mi><mi>𝚛</mi><mi>𝚍</mi><mi>𝚎</mi><mi>𝚛</mi><mtext mathvariant="normal">-</mtext><mi>𝚎</mi><mi>𝚕</mi><mi>𝚎</mi><mi>𝚖</mi><mi>𝚜</mi></mstyle></mtd></mtr><mtr><mtd columnalign="center"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mspace width="0.222em"></mspace><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="center"><mover><mo>→</mo><mstyle mathvariant="monospace"><mi>𝚖</mi><mi>𝚊</mi><mi>𝚙</mi><mspace width="0.222em"></mspace><mi>𝚏</mi></mstyle></mover></mtd><mtd columnalign="center"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mspace width="0.222em"></mspace><mi>τ</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{array}{ccc}
+(\mathtt{bt}\ \tau)&amp;\xrightarrow{\mathtt{bt\text{-}map\ f}}&amp;(\mathtt{bt}\ \tau&#39;)\\
+\scriptstyle\mathtt{preorder\text{-}elems}\downarrow&amp;&amp;\downarrow\scriptstyle\mathtt{preorder\text{-}elems}\\
+(\mathtt{list}\ \tau)&amp;\xrightarrow{\mathtt{map\ f}}&amp;(\mathtt{list}\ \tau&#39;)
+\end{array}
+</annotation></semantics></math></p>
+<p>在交换图中，两点之间的任意一条路径都应与其他路径等价。在这里，从左上角到右下角的两条路径等价，而这恰好就是我接下来要证明的性质。</p>
+<p>为了说明 <code>preorder-elems</code>
+如何与这些映射函数交换次序，我使用以下定律，把它们的证明留给你（练习
+20）：</p>
+<pre class="text"><code>        (preorder-elems BTEMPTY) = &#39;()
+(preorder-elems (BTNODE x t1 t2)) = (cons x (append (preorder-elems t1)
+                                                (preorder-elems t2)))</code></pre>
+<h3 id="p502-figure-8-4">图 8.4</h3>
+<pre class="text"><code>(bt-map f BTEMPTY)
+  = {substitute actual parameters in definition of bt-map}
+(case BTEMPTY
+  [BTEMPTY BTEMPTY]
+  [(BTNODE a left right) (BTNODE (f a) (bt-map f left) (bt-map f right))])
+  = {first choice matches, with no bindings}
+BTEMPTY</code></pre>
+<p>（a）第一条定律：把 <code>bt-map</code> 应用于空树。</p>
+<p>英文步骤理由依次是：在 <code>bt-map</code>
+的定义中代入实参；第一个分支匹配成功，且没有产生绑定。</p>
+<pre class="text"><code>(bt-map f (BTNODE x t1 t2))
+  = {substitute actual parameters in definition of bt-map}
+(case (BTNODE x t1 t2)
+  [BTEMPTY BTEMPTY]
+  [(BTNODE a left right) (BTNODE (f a) (bt-map f left) (bt-map f right))])
+  = {first choice doesn’t match}
+(case (BTNODE x t1 t2)
+  [(BTNODE a left right) (BTNODE (f a) (bt-map f left) (bt-map f right))])
+  = {first choice matches, with bindings}
+(let ([a x]
+      [left t1]
+      [right t2])
+  (BTNODE (f a) (bt-map f left) (bt-map f right)))
+  = {substitute x for a and drop binding}
+(let ([left t1]
+      [right t2])
+  (BTNODE (f x) (bt-map f left) (bt-map f right)))
+  = {substitute t1 for left and drop binding}
+(let ([right t2])
+  (BTNODE (f x) (bt-map f t1) (bt-map f right)))
+  = {substitute t2 for right and drop binding}
+(let ()
+  (BTNODE (f x) (bt-map f t1) (bt-map f t2)))
+  = {simplify empty let}
+(BTNODE (f x) (bt-map f t1) (bt-map f t2))</code></pre>
+<p>（b）第二条定律：把 <code>bt-map</code> 应用于非空树。</p>
+<p>英文步骤理由依次是：在 <code>bt-map</code>
+的定义中代入实参；第一个分支不匹配；第一个分支匹配成功并产生绑定；用
+<code>x</code> 替换 <code>a</code> 并删除该绑定；用 <code>t1</code> 替换
+<code>left</code> 并删除该绑定；用 <code>t2</code> 替换
+<code>right</code> 并删除该绑定；化简没有绑定的 <code>let</code>
+表达式。</p>
+<p><strong>图 8.4：<code>bt-map</code> 基本定律的证明</strong></p>
+<p>要证明 map-preorder 性质对任意树 <code>t</code>
+都成立，只需考虑两种情况：树 <code>t</code> 要么由 <code>BTEMPTY</code>
+构造，要么由 <code>BTNODE</code> 构造。<code>t</code>
+为空树的情况很容易：</p>
+<pre class="text"><code>(preorder-elems (bt-map f t))
+  = {assumption that t is empty}
+(preorder-elems (bt-map f BTEMPTY))
+  = {first bt-map law}
+(preorder-elems BTEMPTY)
+  = {first preorder-elems law}
+&#39;()
+  = {map-empty law}
+(map f &#39;())
+  = {first preorder-elems law}
+(map f (preorder-elems BTEMPTY))
+  = {assumption that t is empty}
+(map f (preorder-elems t))</code></pre>
+<p>英文步骤理由依次是：假设 <code>t</code> 为空树；应用第一条
+<code>bt-map</code> 定律；应用第一条 <code>preorder-elems</code>
+定律；应用 map-empty 定律（映射空列表的定律）；再次应用第一条
+<code>preorder-elems</code> 定律；再次使用 <code>t</code>
+为空树的假设。</p>
+<p><code>t</code> 为非空树的情况需要归纳证明。我假设 <code>t</code> 为
+<code>(BTNODE x t1 t2)</code>，并对子树 <code>t1</code> 和
+<code>t2</code> 使用归纳假设：</p>
+<pre class="text"><code>(preorder-elems (bt-map f t))
+  = {assumption that t is (BTNODE x t1 t2)}
+(preorder-elems (bt-map f (BTNODE x t1 t2)))
+  = {second bt-map law}
+(preorder-elems (BTNODE (f x) (bt-map f t1) (bt-map f t2)))
+  = {second preorder-elems law}
+(cons (f x) (append (preorder-elems (bt-map f t1)) (preorder-elems (bt-map f t2))))
+  = {inductive hypothesis applied to t1}
+(cons (f x) (append (map f (preorder-elems t1)) (preorder-elems (bt-map f t2))))
+  = {inductive hypothesis applied to t2}
+(cons (f x) (append (map f (preorder-elems t1)) (map f (preorder-elems t2))))
+  = {map-append law from Chapter 2}
+(cons (f x) (map f (append (preorder-elems t1) (preorder-elems t2))))
+  = {cons-map law}
+(map f (cons x (append (preorder-elems t1) (preorder-elems t2))))
+  = {second preorder-elems law}
+(map f (preorder-elems (BTNODE x t1 t2)))
+  = {assumption that t is (BTNODE x t1 t2)}
+(map f (preorder-elems t))</code></pre>
+<p>英文步骤理由依次是：假设 <code>t</code> 为
+<code>(BTNODE x t1 t2)</code>；应用第二条 <code>bt-map</code>
+定律；应用第二条 <code>preorder-elems</code> 定律；对 <code>t1</code>
+应用归纳假设；对 <code>t2</code> 应用归纳假设；应用第 2 章的 map-append
+定律；应用 cons-map 定律；再次应用第二条 <code>preorder-elems</code>
+定律；再次使用 <code>t</code> 为 <code>(BTNODE x t1 t2)</code>
+的假设。</p>
+<p>练习中还有更多证明。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="8.2.html" title="8.2 µML 中的代数数据类型">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="8.4.html" title="8.4 语法糖：无处不在的模式">下一章 →</a></nav>
+</main></body>
+</html>
