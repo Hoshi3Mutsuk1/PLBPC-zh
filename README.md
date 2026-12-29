@@ -2,7 +2,7 @@
 
 《Programming Languages: Build, Prove, and Compare》简体中文翻译项目，提供包含正文、代码、公式、图表和练习的中文阅读版。
 
-[中文阅读版](html/index.html) · [英文原稿](source/)
+[在线阅读](https://hoshi3mutsuk1.github.io/PLBPC-zh/) · [离线阅读版](html/index.html) · [英文原稿](source/)
 
 当前第一部分已完成
 
