@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.11 练习</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="4.10.html" title="4.10 小结">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="5.html" title="5 第 5 章 插曲：用 ML 实现 µScheme">下一章 →</a></nav>
+<p class="source">原 PDF 第 316-323 页 · 原书第 292、293、294、295、296、297、298、299 页</p>
+<h1 id="p316-exercises">4.11 练习</h1>
+<p>表 4.2：全部练习概览及最相关的小节</p>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>练习</th>
+<th>小节</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>4.5</td>
+<td>完成复制收集器。</td>
+</tr>
+<tr class="even">
+<td>2 至 6</td>
+<td>4.5</td>
+<td>测量、分析或扩展你完成的复制收集器。</td>
+</tr>
+<tr class="odd">
+<td>7 和 8</td>
+<td>4.4</td>
+<td>完成标记清扫收集器。</td>
+</tr>
+<tr class="even">
+<td>9 至 11</td>
+<td>4.4</td>
+<td>测量、分析或扩展你完成的标记清扫收集器。</td>
+</tr>
+<tr class="odd">
+<td>12</td>
+<td>4.4</td>
+<td>证明惰性清扫能够正确工作。</td>
+</tr>
+<tr class="even">
+<td>13</td>
+<td>4.5</td>
+<td>分析复制收集的成本。</td>
+</tr>
+<tr class="odd">
+<td>14 至 16</td>
+<td>4.4</td>
+<td>分析标记清扫收集的成本。</td>
+</tr>
+<tr class="even">
+<td>17 至 19</td>
+<td>4.4 或 4.5</td>
+<td>对对象生存期的实验研究。需要一个收集器。</td>
+</tr>
+</tbody>
+</table></div>
+<p>所有练习都需要第 4.1 至 4.3 节的知识。</p>
+<p>表 4.2 汇总了这些练习。我特别推荐你完成以下练习：</p>
+<ul>
+<li><p>构建一个复制收集器（练习 1）。</p></li>
+<li><p>为收集器插桩以收集统计数据，并测量每次分配的工作量如何随堆大小与活数据之比而变化（练习
+2 和 3）。</p></li>
+<li><p>推导一个公式，表示复制收集中每次分配的工作量，同样以堆大小与活数据之比为自变量。然后将测量结果与公式的预测结果进行比较（练习
+13）。一旦理解了算法，你就能非常准确地预测成本。</p></li>
+<li><p>对标记清扫收集器再做一遍上述工作（练习 7 和 14）。</p></li>
+</ul>
+<p>复制收集器构建起来稍容易些，标记清扫收集器分析起来稍容易些。</p>
+<h2 id="p316-retrieval-practice">4.11.1 提取练习与其他简答题</h2>
+<p><strong>A.</strong> 表达式 <code>(set xs (cdr xs))</code>
+求值后，哪个或哪些对象可能成为垃圾？为什么？</p>
+<p><strong>B.</strong> 从概念上说，什么是根？</p>
+<p><strong>C.</strong> 根分为哪三类？</p>
+<p><strong>D.</strong> 什么是赋值器？</p>
+<p><strong>E.</strong>
+复制一个对象似乎总比标记它成本更高。不过，复制收集器在性能上有一个补偿性的优势。这个优势是什么？</p>
+<p><strong>F.</strong>
+如果托管堆只比活数据量大一点点，会出现什么问题？</p>
+<p><strong>G.</strong> 如果我们试图回收的对象全都是 <code>Value</code>
+类型，那么查看 <code>Env</code> 类型的对象有什么意义？</p>
+<p><strong>H.</strong>
+标记阶段已经结束，一个对象未被标记。它是什么颜色：黑色、白色还是灰色？</p>
+<p><strong>I.</strong>
+标记阶段已经结束，一个对象已被标记。它是什么颜色：黑色、白色还是灰色？</p>
+<p><strong>J.</strong>
+标记阶段正在进行，一个对象已被标记。它可能是哪两种颜色？</p>
+<p><strong>K.</strong> 在复制收集中，什么是转发指针？</p>
+<p><strong>L.</strong>
+复制收集期间，一个对象已经复制到目标空间，但它指向的对象仍在源空间。这个对象是什么颜色：黑色、白色还是灰色？</p>
+<p><strong>M.</strong> 复制收集期间，源空间中的对象是什么颜色？</p>
+<h2 id="p317-copying-exercises">4.11.2 构建、测量并扩展复制收集器</h2>
+<p>前四道练习逐步累积，每一道都建立在前面各题的基础上。最后两道练习只以前面第一题为基础。</p>
+<p><strong>1.</strong> 完成复制式垃圾收集器。</p>
+<ol type="a">
+<li><p>编写一个 <code>copy</code> 过程，将所有活对象复制到目标空间，并使
+<code>hp</code> 和 <code>heaplimit</code>
+指向目标空间中的适当位置。</p></li>
+<li><p>编写函数 <code>collect</code>，供片段 276c 中的
+<code>allocloc</code> 调用。这个函数应当调用
+<code>copy</code>，交换两个半空间的角色，并在必要时扩大堆。</p></li>
+</ol>
+<p><strong>2.</strong> 收集统计数据。为收集器插桩，收集 µScheme
+堆中内存使用情况与活数据的统计数据。</p>
+<ol type="a">
+<li><p>每次收集期间，记录所复制的活对象数量。收集结束后，让
+<code>copy</code> 过程打印 µScheme
+堆中位置的总数（堆大小）、此次收集时容纳活对象的位置数（活数据），以及堆大小与活数据之比。</p></li>
+<li><p>收集并打印总内存用量的统计数据：每进行 10
+次垃圾收集后，以及解释器退出时，都打印累计分配的单元总数和堆的当前大小。这些信息会让你体会到复用的力量；借助垃圾收集，本书中有些程序所需的内存可以降至不使用垃圾收集时的六十分之一。</p></li>
+<li><p>解释器退出时，打印收集的总次数，以及这些收集期间复制的对象数量。</p></li>
+</ol>
+<p><strong>3.</strong> 实现基于 γ
+的堆增长策略。垃圾收集器的性能受堆大小影响，而堆大小应当能由程序员控制。我在片段
+S369a 中定义的函数 <code>gammadesired</code>，可以让 µScheme 变量
+<code>&amp;gamma-desired</code> 控制堆大小。由于 µScheme
+不支持浮点数，整数 <code>&amp;gamma-desired</code>
+表示堆大小与活数据之比的期望值的 100 倍。使用 <code>gammadesired</code>
+修改 <code>collect</code>，使其在每次收集后扩大堆，直到实际的 γ 至少达到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mn>1</mn><mn>100</mn></mfrac><annotation encoding="application/x-tex">\frac{1}{100}</annotation></semantics></math>
+<code>&amp;gamma-desired</code>。</p>
+<ol type="a">
+<li><p>针对 <code>&amp;gamma-desired</code>
+的不同取值及不同程序，测量收集器完成的工作量。仔细考虑用什么单位来度量工作量。</p></li>
+<li><p>绘制一张图，展示收集器每次分配的工作量如何随
+<code>&amp;gamma-desired</code> 的值而变化。</p></li>
+<li><p>利用 (a) 中的测量结果，为 γ 选择一个合理的默认值。µScheme
+代码没有设置 <code>&amp;gamma-desired</code>
+时，就使用这个默认值。</p></li>
+</ol>
+<p>请记住，γ
+是堆的总大小与活数据量之比，而不是一个半空间的大小与活数据量之比。</p>
+<p><strong>4.</strong> 通过延迟堆增长来减少总工作量。如果紧接在一次
+<code>copy</code> 操作后扩大堆，就需要再执行一次
+<code>copy</code>，将活数据放入新堆中。这第二次 <code>copy</code>
+消耗了工作量，却没有回收新的内存；它是纯粹的额外开销。修改
+<code>collect</code>，使其在需要扩大堆时，将这项工作延迟到下一次收集即将开始之前。分别针对运行时间短和运行时间长的程序，测量每次分配的垃圾收集工作量有何差异。</p>
+<p><strong>5.</strong>
+使用不连续的半空间实现复制收集。如果将每个半空间表示成一个页面列表，就能以更少的额外开销扩大堆。整个半空间不再连续，但其中的每个页面仍然连续。从连续页面中分配的成本，与从连续半空间中分配的成本相同；当分配器用尽一个空页面时，就转到下一个页面。在整个垃圾收集周期内，分配操作在每个页面上只会增加少量开销。只要每页容纳的对象足够多，这点开销就不会引人注意。</p>
+<ol type="a">
+<li><p>修改复制收集器，将每个半空间表示成页面的链表。</p></li>
+<li><p>实现一种堆增长算法，只向两个半空间添加页面，而不进行复制。</p></li>
+</ol>
+<p>关于这样的系统，可以阅读 Marlow 等人（2008）的论文以了解更多。</p>
+<p><strong>6.</strong>
+实现一个简单的分代收集器。Appel（1989）在一个非常清晰、简单的背景下介绍了分代收集。使用他的方法修改你的复制收集器，使其使用两代。测量每次分配的工作量如何随
+γ 而变化。</p>
+<h2 id="p318-mark-sweep-exercises">4.11.3
+构建、测量并扩展标记清扫收集器</h2>
+<p>前四道练习逐步累积，每一道都建立在前面各题的基础上。</p>
+<p><strong>7.</strong> 实现 <code>mark</code> 过程。编写过程
+<code>mark</code>，实现标记清扫垃圾收集器的标记阶段。每次收集时，遍历根集合，将每个可达的
+<code>Mvalue</code> 标记为活对象。使用第 4.4.2 节与第 N.1.1
+节中的访问过程。你的 <code>mark</code>
+过程应当为每个根调用适当的访问过程。</p>
+<p><strong>8.</strong>
+实现标记清扫分配器。创建一个分配器，使其与你在练习 9 中的
+<code>mark</code> 过程一起构成完整的标记清扫系统。</p>
+<ul>
+<li><p>分配器不仅要实现分配，还必须实现收集中的清除标记阶段与清扫阶段。它将从第一页到最后一页清扫整个堆。分配器不能像片段
+268b 那样直接取出 <code>hp</code>
+所指的位置，而必须检查这个位置是否标记为活对象。如果已标记，就说明它在上次收集时是活的，因此不能用于满足这次分配请求。跳过它，并将它标记为非活对象。</p>
+<p>当分配器找到一个未标记的对象时，就像片段 268b
+一样，清扫越过它，并返回它以满足分配请求。如果分配器到达堆末尾时仍未找到未标记的对象，就调用
+<code>mark</code>。</p></li>
+<li><p>在新系统中，页末尾与堆末尾不是一回事。例如，经过若干次分配请求之后，堆可能如下图所示：</p>
+<figure>
+<img src="../assets/4.11-lazy-sweeping.png" alt="惰性清扫期间的堆" />
+<figcaption aria-hidden="true">惰性清扫期间的堆</figcaption>
+</figure>
+<p>图中，<code>pagelist</code>
+箭头指向页面链表的首个页面，页面中的链指针依次连接后续页面；<code>curpage</code>
+箭头指向当前页面，<code>hp</code>
+箭头指向当前分配位置，<code>heaplimit</code>
+箭头指向当前页中分配区域的末端。</p>
+<p>堆指针左边的白色区域已经用于满足先前的分配请求。堆指针右边带灰色菱形的区域，可能可以用于满足未来的分配请求。<a
+href="#fn1" class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a> 当 <code>hp</code> 到达
+<code>heaplimit</code> 时，分配器必须查看下一页；修改片段 268b
+中的代码以实现这一点。只有在后面没有更多页面时，分配器才可以调用
+<code>mark</code>。</p></li>
+<li><p>分配器调用 <code>mark</code> 之后，让它调用
+<code>makecurrent(pagelist)</code>，将
+<code>hp</code>、<code>heaplimit</code> 和 <code>curpage</code>
+重设为指向第一页中的相应位置。</p></li>
+<li><p>分配器现在保证，调用 <code>mark</code> 时，整个堆都没有标记（练习
+12）。不过，<code>mark</code>
+不能保证一定能回收什么；堆中的每个单元都有可能是活的。分配器可能必须添加一个新页面来扩大堆。为此编写过程
+<code>growheap</code>。</p></li>
+</ul>
+<p>将 <code>allocloc</code> 拆成两个函数可能会有帮助：一个尝试在不调用
+<code>mark</code>
+的情况下分配，但有时会失败；另一个则可以调用前一个函数、<code>mark</code>
+和 <code>growheap</code>。</p>
+<p>如果先完成练习
+12，实现起来会更容易——透彻理解不变式，会使实现相对简单。</p>
+<p><strong>9.</strong> 收集统计数据。完成练习 7 之后，为收集器插桩，收集
+µScheme 堆中内存使用情况与活数据的统计数据。（µScheme
+堆，即所有页面的集合，并不是 C 堆。µScheme 堆由 <code>allocloc</code> 和
+<code>mark</code> 管理，C 堆则由 <code>malloc</code> 和
+<code>free</code> 管理。）</p>
+<ol type="a">
+<li><p>每次收集期间，记录被标记的对象数量。收集结束后，让
+<code>mark</code> 过程打印 µScheme
+堆中位置的总数（堆大小）、此次收集时容纳活对象的位置数（活数据），以及堆大小与活数据之比。</p></li>
+<li><p>收集并打印总内存用量的统计数据：每进行 10
+次垃圾收集后，以及解释器退出时，都打印累计分配的单元总数和堆的当前大小。这些信息会让你体会到复用的力量；借助垃圾收集，本书中有些程序所需的内存可以降至不使用垃圾收集时的六十分之一。</p></li>
+<li><p>解释器退出时，打印收集的总次数，以及这些收集期间被标记的对象数量。</p></li>
+</ol>
+<p><strong>10.</strong> 实现基于 γ
+的堆增长策略。垃圾收集器的性能受堆大小影响，而堆大小应当能由程序员控制。我在片段
+S369a 中定义的函数 <code>gammadesired</code>，可以让 µScheme 变量
+<code>&amp;gamma-desired</code> 控制堆大小。由于 µScheme
+不支持浮点数，整数 <code>&amp;gamma-desired</code>
+表示堆大小与活数据之比的期望值的 100 倍。</p>
+<ol type="a">
+<li><p>修改收集器，使其在每次收集后扩大堆，可以一次添加不止一页，直到测得的
+γ 在不低于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mn>1</mn><mn>100</mn></mfrac><annotation encoding="application/x-tex">\frac{1}{100}</annotation></semantics></math>
+<code>&amp;gamma-desired</code> 的前提下尽可能接近这个值。例如，执行
+<code>(set &amp;gamma-desired 175)</code> 后，收集器应当增大堆，使 γ
+约为 1.75。（如果 γ 太大，不要尝试缩小堆；见练习 15。）</p></li>
+<li><p>针对 <code>&amp;gamma-desired</code>
+的不同取值及不同程序，测量收集器完成的工作量。仔细考虑用什么单位来度量工作量。</p></li>
+<li><p>绘制一张图，展示收集器每次分配的工作量如何随
+<code>&amp;gamma-desired</code> 的值而变化。</p></li>
+<li><p>利用 (b) 中的测量结果，为 γ 选择一个合理的默认值。µScheme
+代码没有设置 <code>&amp;gamma-desired</code>
+时，就使用这个默认值。</p></li>
+</ol>
+<p><strong>11.</strong>
+标记位的存放位置。我们的系统将标记位放在对象头中，尽管那里并没有空闲位，因此必须为每个对象额外分配一个字。</p>
+<ol type="a">
+<li><p>重写分配器和收集器，将标记位紧凑地放入页面中的一个或多个字中。你需要能将对象的地址映射到容纳该对象的页面地址。如果让页面地址落在
+k 位边界上，其中 <code>GROWTH_UNIT</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>&lt;</mo><msup><mn>2</mn><mi>k</mi></msup></mrow><annotation encoding="application/x-tex">&lt; 2^k</annotation></semantics></math>，就只需将对象地址的最低
+k 位屏蔽掉，即可得到页面地址。</p></li>
+<li><p>使用这种新表示后，同样大小的一个页面可以多容纳多少个对象？这个结果对选择
+γ 有什么启示？</p></li>
+<li><p>这种表示适合并行收集器吗？为什么？</p></li>
+</ol>
+<p><strong>12.</strong> 惰性清扫的正确性。证明，在练习 8
+概述的方案中，只有在没有任何 S 表达式被标记为活对象时，才会调用
+<code>mark</code>。</p>
+<ol type="a">
+<li><p>为 <code>curpage</code> 所指向的当前页面找出一个不变式。当
+<code>&amp;curpage-&gt;pool[i] &lt; hp</code> 时，你需要
+<code>curpage-&gt;pool[i]</code> 的一个性质；当
+<code>&amp;curpage-&gt;pool[i] &gt;= hp</code>
+时，则需要另一个性质。你的 <code>growheap</code>
+过程必须为每个新页面建立这个不变式。</p></li>
+<li><p>扩展这个不变式，使其包含 <code>curpage</code>
+之前和之后的页面。这两类页面的不变式，应当分别非常类似于
+<code>&amp;curpage-&gt;pool[i] &lt; hp</code> 和
+<code>&amp;curpage-&gt;pool[i] &gt;= hp</code> 时
+<code>curpage-&gt;pool[i]</code>
+的不变式。这些不变式共同描述了堆图中的白色区域和灰色菱形区域。</p></li>
+<li><p>证明 <code>growheap</code>、<code>allocloc</code> 和
+<code>mark</code> 都保持这个不变式。</p></li>
+<li><p>证明调用 <code>mark</code>
+时的条件与这个不变式合在一起，能够推出：只有在没有任何 S
+表达式被标记为活对象时，才会调用 <code>mark</code>。</p></li>
+</ol>
+<h2 id="p321-cost-analysis">4.11.4 分析收集成本</h2>
+<p><strong>13.</strong> 复制收集的成本随 γ
+的变化。即使是简单的分析，也能让你预测垃圾收集的成本。</p>
+<ol type="a">
+<li>推导一个公式，将复制式垃圾收集的成本表示成 γ
+的函数。以每次分配的垃圾收集工作量为单位度量成本。假设所有分配出来的对象中，总有固定比例会在下一次收集之前成为垃圾。</li>
+</ol>
+<p>除了 γ 之外，不必假设你还知道堆的任何其他信息。</p>
+<ol start="2" type="a">
+<li>如果做过练习
+3，请讨论公式与测量结果的比较情况。解释其中的任何不一致之处。</li>
+</ol>
+<p><strong>14.</strong> 标记清扫收集的成本随 γ 的变化。</p>
+<ol type="a">
+<li>推导一个公式，将标记清扫垃圾收集的成本表示成 γ
+的函数。以每次分配的垃圾收集工作量为单位度量成本——在标记清扫系统中，这个成本通常称为标记／cons
+比。假设所有分配出来的对象中，总有固定比例会在下一次收集之前成为垃圾。</li>
+</ol>
+<p>除了 γ 之外，不必假设你还知道堆的任何其他信息。</p>
+<ol start="2" type="a">
+<li>如果做过练习
+10，请讨论公式与测量结果的比较情况。解释其中的任何不一致之处。</li>
+</ol>
+<p><strong>15.</strong>
+出现空页面的概率。由于我们的标记清扫收集器中的对象不会移动，因此只有找到一个完全空闲的页面，才能缩小堆。假设
+γ = 10，因此堆有 90% 为空闲；并且 <code>GROWTH_UNIT</code>
+的选取使一个页面恰好能放入一个虚拟内存页中（约 4KB 至
+8KB）。假设对象死亡与其位置无关，那么随机选取的一个页面中没有任何活对象、因而可以从堆中移除的概率是多少？（这个假设在实践中并不成立——真实对象往往会成群死亡。）</p>
+<p><strong>16.</strong>
+一次分配中所清扫的单元数的期望值。标记清扫分配器会跳过已标记的单元，直到找到一个未标记的单元。假设已标记的单元独立分布，因此任何一个特定单元被标记的概率为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mn>1</mn><mi>γ</mi></mfrac><annotation encoding="application/x-tex">\frac{1}{\gamma}</annotation></semantics></math>。（和上一题一样，这个假设在实践中并不成立。）</p>
+<ol type="a">
+<li><p>推导一个以 γ
+为自变量的公式，给出分配器在找到未标记单元之前，必须跳过的已标记单元数的期望值。针对
+γ 的一些有意义的取值计算这个数，例如 1、1.1、1.2、1.5、2、3 和
+5。</p></li>
+<li><p>推导一个以 γ 为自变量的公式，给出分配器至多跳过 3
+个单元的概率。针对 γ 的一些有意义的取值计算这个概率。</p></li>
+</ol>
+<h2 id="p322-experimental-study">4.11.5 更深入的实验研究</h2>
+<p><strong>17.</strong>
+对象生存期的分布。选择一个收集器，针对几个程序测量对象生存期的分布。以分配的对象数为单位度量生存期。你需要给每个对象增加一个字段，记录它何时被分配；在每次收集时，就可以估计在此次收集中死亡的对象的生存期。两次收集之间分配的对象越少，估计就越准确。</p>
+<ol type="a">
+<li><p>对于几个程序，对象生存期的分布大致是什么样的？</p></li>
+<li><p>生存期分布是否依赖于 γ？为什么？</p></li>
+<li><p>生存期分布能否告诉你关于分代假说的什么信息？如果能，是什么信息？</p></li>
+</ol>
+<p><strong>18.</strong>
+测量因拖延而损失的空间。一个对象可能在最后一次被使用之后过了一段时间才变得不可达。这段时间称为对象的拖延时间（drag
+time），它会使使用垃圾收集的系统额外占用空间。拖延时间应当以分配的对象数为单位度量。在你自己的系统中测量拖延时间：</p>
+<ol type="a">
+<li><p>持续统计累计分配过的对象总数。这个计数将充当时钟。</p></li>
+<li><p>为每个对象增加一个字段，记录它最后一次被使用的时间。每次使用对象时，都将其字段设置为当前时间。当在环境中查找到对象，或者通过
+<code>car</code> 或 <code>cdr</code>
+操作获得对象时，可以认为该对象被“使用”了。</p></li>
+<li><p>为每个对象再增加一个字段，记录最后一次确认它仍然可达的时间。这个字段可以由垃圾收集器更新；为了获得更准确的测量结果，也可以创建一个运行得更频繁的检查函数，由它更新这些字段。这样的检查函数会与
+<code>mark</code> 非常相似。</p></li>
+<li><p>回收一个不可达对象时，将两个时间（最后使用时间和变得不可达的时间）记录到文件中。程序结束时，也为其余对象记录相同的信息。</p></li>
+<li><p>编写程序，读取日志并计算两条曲线。在用曲线以时间为自变量，记录正在使用的对象数；可达曲线同样以时间为自变量，记录可达对象数。</p></li>
+<li><p>每条曲线下方的面积都能很好地度量空间用量。在用空间与可达空间之比，可以度量可达性高估对象生存期的程度。针对几个程序的多次执行计算这个比值。</p></li>
+</ol>
+<p><strong>19.</strong> 测量捕获过多变量的闭包所带来的性能成本。我的
+<code>lambda</code>
+实现会捕获整个当前环境，包括所有活变量。只要闭包是活的，这些变量，以及从这些变量沿指针传递可达的全部堆对象，就都是活的。但闭包真正需要的变量，只有那些在其
+<code>lambda</code>
+的函数体中自由出现的变量。其他变量可能会导致对象被不必要地保留。</p>
+<ol type="a">
+<li><p>重新实现
+<code>lambda</code>，构建一个只包含实际需要的变量的新环境。可以使用附录
+L 中的 <code>freevars</code> 函数。</p></li>
+<li><p>测量这一改动如何影响由垃圾收集管理的堆的性能。你可以测量收集次数、达到平衡时的堆大小、对象的平均生存期，或拖延时间。拖延时间可能是最有意义的度量，因为我的实现把这些不需要的变量也一路“拖”在身边。</p></li>
+</ol>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"
+role="doc-endnote"><p>之所以只是“可能”可用，是因为如果它们已被标记，就说明它们在上次收集时是活的，因此必须假定它们现在仍然是活的。分配器必须清除这些单元的标记并跳过它们。<a
+href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="4.10.html" title="4.10 小结">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="5.html" title="5 第 5 章 插曲：用 ML 实现 µScheme">下一章 →</a></nav>
+</main></body>
+</html>

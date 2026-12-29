@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.3 µScheme+ 中的托管堆</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="4.2.html" title="4.2 垃圾收集基础">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.4.html" title="4.4 标记清扫收集">下一章 →</a></nav>
+<p class="source">原 PDF 第 287-290 页 · 原书第 263、264、265、266 页</p>
+<h1 id="p287-managed-heap">4.3 µScheme+ 中的托管堆</h1>
+<p>在真正的 Scheme 系统中，所有动态分配的对象都分配在托管堆上。在
+µScheme+ 中，只有 <code>Value</code>
+类型的对象才分配在托管堆上。这种设计并不符合实际，但它使解释器保持足够简单，便于研究和修改。而且，<code>Value</code>
+对象占据了大部分内存；<code>Exp</code>、<code>Explist</code> 和
+<code>Namelist</code> 类型的对象仅由 µScheme
+语法分析器分配，因此它们的分配量受源代码量的限制。在真正的垃圾收集器中，我们用于
+<code>Value</code> 的技术会用于所有类型的对象。</p>
+<h2 id="p287-value-storage">4.3.1 Value 对象存放在哪里？</h2>
+<p>并非所有 <code>Value</code>
+对象都分配在堆上。尤其是，<code>eval</code> 算出的中间值要么保存在 C
+局部变量 <code>v</code> 中，要么保存在 µScheme+ 栈上的求值上下文中（第 3
+章）。从垃圾收集器的角度看，这些对象充当根：从栈可达的值可能会用于后续计算。</p>
+<p>将大多数中间值分配在栈上，就把堆分配减少到仅有以下三种情况：</p>
+<ul>
+<li>应用原语 <code>cons</code> 时，保存 <code>car</code> 和
+<code>cdr</code> 所需的位置通过 <code>allocate</code>
+分配在托管堆上。</li>
+<li>扩展环境时，无论是由于函数调用、<code>LET</code>
+形式还是定义，都使用 C 函数 <code>bindalloc</code> 或
+<code>bindalloclist</code> 来扩展；这两个函数都会调用
+<code>allocate</code>。操作语义规定了这种分配：在这些形式的规则中，分配由形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>ℓ</mo><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mo>ℓ</mo><mi>n</mi></msub><mo>∉</mo><mo>dom</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">\ell_1,\ldots,\ell_n\notin\operatorname{dom}\sigma</annotation></semantics></math>
+的前提指定。这样的前提表示“调用 <code>allocate</code>，得到新鲜位置
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>ℓ</mo><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mo>ℓ</mo><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\ell_1,\ldots,\ell_n</annotation></semantics></math>”。</li>
+<li>分析源代码时，如果其中包含加引号的 S 表达式，就使用
+<code>allocate</code> 为该 S 表达式分配空间。</li>
+</ul>
+<p>堆上分配的对象可以用下面的不变式来识别：如果另一个数据结构（例如另一个
+<code>Value</code>、一个 <code>Exp</code> 或一个
+<code>Env</code>）中存在指向 <code>Value</code>
+的<em>指针</em>，那么该指针指向的位置就分配在堆上。</p>
+<h2 id="p287-location-reachability">4.3.2 位置的可达性</h2>
+<p>垃圾收集期间，必须能够找到每一个指向堆上所分配 <code>Value</code>
+的指针。这样的指针可能嵌在其他数据中。这些数据就是潜在的根。</p>
+<p><strong>A 类。</strong> 任何可能包含指向堆上所分配 <code>Value</code>
+的指针的结构或指针，都是 A 类潜在根。它们的类型包括：</p>
+<ul>
+<li><code>Value*</code>：直接指向堆上分配的对象。</li>
+<li><code>Value</code>：通过 <code>pair.car</code> 和
+<code>pair.cdr</code>。</li>
+<li><code>Env</code>：通过 <code>loc</code>。</li>
+</ul>
+<p><strong>B 类。</strong> 任何可能包含或指向 A
+类潜在根的结构或指针，本身就是 B
+类潜在根。为避免无限追溯，任何可能包含或指向 B
+类潜在根的结构或指针，也都是 B 类潜在根。它们的类型包括：</p>
+<ul>
+<li><code>Valuelist</code>：<code>hd</code> 字段包含一个
+<code>Value</code>。</li>
+<li><code>Exp</code>：<code>literal</code> 是一个
+<code>Value</code>。</li>
+<li><code>Lambda</code>：<code>body</code> 是一个
+<code>Exp</code>。</li>
+<li>再次出现的 <code>Value</code>：通过 <code>closure</code>。</li>
+<li>再次出现的 <code>Exp</code>：通过 <code>lambda</code>
+或其中包含的许多 <code>Exp*</code>。</li>
+<li><code>Env</code>：通过 <code>tl</code>。</li>
+<li><code>Explist</code>：<code>hd</code> 字段包含一个
+<code>Exp</code>。</li>
+<li>再次出现的 <code>Valuelist</code>：<code>tl</code> 字段指向一个
+<code>Valuelist</code>。</li>
+<li><code>Frame</code>：<code>context</code> 和 <code>syntax</code>
+字段包含或指向 <code>Exp</code>。</li>
+<li><code>Stack</code>：其 <code>frames</code> 指向一个
+<code>Frame</code> 数组。</li>
+<li><code>Def</code>：可以指向 <code>Exp</code>。</li>
+<li><code>UnitTest</code>：包含 <code>Exp</code>。</li>
+<li><code>UnitTestlist</code>：包含 <code>UnitTest</code>。</li>
+<li><code>XDef</code>：可以包含一个 <code>Def</code> 或一个
+<code>UnitTest</code>。</li>
+<li><code>Source</code>：<code>tests</code> 是一个
+<code>UnitTestlist</code>（见附录 N）。</li>
+<li><code>Sourcelist</code>：<code>hd</code> 字段包含一个
+<code>Source</code>（同样见附录 N）。</li>
+</ul>
+<p>上面的列表不仅表明从哪些类型的值可能到达堆对象，还表明从这样的值出发，应沿着哪些指针才能到达堆对象。因此，对于上述每一种类型，我都编写了一个沿指针遍历并标记堆上所分配值的过程。这些过程见
+§4.4.2 和 §N.1.1。</p>
+<h2 id="p288-heap-interface">4.3.3 托管堆接口：根、分配器与初始化</h2>
+<p>托管堆向赋值器提供如下契约：</p>
+<ul>
+<li>赋值器可以通过调用 <code>allocate</code> 获得一个新鲜位置。</li>
+<li>调用 <code>allocate</code>
+时，赋值器必须把之前分配、以后可能仍会用到的所有位置告知垃圾收集器。</li>
+<li>为提高性能，垃圾收集器可能会移动堆对象。若发生移动，它会准确更新指向每一个被移动对象的每一个指针。</li>
+</ul>
+<p>为了使托管堆能够履行这一契约，赋值器和堆共享一些信息：</p>
+<ul>
+<li>双方约定根的表示方式。我们采用的表示如下所示。</li>
+<li>垃圾收集器充分了解赋值器内部的数据结构，从而能够找到指针。在我们的实现中，垃圾收集器了解赋值器数据结构的<em>全部</em>信息；关于指针的信息已在上一小节中汇总。</li>
+</ul>
+<p>根包括：</p>
+<ol type="1">
+<li>全局变量，既包括用户程序的变量（µScheme+
+全局环境），也包括赋值器内部的全局变量（等待运行的单元测试）。</li>
+<li>所有 µScheme+
+函数的局部变量和实际参数，它们都能在求值上下文栈上找到。</li>
+<li>所有调用 <code>allocate</code> 或调用可能分配内存的函数（例如
+<code>bindalloc</code> 或 <code>bindalloclist</code>）的 C
+函数的局部变量和实际参数。</li>
+</ol>
+<p>根的表示如下：</p>
+<p><strong>265a.</strong> ⟨structure definitions used in garbage
+collection 265a⟩ ≡ (S377c)</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">struct</span> Roots <span class="op">{</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">struct</span> <span class="op">{</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>        Env <span class="op">*</span>user<span class="op">;</span>                    <span class="co">// global variables from the user&#39;s program</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>        <span class="kw">struct</span> <span class="op">{</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>            UnitTestlistlist pending_tests<span class="op">;</span> <span class="co">// unit tests waiting to be run</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span> internal<span class="op">;</span>                   <span class="co">// the mutator&#39;s internal variables</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span> globals<span class="op">;</span>                        <span class="co">// all the global variables</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    Stack stack<span class="op">;</span>                      <span class="co">// the uscheme+ stack,</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>                                      <span class="co">// with all parameters and locals</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    Registerlist registers<span class="op">;</span>           <span class="co">// pointers to &quot;machine registers&quot;</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
+<p>片段名意为“垃圾收集中使用的结构定义”。注释说明：<code>user</code>
+保存用户程序的全局变量；<code>pending_tests</code>
+保存等待运行的单元测试；<code>internal</code>
+保存赋值器内部的变量；<code>globals</code>
+汇集全部全局变量；<code>stack</code> 是包含所有参数和局部变量的 µScheme+
+栈；<code>registers</code> 保存指向“机器寄存器”的指针。</p>
+<p>这个结构是赋值器与垃圾收集器共享的数据结构，以全局变量的形式存在：</p>
+<p><strong>265b.</strong> ⟨global variables used in garbage collection
+265b⟩ ≡ (S377d)</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extern</span> <span class="kw">struct</span> Roots roots<span class="op">;</span></span></code></pre></div>
+<p>片段名意为“垃圾收集中使用的全局变量”。</p>
+<p>赋值器确保在每次调用 <code>allocate</code> 之前，<code>roots</code>
+都是最新的，并包含指向所有可能影响后续计算的位置的指针。垃圾收集器检查这些根，并更新指向它所移动对象的指针。寄存器根使用函数
+<code>pushreg</code> 和 <code>popreg</code>
+按后进先出的顺序添加和移除。</p>
+<p><strong>265c.</strong> ⟨function prototypes for µScheme+ 265c⟩ ≡
+(S358) 265d ▷</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> pushreg<span class="op">(</span>Value <span class="op">*</span>reg<span class="op">);</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> popreg <span class="op">(</span>Value <span class="op">*</span>reg<span class="op">);</span></span></code></pre></div>
+<p>片段名意为“µScheme+ 的函数原型”。如果传给 <code>popreg</code>
+的指针不等于传给配对 <code>pushreg</code>
+的指针，就会发生受检查的运行时错误。</p>
+<p>赋值器还可能需要把一个值<em>列表</em>中的所有寄存器一起压入或弹出。</p>
+<p><strong>265d.</strong> ⟨function prototypes for µScheme+ 265c⟩ +≡
+(S358) ◁ 265c 281a ▷</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> pushregs<span class="op">(</span>Valuelist regs<span class="op">);</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> popregs <span class="op">(</span>Valuelist regs<span class="op">);</span></span></code></pre></div>
+<p>接口的其余部分支持分配。托管堆函数 <code>allocloc</code>
+提供一个<em>未初始化</em>的位置；片段 266b 使用它来实现
+<code>allocate</code>。</p>
+<p><strong>265e.</strong> ⟨function prototypes for µScheme 265e⟩ ≡
+(S318a S358) 266a ▷</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>Value <span class="op">*</span>allocloc<span class="op">(</span><span class="dt">void</span><span class="op">);</span></span></code></pre></div>
+<p>片段名意为“µScheme 的函数原型”。</p>
+<p>分配器与根结构由以下前置条件联系起来：只有当<em>所有可能通向活值的对象都出现在
+<code>roots</code> 中</em>时，客户才可以调用
+<code>allocloc</code>。复制收集器的 <code>allocloc</code>
+实现还要求，调用时<em>所有指向已分配值的指针都必须从 <code>roots</code>
+可达</em>，这样在值被移动时才能更新这些指针。</p>
+<p>赋值器还有一项义务：调用 <code>allocloc</code> 之前，必须先调用
+<code>initallocate</code>，传入指向保存全局变量的环境的指针。</p>
+<p><strong>266a.</strong> ⟨function prototypes for µScheme 265e⟩ +≡
+(S318a S358) ◁ 265e</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> initallocate<span class="op">(</span>Env <span class="op">*</span>globals<span class="op">);</span></span></code></pre></div>
+<p>托管堆接口在附录 N 中实现。</p>
+<h2 id="p290-using-heap-interface">4.3.4 使用堆接口：µScheme 的分配</h2>
+<p>函数 <code>pushreg</code>、<code>popreg</code> 和
+<code>allocloc</code> 用于实现第 2 章的 <code>allocate</code> 函数。</p>
+<p><strong>266b.</strong> ⟨loc.c 266b⟩ ≡</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>Value<span class="op">*</span> allocate<span class="op">(</span>Value v<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    pushreg<span class="op">(&amp;</span>v<span class="op">);</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    Value <span class="op">*</span>loc <span class="op">=</span> allocloc<span class="op">();</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    popreg<span class="op">(&amp;</span>v<span class="op">);</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    assert<span class="op">(</span>loc <span class="op">!=</span> NULL<span class="op">);</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span>loc <span class="op">=</span> v<span class="op">;</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> loc<span class="op">;</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>这里新增的是对 <code>pushreg</code> 和 <code>popreg</code> 的调用。当
+<code>v</code> 是一个 cons 单元，而 <code>allocloc</code>
+恰好调用垃圾收集器时，<code>pushreg</code> 和 <code>popreg</code>
+会防止垃圾收集器回收 <code>v.pair.car</code> 和 <code>v.pair.cdr</code>
+所指向的位置。调用 <code>pushreg</code> 会使 <code>v</code>
+成为一个“机器寄存器”，保证收集器把它当作根。如果收集器恰好移动了
+<code>v</code> 的 car 和 cdr，它会更新 <code>v</code>
+内部的指针，使之指向新位置。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="4.2.html" title="4.2 垃圾收集基础">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.4.html" title="4.4 标记清扫收集">下一章 →</a></nav>
+</main></body>
+</html>

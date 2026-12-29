@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.10 实践 V：续文传递风格</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="2.9.html" title="2.9 实践 IV：用于多态的高阶函数">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.11.html" title="2.11 操作语义">下一章 →</a></nav>
+<p class="source">原 PDF 第 160-168 页 · 原书第 136、137、138、139、140、141、142、143、144 页</p>
+<h1 id="p160-continuation-passing-style">2.10 实践 V：续文传递风格</h1>
+<p>前面的例子中，高阶函数用 <code>lambda</code>
+把数据捕获进闭包。数据可以是计数器、谓词、相等性测试、比较函数或更一般的函数。把这些函数当作数据，并不会真正改变计算的<em>控制流</em>；例如，无论给插入排序传入什么比较函数，排序代码的执行方式都相同。然而，高阶函数也能控制流程。函数调用可以像
+C 或汇编语言程序员使用 <code>goto</code>
+那样转移控制，且不再返回。以这种方式使用的函数称为<em>续文</em>。续文比
+<code>goto</code> 更有力，因为它还可以接受实参！<a href="#fn1"
+class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<p>先看一个简单例子：用续文表示计算的出口。回到关联列表。§2.3.8
+指出，<code>find</code> 有个问题：它无法区分某个键绑定到空列表
+<code>'()</code>，与某个键根本没有绑定，比如前面货架位置示例中的牛奶。解决这个问题需要改变接口。一种办法只改返回值：像完整
+Scheme 那样，找到键就返回键值对，否则返回 <code>#f</code>；或者像 Lua
+那样始终返回一对值，分别表示是否找到和找到的值。但测试这些返回结果所需的条件逻辑可能很烦琐。</p>
+<p>更灵活的办法是给 <code>find</code>
+传入两个<em>续文</em>：成功时调用一个，告诉它下一步做什么；失败时调用另一个。也就是说，调用
+<code>(find-c k alist succ fail)</code>
+后必有两种结果：若在关联列表中找到键 <code>k</code>，<code>find-c</code>
+就用对应值调用 <code>succ</code>；否则，不带实参调用
+<code>fail</code>：（原书上一段的 “required to tests” 及此处的 “in al”
+疑为印文失误，英文稿照录。）</p>
+<pre class="text"><code>(find-c k alist succ fail) = (succ v), when (find k alist) = v;
+(find-c k alist succ fail) = (fail), otherwise.</code></pre>
+<p>代码如下：</p>
+<p><strong>136.</strong> ⟨definition of find-c 136⟩≡（续见 137a）</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> find-c </span>(key alist success-cont failure-cont)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">letrec</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>      (<span class="op">[</span>search (<span class="kw">lambda</span> (alist)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>                 (<span class="kw">if</span> (<span class="kw">null?</span> alist)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>                     (failure-cont)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>                     (<span class="kw">if</span> (<span class="kw">equal?</span> key (alist-first-key alist))</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>                         (success-cont (alist-first-attribute alist))</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>                         (search (<span class="kw">cdr</span> alist)))))<span class="op">]</span>)</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    (search alist)))</span></code></pre></div>
+<p>例如，可用 <code>find-c</code> 实现“序对或符号”的响应：</p>
+<p><strong>137a.</strong> ⟨transcript 95a⟩+≡（前接 135d；续见 137b）</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-&gt; ⟨definition of find-c <span class="dv">136</span>⟩</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>-&gt; (find-c &#39;Hello &#39;((Hello Dolly) (Goodnight Irene))</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>           (<span class="kw">lambda</span> (v) (list2 &#39;the-answer-is v))</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>           (<span class="kw">lambda</span> ()  &#39;the-key-was-not-found))</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>(the-answer-is Dolly)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>-&gt; (find-c &#39;Goodbye &#39;((Hello Dolly) (Goodnight Irene))</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>           (<span class="kw">lambda</span> (v) (list2 &#39;the-answer-is v))</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>           (<span class="kw">lambda</span> ()  &#39;the-key-was-not-found))</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>the-key-was-not-found</span></code></pre></div>
+<p>更实用的是，用 <code>find-c</code> 实现带默认元素的表。</p>
+<p><strong>137b.</strong> ⟨transcript 95a⟩+≡（前接 137a；续见 137c）</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> find-default </span>(key table default)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>     (find-c key table (<span class="kw">lambda</span> (x) x) (<span class="kw">lambda</span> () default)))</span></code></pre></div>
+<p>继续讨论续文之前，先练习使用 <code>find-default</code>。</p>
+<p><code>find-default</code>
+可以用于统计词频，表中的默认值设为零。表把每个词映射到它的出现次数；函数
+<code>freq</code>
+用这张表统计词表中所有词的频率，并按频率从高到低排列。<code>freq</code>
+使用 <code>foldr</code> 遍历各词，把函数 <code>add</code>
+传给它；<code>add</code> 查询表中的词频，再加一。</p>
+<p><strong>137c.</strong> ⟨transcript 95a⟩+≡（前接 137b；续见 137d）</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> freq </span>(words)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">let</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>         (<span class="op">[</span>add (<span class="kw">lambda</span> (word table)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>                 (bind word (<span class="op">+</span> <span class="dv">1</span> (find-default word table <span class="dv">0</span>)) table))<span class="op">]</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>          <span class="op">[</span>sort (mk-insertion-sort</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>                  (<span class="kw">lambda</span> (p1 p2) (<span class="op">&gt;</span> (<span class="kw">cadr</span> p1) (<span class="kw">cadr</span> p2))))<span class="op">]</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>       (sort (foldr add &#39;() words))))</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>-&gt; (freq &#39;(it was the best of times , it was the worst of times <span class="op">!</span> ))</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>((it <span class="dv">2</span>) (was <span class="dv">2</span>) (the <span class="dv">2</span>) (of <span class="dv">2</span>) (times <span class="dv">2</span>) (best <span class="dv">1</span>) (, <span class="dv">1</span>) (worst <span class="dv">1</span>) (<span class="op">!</span> <span class="dv">1</span>))</span></code></pre></div>
+<p>再看一个例子：<code>find-default</code>
+可以帮助找出某个词后面跟着哪些词。（词序列的统计信息有时用于辨认作者。）这次表把每个词映射到它的后继词集合，默认元素为空集合。计算后继词集合时，每次要同时处理不止一个词，因此用
+<code>foldr</code> 会较难读；代码改用辅助递归函数
+<code>walk</code>：</p>
+<p><strong>137d.</strong> ⟨transcript 95a⟩+≡（前接 137c；续见 138）</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> followers </span>(words)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">letrec</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>         (<span class="op">[</span>add  (<span class="kw">lambda</span> (word follower table)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>                  (bind word</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>                        (add-element follower (find-default word table &#39;()))</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>                        table))<span class="op">]</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>          <span class="op">[</span>walk (<span class="kw">lambda</span> (first rest table)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>                  (<span class="kw">if</span> (<span class="kw">null?</span> rest)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>                      table</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>                      (walk (<span class="kw">car</span> rest)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>                            (<span class="kw">cdr</span> rest)</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>                            (add first (<span class="kw">car</span> rest) table))))<span class="op">]</span>)</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>       (walk (<span class="kw">car</span> words) (<span class="kw">cdr</span> words) &#39;())))</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>-&gt; (followers &#39;(it was the best of times , it was the worst of times <span class="op">!</span> ))</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>((it (was)) (was (the)) (the (worst best)) (best (of)) (of (times)) <span class="op">...</span></span></code></pre></div>
+<p>完整答案一页放不下，因此只显示后面能接不止一个词的词。通过柯里化形式的
+<code>filter</code>，只保留 <code>cadr</code> 中有多个词的元素。</p>
+<p><strong>138.</strong> ⟨transcript 95a⟩+≡（前接 137d；续见 142b）</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> more-than-one? </span>(xs)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (<span class="kw">null?</span> xs) <span class="dv">#f</span> (<span class="kw">not</span> (<span class="kw">null?</span> (<span class="kw">cdr</span> xs)))))</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>-&gt; (val multi-followers</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>     (o</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>       ((curry <span class="kw">filter</span>) (<span class="kw">lambda</span> (p) (more-than-one? (<span class="kw">cadr</span> p))))</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>       followers))</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>-&gt; (multi-followers</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>     &#39;(it was the best of times , it was the worst of times <span class="op">!</span> ))</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>((the (worst best)) (times (<span class="op">!</span> ,)))</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>-&gt; (multi-followers</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>     &#39;(now is the time for all good men to come to the aid of the party))</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>((the (party aid time)) (to (the come)))</span></code></pre></div>
+<h2 id="p162-continuation-and-direct-style">2.10.1
+续文传递风格与直接风格</h2>
+<p>像 <code>find-c</code>
+这样的函数采用<em>续文传递风格</em>：它不仅把续文作为实参，而且只能返回续文所返回的结果。<a
+href="#fn2" class="footnote-ref" id="fnref2"
+role="doc-noteref"><sup>2</sup></a>
+看函数的代数定律即可识别这种风格：如果每条定律的右侧都是对形参的调用，该函数就采用续文传递风格。看代码也能识别：这样的函数最后要么调用续文，要么调用另一个采用续文传递风格的函数（包括递归调用自身）。</p>
+<p>续文传递风格的函数天然具有多态性：结果类型取决于续文的返回类型；传入不同续文，函数就能返回不同类型的值。定义函数时，尚未知道将来传入哪些续文，因此也不知道结果类型。不过，仍需一个称呼来指代它，这个抽象的称呼是<em>答案类型</em>。答案类型有助于设计恰当的续文。例如，在
+<code>find-default</code> 中，答案类型既是 <code>default</code>
+的类型，也是 <code>(lambda (x) x)</code> 应用于表中某值后的类型；因此
+<code>default</code> 与表中值的类型必须一致。</p>
+<p>与 <code>find-c</code> 不同，<code>find-default</code>
+不采用续文传递风格：它不接受续文，也就不可能返回调用续文的结果。这样的函数采用<em>直接风格</em>。直接风格通常更易理解，续文传递风格则更灵活、更有力。</p>
+<h2 id="p162-continuations-for-backtracking">2.10.2 用续文实现回溯</h2>
+<p><code>find-c</code>
+成功或失败时都退出。然而，续文也能实现更复杂的控制流程，例如失败后回溯。直接风格的命令式代码很难正确实现回溯；使用续文和纯函数式数据结构则容易得多。回溯问题还可以展示保持答案类型未知的好处。（原书英文此处
+“can also more sophisticated control flow”
+疑漏动词，英文稿保留印文。）</p>
+<p>回溯可以解决的一个经典问题是<em>布尔可满足性</em>：给一组变量赋值，使某个布尔公式成立，所求结果称为<em>满足赋值</em>。该问题有许多应用，常用于验证硬件或软件系统的正确性。例如，若铁路信号得到遵守，两列火车就不应同时占用同一段轨道；这一性质可以通过求解大型布尔可满足性问题来检查。</p>
+<p>只考虑<em>合取范式</em>的公式，可以简化可满足性问题。（一般布尔公式留作练习
+41。）合取范式是若干析取式的合取，每个析取式由若干文字组成：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mi>C</mi><mi>N</mi><mi>F</mi></mtd><mtd columnalign="left"><mo>:</mo><mo>:=</mo><msub><mi>D</mi><mn>1</mn></msub><mo>∧</mo><msub><mi>D</mi><mn>2</mn></msub><mo>∧</mo><mi>⋯</mi><mo>∧</mo><msub><mi>D</mi><mi>n</mi></msub></mtd><mtd columnalign="right"></mtd><mtd columnalign="left"><mtext mathvariant="normal">conjunction</mtext><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><mi>D</mi></mtd><mtd columnalign="left"><mo>:</mo><mo>:=</mo><msub><mi>l</mi><mn>1</mn></msub><mo>∨</mo><msub><mi>l</mi><mn>2</mn></msub><mo>∨</mo><mi>⋯</mi><mo>∨</mo><msub><mi>l</mi><mi>m</mi></msub></mtd><mtd columnalign="right"></mtd><mtd columnalign="left"><mtext mathvariant="normal">disjunction</mtext><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><mi>l</mi></mtd><mtd columnalign="left"><mo>:</mo><mo>:=</mo><mi>x</mi><mo>∣</mo><mo>¬</mo><mi>x</mi></mtd><mtd columnalign="right"></mtd><mtd columnalign="left"><mtext mathvariant="normal">literal</mtext><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}CNF&amp;::=D_1\land D_2\land\cdots\land D_n&amp;&amp;\text{conjunction},\\D&amp;::=l_1\lor l_2\lor\cdots\lor l_m&amp;&amp;\text{disjunction},\\l&amp;::=x\mid\neg x&amp;&amp;\text{literal}.\end{aligned}</annotation></semantics></math></p>
+<p>这里
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+是元变量，可以代表任意布尔变量。</p>
+<p>一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>N</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">CNF</annotation></semantics></math>
+公式成立，当且仅当它的<em>所有</em>析取式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mi>i</mi></msub><annotation encoding="application/x-tex">D_i</annotation></semantics></math>
+都成立；析取式成立，当且仅当其任一文字
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>l</mi><mi>i</mi></msub><annotation encoding="application/x-tex">l_i</annotation></semantics></math>
+成立。文字
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+为真时成立；文字
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>¬</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">\neg x</annotation></semantics></math>
+在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+为假时成立。一个公式可能有多个满足赋值。例如，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∨</mo><mi>y</mi><mo>∨</mo><mi>z</mi></mrow><annotation encoding="application/x-tex">x\lor y\lor z</annotation></semantics></math>
+在对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi></mrow><annotation encoding="application/x-tex">x,y,z</annotation></semantics></math>
+的八种可能赋值中，有七种会使它成立。可用回溯搜索寻找满足赋值。由于可满足性问题是
+NP 困难的，搜索可能耗费指数时间。（原书本段出现 “only only”、“any of is
+literals”、“A formula be satisfied”
+等印文疑误，英文稿照录，中文按上下文译出。）</p>
+<p>下面的搜索算法逐步改进一个<em>不完整赋值</em>。不完整赋值为部分变量赋值，数量可以从零到全部。它由关联列表表示：每个键是变量名，值为
+<code>#t</code> 或 <code>#f</code>。不在表中的变量尚未赋值。</p>
+<p>给定析取式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mi>i</mi></msub><annotation encoding="application/x-tex">D_i</annotation></semantics></math>
+和不完整赋值 <code>cur</code>，算法尝试加入新变量，将 <code>cur</code>
+<em>扩展</em>成满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mi>i</mi></msub><annotation encoding="application/x-tex">D_i</annotation></semantics></math>
+的赋值。若成功，就继续扩展该赋值，以满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><annotation encoding="application/x-tex">D_{i+1}</annotation></semantics></math>。若无法满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mi>i</mi></msub><annotation encoding="application/x-tex">D_i</annotation></semantics></math>，算法不会就此放弃，而会回溯到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><annotation encoding="application/x-tex">D_{i-1}</annotation></semantics></math>。也许能以<em>另一种</em>方式满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><annotation encoding="application/x-tex">D_{i-1}</annotation></semantics></math>，进而使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mi>i</mi></msub><annotation encoding="application/x-tex">D_i</annotation></semantics></math>
+可满足。例如，设
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mn>1</mn></msub><mo>=</mo><mi>x</mi><mo>∨</mo><mi>y</mi><mo>∨</mo><mi>z</mi></mrow><annotation encoding="application/x-tex">D_1=x\lor y\lor z</annotation></semantics></math>，算法找到满足它的赋值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mstyle mathvariant="monospace"><mi>#</mi><mi>𝚝</mi></mstyle><mo>,</mo><mi>y</mi><mo>↦</mo><mstyle mathvariant="monospace"><mi>#</mi><mi>𝚏</mi></mstyle><mo>,</mo><mi>z</mi><mo>↦</mo><mstyle mathvariant="monospace"><mi>#</mi><mi>𝚏</mi></mstyle><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{x\mapsto\mathtt{\#t},y\mapsto\mathtt{\#f},z\mapsto\mathtt{\#f}\}</annotation></semantics></math>。若
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mn>2</mn></msub><mo>=</mo><mo>¬</mo><mi>x</mi><mo>∨</mo><mi>y</mi><mo>∨</mo><mi>z</mi></mrow><annotation encoding="application/x-tex">D_2=\neg x\lor y\lor z</annotation></semantics></math>，搜索就得返回，寻找满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>1</mn></msub><annotation encoding="application/x-tex">D_1</annotation></semantics></math>
+的另一种赋值。搜索可以看成沿着下图路径，在各个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mi>i</mi></msub><annotation encoding="application/x-tex">D_i</annotation></semantics></math>
+之间来回移动：</p>
+<figure>
+<img src="../assets/2.10-backtracking-diagrams.png"
+alt="析取式求解器之间以前进和回溯箭头相连。" />
+<figcaption
+aria-hidden="true">析取式求解器之间以前进和回溯箭头相连。</figcaption>
+</figure>
+<p>图下方是单个求解器：<code>start</code>
+箭头进入求解器，<code>succeed</code> 箭头向前离开，<code>fail</code>
+箭头向后离开；后续求解器经 <code>resume</code>
+箭头返回当前求解器。图内各英文标签在此译为：<code>start</code>
+开始、<code>continue</code> 继续、<code>backtrack</code>
+回溯、<code>finish</code> 完成、<code>solve</code>
+求解、<code>succeed</code> 成功、<code>fail</code>
+失败、<code>resume</code> 恢复。</p>
+<p>借助图示结构，单个求解器只需处理自己的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mi>i</mi></msub><annotation encoding="application/x-tex">D_i</annotation></semantics></math>，无须记录后续任务。它通过两个形参续文
+<code>succeed</code> 和 <code>fail</code> 保存后续义务。第三个续文
+<code>resume</code>
+是下一求解器的失败续文：如果下一求解器不能成功，就调用
+<code>resume</code>，要求当前求解器尝试其他方案。</p>
+<p>这个结构及其续文用于求解全部三类公式：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>N</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">CNF</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>l</mi><annotation encoding="application/x-tex">l</annotation></semantics></math>，各由一个函数处理。例如，求解
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>N</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">CNF</annotation></semantics></math>
+公式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mn>1</mn></msub><mo>∧</mo><mi>⋯</mi><mo>∧</mo><msub><mi>D</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">D_1\land\cdots\land D_n</annotation></semantics></math>
+的函数接受公式、不完整赋值 <code>cur</code>，以及 <code>succeed</code>
+和 <code>fail</code> 两个续文。图中的 <code>start</code>
+箭头表示调用，之后函数按以下方式工作：</p>
+<ul>
+<li>如果 <code>cur</code> 不可能满足第一个析取式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>1</mn></msub><annotation encoding="application/x-tex">D_1</annotation></semantics></math>，则不带实参调用
+<code>fail</code>。</li>
+<li>如果 <code>cur</code> 已满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>1</mn></msub><annotation encoding="application/x-tex">D_1</annotation></semantics></math>，或可以扩展成满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>1</mn></msub><annotation encoding="application/x-tex">D_1</annotation></semantics></math>
+的赋值，就计算这个满足赋值，把它传给
+<code>succeed</code>。此外，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>1</mn></msub><annotation encoding="application/x-tex">D_1</annotation></semantics></math>
+可能有多种解，所以还要传入
+<code>resume</code>；如果需要回溯并尝试其他解，<code>succeed</code>
+可以调用它。</li>
+</ul>
+<p>要把上述过程说精确，就需要对求解函数及公式表示作出精确规定。</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>N</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">CNF</annotation></semantics></math>
+是合取范式公式的集合，其表示由下列类似 §2.5.8 递归方程的式子描述：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mi>C</mi><mi>N</mi><mi>F</mi></mtd><mtd columnalign="left"><mo>=</mo><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>D</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><mi>D</mi></mtd><mtd columnalign="left"><mo>=</mo><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mi>I</mi><msub><mi>T</mi><mi>B</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><mi>L</mi><mi>I</mi><msub><mi>T</mi><mi>B</mi></msub></mtd><mtd columnalign="left"><mo>=</mo><mi>S</mi><mi>Y</mi><mi>M</mi><mo>∪</mo><mo stretchy="false" form="prefix">{</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi><mn>2</mn></mstyle><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>′</mi><mi>𝚗</mi><mi>𝚘</mi><mi>𝚝</mi></mstyle><mspace width="0.222em"></mspace><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∣</mo><mi>x</mi><mo>∈</mo><mi>S</mi><mi>Y</mi><mi>M</mi><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}CNF&amp;=LIST(D),\\D&amp;=LIST(LIT_B),\\LIT_B&amp;=SYM\cup\{(\mathtt{list2}\ \mathtt{&#39;not}\ x)\mid x\in SYM\}.\end{aligned}</annotation></semantics></math></p>
+<p>在合取范式中，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∧</mo><annotation encoding="application/x-tex">\land</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∨</mo><annotation encoding="application/x-tex">\lor</annotation></semantics></math>
+符号都是隐含的；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>¬</mo><annotation encoding="application/x-tex">\neg</annotation></semantics></math>
+则显式表示为 Scheme 符号 <code>not</code>。</p>
+<p>代码中的三类形式分别命名为
+<code>ds</code>、<code>lits</code>、<code>lit</code>。赋值与续文也有约定名称：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>名称</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>ds</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>N</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">CNF</annotation></semantics></math>
+中的析取式列表</td>
+</tr>
+<tr class="even">
+<td><code>lits</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+中的文字列表</td>
+</tr>
+<tr class="odd">
+<td><code>lit</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mi>I</mi><msub><mi>T</mi><mi>B</mi></msub></mrow><annotation encoding="application/x-tex">LIT_B</annotation></semantics></math>
+中的一个文字</td>
+</tr>
+<tr class="even">
+<td><code>cur</code></td>
+<td>当前赋值（关联列表）</td>
+</tr>
+<tr class="odd">
+<td><code>fail</code></td>
+<td>失败续文</td>
+</tr>
+<tr class="even">
+<td><code>succeed</code></td>
+<td>成功续文</td>
+</tr>
+</tbody>
+</table></div>
+<p>失败续文不接受实参，并返回答案。成功续文接受两个实参，即一个赋值和一个失败续文，也返回答案。三个求解函数均采用续文传递风格。</p>
+<ul>
+<li>调用
+<code>(find-cnf-true-assignment ds cur fail succeed)</code>，尝试把
+<code>cur</code> 扩展成满足析取式列表 <code>ds</code> 的赋值。</li>
+<li>调用
+<code>(find-D-true-assignment lits cur fail succeed)</code>，尝试把
+<code>cur</code> 扩展成满足列表 <code>lits</code>
+中任一文字的赋值。</li>
+<li>调用
+<code>(find-lit-true-assignment lit cur fail succeed)</code>，尝试把
+<code>cur</code> 扩展成满足单个文字 <code>lit</code> 的赋值。</li>
+</ul>
+<p>每个函数在成功时调用 <code>succeed</code>，失败时调用
+<code>fail</code>。可以用代数定律精确规定它们的行为。</p>
+<p>每类公式的求解函数有自己的定律和算法，取决于该类公式如何成立。例如，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>N</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">CNF</annotation></semantics></math>
+公式要求所有析取式都成立，因此有两种情形：</p>
+<ul>
+<li>如果没有析取式，<code>cur</code> 显然满足全部要求。把
+<code>cur</code> 传给 <code>succeed</code>
+后，空列表已没有其他可尝试的解，因此恢复续文为 <code>fail</code>。</li>
+<li>如果存在析取式，就调用 <code>find-D-true-assignment</code>
+求解。若失败，也没有其他办法，所以其失败续文应是
+<code>fail</code>；若成功，则继续求解剩余的析取式。为此，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>N</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">CNF</annotation></semantics></math>
+求解器创建新的成功续文，递归调用
+<code>find-cnf-true-assignment</code>。若递归调用失败，控制转给
+<code>resume</code>，从而回溯。</li>
+</ul>
+<p>两种情形分别由下列定律描述：</p>
+<pre class="text"><code>(find-cnf-true-assignment &#39;() cur fail succeed) = (succeed cur fail)
+(find-cnf-true-assignment (cons d ds) cur fail succeed) =
+  (find-D-true-assignment d cur fail
+    (lambda (cur&#39; resume) (find-cnf-true-assignment ds cur&#39; resume succeed)))</code></pre>
+<p>非空情形展示了续文传递风格的控制流：只有析取式求解器知道
+<code>d</code> 能否求解，但下一步做什么由
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>N</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">CNF</annotation></semantics></math>
+求解器决定，决定体现在传给析取式求解器的续文中。</p>
+<p>析取式求解器的工作方式近似，只是析取式只需有一个文字成立。因此在非空情形中，成功与失败续文的作用对调：如果某个文字成功，整个析取式就成功；若该文字失败，则必须尝试其他文字。</p>
+<pre class="text"><code>(find-D-true-assignment &#39;() cur fail succeed) = (fail)
+(find-D-true-assignment (cons lit lits) cur fail succeed) =
+  (find-lit-true-assignment lit cur
+    (lambda () (find-D-true-assignment lits cur fail succeed))
+    succeed)</code></pre>
+<p>或许你担心：如果第一个文字求解成功，后面的文字就不会再被检查，可能遗漏其他解。其实后续文字
+<code>lits</code> 会由传给 <code>find-lit-true-assignment</code>
+的失败续文检查；这个续文最后作为恢复续文传给
+<code>succeed</code>。若后续搜索遇到问题，恢复续文终将被调用，进而调用
+<code>(find-D-true-assignment lits ...)</code>。</p>
+<p>三个求解函数的最后一个负责单个文字，必须知道文字中的变量，以及哪个值能使它成立。</p>
+<p><strong>141a.</strong> ⟨utility functions for solving literals
+141a⟩≡（续见 141b）</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> variable-of </span>(lit)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (<span class="kw">symbol?</span> lit)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>         lit</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">cadr</span> lit)))</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> satisfying-value </span>(lit)</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">symbol?</span> lit))       <span class="co">; #t satisfies &#39;x; #f satisfies &#39;(not x)</span></span></code></pre></div>
+<p>普通文字是符号，否定文字则是 <code>(not x)</code>
+这样的列表，因此使文字 <code>lit</code> 成立的值始终等于
+<code>(symbol? lit)</code>。上方代码注释的意思是：<code>#t</code> 满足
+<code>'x</code>，<code>#f</code> 满足 <code>'(not x)</code>。</p>
+<p>当且仅当当前赋值把文字中的变量绑定到满足值时，该文字才成立。测试调用
+<code>find-c</code>，答案类型为布尔值。</p>
+<p><strong>141b.</strong> ⟨utility functions for solving literals
+141a⟩+≡（前接 141a；续见 142a）</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> satisfies? </span>(alist lit)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>     (find-c (variable-of lit) alist</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>             (<span class="kw">lambda</span> (b) (<span class="op">=</span> b (satisfying-value lit)))</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>             (<span class="kw">lambda</span> () <span class="dv">#f</span>)))</span></code></pre></div>
+<p>最后一个求解函数 <code>find-lit-true-assignment</code>
+有两种成功情形：当前赋值已满足文字，或者加入一个新绑定后可以满足文字。成功方式至多一种，所以传给
+<code>succeed</code> 的恢复续文总是 <code>fail</code>。</p>
+<pre class="text"><code>(find-lit-true-assignment lit cur fail succeed) = (succeed cur fail),
+  when cur satisfies lit
+(find-lit-true-assignment lit cur fail succeed) = (succeed (bind x v cur) fail),
+  when x is lit’s variable, cur does not bind x, and lit is satisfied by {x ↦ v}
+(find-lit-true-assignment lit cur fail succeed) = (fail), otherwise</code></pre>
+<p>三条英文定律依次表示：<code>cur</code> 已满足 <code>lit</code>
+时用原赋值成功；<code>cur</code> 尚未绑定文字变量 <code>x</code>，并且
+<code>x ↦ v</code> 可使文字成立时加入绑定并成功；其余情形失败。为判断
+<code>cur</code> 未绑定 <code>x</code>，函数又给 <code>find-c</code>
+传入一对续文：</p>
+<p><strong>142a.</strong> ⟨utility functions for solving literals
+141a⟩+≡（前接 141b）</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> binds? </span>(alist lit)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>     (find-c (variable-of lit) alist (<span class="kw">lambda</span> (<span class="op">_</span>) <span class="dv">#t</span>) (<span class="kw">lambda</span> () <span class="dv">#f</span>)))</span></code></pre></div>
+<p>三个求解函数都列在对页图 2.5
+中。给它们传入不同续文，可以得到不同类型的答案。例如，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>N</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">CNF</annotation></semantics></math>
+求解器可以判断公式是否可满足、产生一个解或产生全部解。要判断是否有解，成功续文返回
+<code>#t</code>，失败续文返回 <code>#f</code>：</p>
+<p><strong>142b.</strong> ⟨transcript 95a⟩+≡（前接 138；续见 142c）</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> satisfiable? </span>(formula)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>     (find-cnf-true-assignment formula &#39;()</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>                               (<span class="kw">lambda</span> () <span class="dv">#f</span>)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>                               (<span class="kw">lambda</span> (cur resume) <span class="dv">#t</span>)))</span></code></pre></div>
+<p>例如，下列公式</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>∨</mo><mi>y</mi><mo>∨</mo><mi>z</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∧</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>¬</mo><mi>x</mi><mo>∨</mo><mo>¬</mo><mi>y</mi><mo>∨</mo><mo>¬</mo><mi>z</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∧</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>∨</mo><mi>y</mi><mo>∨</mo><mo>¬</mo><mi>z</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(x\lor y\lor z)\land(\neg x\lor\neg y\lor\neg z)\land(x\lor y\lor\neg z)</annotation></semantics></math></p>
+<p>有满足赋值。</p>
+<p><strong>142c.</strong> ⟨transcript 95a⟩+≡（前接 142b；续见 142d）</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val sample-formula &#39;((x y z) ((<span class="kw">not</span> x) (<span class="kw">not</span> y) (<span class="kw">not</span> z)) (x y (<span class="kw">not</span> z))))</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>-&gt; (satisfiable? sample-formula)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span></code></pre></div>
+<p>要实际求出一个解，成功续文返回 <code>cur</code>：</p>
+<p><strong>142d.</strong> ⟨transcript 95a⟩+≡（前接 142c；续见 142e）</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> one-solution </span>(formula)</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>     (find-cnf-true-assignment formula &#39;()</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>                               (<span class="kw">lambda</span> () &#39;no-solution)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>                               (<span class="kw">lambda</span> (cur resume) cur)))</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>-&gt; (one-solution sample-formula)</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>((x <span class="dv">#t</span>) (y <span class="dv">#f</span>))</span></code></pre></div>
+<p>当 <code>x</code> 为真、<code>y</code>
+为假时，公式成立；<code>z</code> 的取值无关紧要。</p>
+<p>要找全部解，成功续文把当前解加入 <code>resume</code>
+返回的集合。（为避免重复，使用 <code>al-add-element</code>，不用
+<code>cons</code>。）失败续文返回空集合。</p>
+<p><strong>142e.</strong> ⟨transcript 95a⟩+≡（前接 142d；续见 143b）</p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> all-solutions </span>(formula)</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>     (find-cnf-true-assignment</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>       formula</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>       &#39;()</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">lambda</span> () emptyset)</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">lambda</span> (cur resume) (al-add-element cur (resume)))))</span></code></pre></div>
+<p><strong>143a.</strong> ⟨solver functions for CNF formulas 143a⟩≡（图
+2.5）</p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> find-lit-true-assignment </span>(lit cur fail succeed)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (satisfies? cur lit)</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>         (succeed cur fail)</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">if</span> (binds? cur lit)</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>             (fail)</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>             (<span class="kw">let</span> (<span class="op">[</span>new (bind (variable-of lit) (satisfying-value lit) cur)<span class="op">]</span>)</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>               (succeed new fail)))))</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> find-D-true-assignment </span>(literals cur fail succeed)</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (<span class="kw">null?</span> literals)</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>         (fail)</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>         (find-lit-true-assignment (<span class="kw">car</span> literals) cur</span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>           (<span class="kw">lambda</span> () (find-D-true-assignment</span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>                        (<span class="kw">cdr</span> literals) cur fail succeed))</span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>           succeed)))</span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> find-cnf-true-assignment </span>(disjunctions cur fail succeed)</span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (<span class="kw">null?</span> disjunctions)</span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a>         (succeed cur fail)</span>
+<span id="cb18-18"><a href="#cb18-18" aria-hidden="true" tabindex="-1"></a>         (find-D-true-assignment (<span class="kw">car</span> disjunctions) cur fail</span>
+<span id="cb18-19"><a href="#cb18-19" aria-hidden="true" tabindex="-1"></a>           (<span class="kw">lambda</span> (cur&#39; resume)</span>
+<span id="cb18-20"><a href="#cb18-20" aria-hidden="true" tabindex="-1"></a>             (find-cnf-true-assignment</span>
+<span id="cb18-21"><a href="#cb18-21" aria-hidden="true" tabindex="-1"></a>               (<span class="kw">cdr</span> disjunctions) cur&#39; resume succeed)))))</span></code></pre></div>
+<p><strong>图 2.5：三个求解函数。</strong>
+<code>find-lit-true-assignment</code>
+先检查现有赋值是否满足文字，若变量已绑定却不满足就失败，否则加入新绑定；<code>find-D-true-assignment</code>
+在文字失败时尝试下一个文字；<code>find-cnf-true-assignment</code>
+在一个析取式成功后继续求解剩余析取式，并把 <code>resume</code>
+作为递归求解的失败续文。</p>
+<p>共有九个不同解，数量太多，这里不全部列出。</p>
+<p><strong>143b.</strong> ⟨transcript 95a⟩+≡（前接 142e；续见 143c）</p>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val answers (all-solutions sample-formula))</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">length</span> answers)</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="dv">9</span></span></code></pre></div>
+<p>是否存在 <code>x</code>、<code>y</code>
+都为假的解？都为真的解呢？</p>
+<p><strong>143c.</strong> ⟨transcript 95a⟩+≡（前接 143b；续见 143d）</p>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>-&gt; (exists?</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">lambda</span> (cur) (<span class="kw">and</span> (<span class="op">=</span> <span class="dv">#f</span> (<span class="kw">find</span> &#39;x cur)) (<span class="op">=</span> <span class="dv">#f</span> (<span class="kw">find</span> &#39;y cur))))</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>     answers)</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>-&gt; (exists?</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">lambda</span> (cur) (<span class="kw">and</span> (<span class="op">=</span> <span class="dv">#t</span> (<span class="kw">find</span> &#39;x cur)) (<span class="op">=</span> <span class="dv">#t</span> (<span class="kw">find</span> &#39;y cur))))</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>     answers)</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span></code></pre></div>
+<p>看来 <code>x</code> 和 <code>y</code>
+可以同时为真，却不能同时为假。并非所有公式都有解。最明显的例子是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∧</mo><mo>¬</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">x\land\neg x</annotation></semantics></math>。</p>
+<p><strong>143d.</strong> ⟨transcript 95a⟩+≡（前接 143c；续见 164c）</p>
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>-&gt; (one-solution &#39;((x) ((<span class="kw">not</span> x))))</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>no-solution</span></code></pre></div>
+<p>求解器和 <code>find-c</code>
+都说明：给续文传递风格的函数传入答案类型不同的续文，往往就能以不同方式使用它。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p>老师们大概很讨厌
+<code>goto</code>。也许他们觉得它有害，也许根本没向你提过它；在编程入门书里找
+<code>goto</code>，就像在苏联早期领导人合影里找托洛茨基。如果你因此被剥夺了学习
+<code>goto</code> 的机会，Knuth（1974）可以弥补。<a href="#fnref1"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"
+role="doc-endnote"><p>严格说来，续文传递风格是一种程序表示法，其中所有函数，连原语函数也一样，最终都把控制转给某个续文（Appel
+1992）。<a href="#fnref2" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="2.9.html" title="2.9 实践 IV：用于多态的高阶函数">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.11.html" title="2.11 操作语义">下一章 →</a></nav>
+</main></body>
+</html>

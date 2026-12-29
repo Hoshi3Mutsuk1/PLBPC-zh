@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7.1 nano-ML：几乎纯应用式的语言</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="7.html" title="7 第 7 章 ML 与类型推断">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="7.2.html" title="7.2 nano-ML 的抽象语法与值">下一章 →</a></nav>
+<p class="source">原 PDF 第 426-428 页 · 原书第 402、403、404 页</p>
+<h1 id="p426-nearly-applicative">7.1 nano-ML：几乎纯应用式的语言</h1>
+<p>除了类型系统以外，nano-ML 与 µScheme 的区别在于它禁止赋值更新。<a
+href="#fn1" class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a>赋值更新是<em>命令式特性</em>最典型的例子。虽然
+nano-ML 没有赋值更新，却具有其他命令式特性：打印原语、<code>error</code>
+和 <code>begin</code>（见边栏）。</p>
+<p>nano-ML 与 µScheme 的定义形式有细微差别。在 µScheme
+中，<code>val</code> 定义可以更新已有的绑定；而在 nano-ML
+中，<code>val</code> 总是创建新绑定。为了定义递归函数，nano-ML 使用一种
+<code>val-rec</code> 定义形式，与 Typed µScheme 的 <code>val-rec</code>
+类似。而且，与 Typed µScheme 一样，nano-ML 的 <code>define</code> 是将
+<code>val-rec</code> 与 <code>lambda</code> 组合起来的语法糖。</p>
+<p>nano-ML 需要的原语比 µScheme 少。由于 nano-ML
+有类型系统，每个符号、数、布尔值和函数在编译时就已被识别为相应的类别，因此
+nano-ML 不需要类型谓词
+<code>symbol?</code>、<code>number?</code>、<code>boolean?</code> 或
+<code>function?</code>。nano-ML 确实需要 <code>null?</code>
+谓词，用来区分空列表和非空列表，但无须再有 <code>pair?</code>。</p>
+<p>除新增的 <code>val-rec</code> 以外，nano-ML 的具体语法大体上是
+µScheme 具体语法的子集，见原书第 404 页的图 7.1。不过，nano-ML
+的语法还包括与类型有关的单元测试形式：<code>check-type</code>、<code>check-type-error</code>
+和 <code>check-principal-type</code>。</p>
+<p><code>check-type</code> 测试与 Typed µScheme
+中对应测试的作用相同，但它更宽松，具体解释见第 7.4.6 节。要在 nano-ML
+中测试类型是否等价，应使用 <code>check-principal-type</code>。</p>
+<ol start="402" type="1">
+<li>⟨transcript 402⟩ ≡　409b ▷</li>
+</ol>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>-&gt; (check-principal-type revapp</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>                         (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((<span class="kw">list</span> &#39;a) (<span class="kw">list</span> &#39;a) -&gt; (<span class="kw">list</span> &#39;a))))</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> revapp </span>(xs ys)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">if</span> (<span class="kw">null?</span> xs)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>          ys</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>          (revapp (<span class="kw">cdr</span> xs) (<span class="kw">cons</span> (<span class="kw">car</span> xs) ys))))</span></code></pre></div>
+<p>函数 <code>revapp</code> 的写法与我们在 µScheme
+中的写法完全相同。片段 <code>transcript 402</code> 是原书第 402
+页的交互记录。</p>
+<h2 id="p427-imperative-features">边栏：命令式特性</h2>
+<p>尽管 Impcore 是过程式语言，µScheme
+的各个方言是函数式语言，这三者却都有专用于命令式特性的语法形式：<code>set</code>、<code>while</code>
+和
+<code>begin</code>。这些形式在过程式语言中使用得更多；函数式语言则强调
+<code>let</code> 绑定、函数应用和递归。nano-ML
+对命令式特性的侧重如此之少，以至于完全没有 <code>set</code> 和
+<code>while</code>，<code>begin</code> 也很少使用，主要用于
+<code>printf</code> 风格的调试。</p>
+<p>什么是命令式特性，我们为什么关心它？如果<em>使用某项特性时，不同的求值顺序可能产生不同的结果</em>，这项特性就是命令式的。<a
+href="#fn2" class="footnote-ref" id="fnref2"
+role="doc-noteref"><sup>2</sup></a></p>
+<ul>
+<li><code>set</code>
+形式又称赋值或赋值更新，它是一项命令式特性：如果两个表达式对同一可变位置赋值，求值顺序就会影响结果。具体来说，两次赋值之后，由第二次赋值决定该位置中保存的值。</li>
+<li>输入和输出是命令式特性。例如，按不同顺序对不同的 <code>print</code>
+表达式求值，程序的输出就不同。同样，如果程序从输入中读取
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>，读取这两个变量的先后顺序可能导致不同的结果。</li>
+<li>异常是一项命令式特性：如果不同表达式抛出不同异常，顺序就会影响结果。最终抛出哪个异常，取决于哪个表达式先求值。在
+µScheme 和 nano-ML 中，<code>error</code>
+是类似的命令式特性，因为错误消息取决于求值顺序。</li>
+</ul>
+<p>存在命令式特性时，通过 <code>begin</code> 和 <code>while</code>
+之类的顺序执行构造和循环构造来控制求值顺序。</p>
+<ul>
+<li>顺序执行是过程式编程的基础。C、C++ 和 OCaml
+等语言有命令式特性，却没有规定函数各实参的求值顺序，因此顺序执行必不可少；没有它，某些程序的行为就无法预测。</li>
+<li>只有存在命令式特性时，循环才有用。例如，没有命令式特性时，<code>while</code>
+表达式只有几种乏味的结果：不终止、立即终止，或发生运行时错误。</li>
+</ul>
+<p>像 nano-ML 这样限制命令式特性，有两个好处：</p>
+<ul>
+<li>没有命令式特性时，我们更容易推理程序，尤其是使用代数定律进行推理。我们更容易构造正确的程序，也更容易通过变换程序来提高效率。</li>
+<li>没有命令式特性或这些特性受到限制时，编译器通常能生成更好的代码。在
+ML
+一类的语言中，对赋值更新的限制已被用于减少内存需求、改进指令调度，以及降低垃圾收集的开销。</li>
+</ul>
+<p>不含任何命令式特性的语言可以称为<em>纯</em>语言；含有命令式特性的语言可以称为<em>非纯</em>语言。</p>
+<h2 id="p428-concrete-syntax">图 7.1：nano-ML 的具体语法</h2>
+<pre class="text"><code>def         ::= (val variable-name exp)
+              | (val-rec variable-name exp)
+              | exp
+              | (define function-name (formals) exp)
+              | (use file-name)
+              | unit-test
+unit-test   ::= (check-expect exp exp)
+              | (check-assert exp)
+              | (check-error exp)
+              | (check-type exp type-exp)
+              | (check-principal-type exp type-exp)
+              | (check-type-error exp)
+exp         ::= literal
+              | variable-name
+              | (if exp exp exp)
+              | (begin {exp})
+              | (exp {exp})
+              | (let-keyword ({(variable-name exp)}) exp)
+              | (lambda (formals) exp)
+let-keyword ::= let | let* | letrec
+type-exp    ::= type-constructor-name
+              | &#39;type-variable-name
+              | (forall [{&#39;type-variable-name}] type-exp)
+              | ({type-exp} -&gt; type-exp)
+              | (type-exp {type-exp})
+formals     ::= {variable-name}
+literal     ::= numeral | #t | #f | &#39;S-exp | (quote S-exp)
+S-exp       ::= literal | symbol-name | ({S-exp})
+numeral     ::= token composed only of digits, possibly prefixed with a plus
+                or minus sign
+*-name      ::= token that is not a bracket, a numeral, or one of the “reserved”
+                words shown in typewriter font</code></pre>
+<p>文法中的花括号表示重复。<code>def</code>
+为定义，<code>unit-test</code> 为单元测试，<code>exp</code>
+为表达式，<code>let-keyword</code> 为 <code>let</code>
+类关键字，<code>type-exp</code> 为类型表达式，<code>formals</code>
+为形式参数序列，<code>literal</code> 为字面量，<code>S-exp</code> 为 S
+表达式；<code>variable-name</code>、<code>function-name</code>、<code>file-name</code>、<code>type-constructor-name</code>、<code>type-variable-name</code>
+和 <code>symbol-name</code>
+分别为变量名、函数名、文件名、类型构造器名、类型变量名和符号名。<code>numeral</code>
+是仅由数字组成、前面可以带正号或负号的词元；<code>*-name</code>
+是既非括号、也非数码串、亦非以打字机字体显示的“保留”字之一的词元。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"
+role="doc-endnote"><p>要在保持类型可靠性的前提下加入赋值更新，类型系统就需要一些微妙的处理，而本章力求简单。赋值更新留到练习
+23 再处理。<a href="#fnref1" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"
+role="doc-endnote"><p>判断某项特性是否为命令式特性时，我们不把不终止视为一种“不同的结果”。（让程序更有可能终止的重排通常是无害的。）<a
+href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="7.html" title="7 第 7 章 ML 与类型推断">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="7.2.html" title="7.2 nano-ML 的抽象语法与值">下一章 →</a></nav>
+</main></body>
+</html>

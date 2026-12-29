@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3.1 µScheme+ 语言</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="3.html" title="3 控制运算符与小步语义：µScheme+">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.2.html" title="3.2 使用控制运算符的过程式编程">下一章 →</a></nav>
+<p class="source">原 PDF 第 226-229 页 · 原书第 202、203、204、205 页</p>
+<h1 id="p226-uscheme-plus-language">3.1 µScheme+ 语言</h1>
+<p>我们用 µScheme 的扩展 µScheme+ 来说明控制运算符，其具体语法见图
+3.1。µScheme+ 包含 µScheme
+的全部内容，再加上控制运算符和用于过程式编程的语法糖。控制运算符实现了新的程序行为：“转到”“抛出”和“捕获”。</p>
+<ul>
+<li>在 <code>while</code> 循环内求值 <code>(break)</code>
+时，解释器转到紧接循环之后的位置。在任何循环之外求值
+<code>(break)</code> 是受检查的错误。</li>
+<li>在 <code>while</code> 循环内求值 <code>(continue)</code>
+时，解释器转到循环开头，继续对循环求值（先检查循环条件）。在任何循环之外求值
+<code>(continue)</code> 是受检查的错误。</li>
+<li>在函数体内求值 <code>(return e)</code> 时，解释器对 <code>e</code>
+求值得到值 <code>v</code>，随后结束函数体的求值；函数返回
+<code>v</code>。在任何函数体之外（例如在顶层）求值
+<code>(return e)</code> 是受检查的错误。</li>
+<li>求值 <code>(throw L e)</code> 时，解释器对 <code>e</code> 求值得到值
+<code>v</code>，然后把 <code>v</code> 抛给最近安装的、带有标号
+<code>L</code> 的 <code>try-catch</code> 处理器。如果没有为
+<code>L</code> 安装 <code>try-catch</code> 处理器，却向 <code>L</code>
+抛出值 <code>v</code>，就是受检查的运行时错误。</li>
+</ul>
+<figure>
+<img src="../assets/3.1-syntax.png" alt="图 3.1：µScheme+ 的具体语法" />
+<figcaption aria-hidden="true">图 3.1：µScheme+ 的具体语法</figcaption>
+</figure>
+<p>图中文字对应：<code>def</code> 为定义，<code>unit-test</code>
+为单元测试，<code>exp</code> 为表达式，<code>let-keyword</code> 为 let
+关键字，<code>formals</code> 为形式参数序列，<code>literal</code>
+为字面量，<code>S-exp</code> 为 S 表达式，<code>primitive</code>
+为原语。<code>variable-name</code>、<code>function-name</code>、<code>file-name</code>、<code>label-name</code>、<code>symbol-name</code>
+分别为变量名、函数名、文件名、标号名和符号名。花括号表示重复。<code>numeral</code>
+是仅由数字构成、前面可以带正号或负号的词元；<code>*-name</code>
+是既不是括号、也不是数码串、更不是图中以打字机字体显示的“保留”字的词元。各产生式和终结符保留在图中。</p>
+<figure>
+<img src="../assets/3.1-sugar.png" alt="图 3.2：支持过程式编程的语法糖" />
+<figcaption aria-hidden="true">图
+3.2：支持过程式编程的语法糖</figcaption>
+</figure>
+<p>图中文字对应：<code>type-exp</code> 为类型表达式，其余元变量同图
+3.1；带星号的新增形式允许 <code>define</code>、<code>while</code> 和 let
+表达式的体包含表达式序列，并增加 <code>when</code> 和
+<code>unless</code>
+形式。图中的花括号仍表示重复，全部产生式如图。（译注：原书此处的
+<code>define</code> 产生式含有 <code>type-exp</code>，与图 3.1
+不同；此处按原样保留。）</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚠</mi><mi>𝚑</mi><mi>𝚎</mi><mi>𝚗</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mspace width="0.222em"></mspace><mo>≜</mo><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚏</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚎</mi><mi>𝚐</mi><mi>𝚒</mi><mi>𝚗</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>#</mi><mi>𝚏</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚞</mi><mi>𝚗</mi><mi>𝚕</mi><mi>𝚎</mi><mi>𝚜</mi><mi>𝚜</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mspace width="0.222em"></mspace><mo>≜</mo><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚏</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>#</mi><mi>𝚏</mi></mstyle><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚎</mi><mi>𝚐</mi><mi>𝚒</mi><mi>𝚗</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚠</mi><mi>𝚑</mi><mi>𝚒</mi><mi>𝚕</mi><mi>𝚎</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mspace width="0.222em"></mspace><mo>≜</mo><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚠</mi><mi>𝚑</mi><mi>𝚒</mi><mi>𝚕</mi><mi>𝚎</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚎</mi><mi>𝚐</mi><mi>𝚒</mi><mi>𝚗</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑙</mi><mi>𝑒</mi><mi>𝑡</mi><mtext mathvariant="normal">-</mtext><mi>𝑘</mi><mi>𝑒</mi><mi>𝑦</mi><mi>𝑤</mi><mi>𝑜</mi><mi>𝑟</mi><mi>𝑑</mi></mstyle><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑏</mi><mi>𝑖</mi><mi>𝑛</mi><mi>𝑑</mi><mi>𝑖</mi><mi>𝑛</mi><mi>𝑔</mi><mi>𝑠</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mspace width="0.222em"></mspace><mo>≜</mo><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑙</mi><mi>𝑒</mi><mi>𝑡</mi><mtext mathvariant="normal">-</mtext><mi>𝑘</mi><mi>𝑒</mi><mi>𝑦</mi><mi>𝑤</mi><mi>𝑜</mi><mi>𝑟</mi><mi>𝑑</mi></mstyle><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑏</mi><mi>𝑖</mi><mi>𝑛</mi><mi>𝑑</mi><mi>𝑖</mi><mi>𝑛</mi><mi>𝑔</mi><mi>𝑠</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚎</mi><mi>𝚐</mi><mi>𝚒</mi><mi>𝚗</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+(\mathtt{when}\ e\ e_1\ \cdots\ e_n)&amp;\ \triangleq\ (\mathtt{if}\ e\ (\mathtt{begin}\ e_1\ \cdots\ e_n)\ \mathtt{\#f})\\
+(\mathtt{unless}\ e\ e_1\ \cdots\ e_n)&amp;\ \triangleq\ (\mathtt{if}\ e\ \mathtt{\#f}\ (\mathtt{begin}\ e_1\ \cdots\ e_n))\\
+(\mathtt{while}\ e\ e_1\ \cdots\ e_n)&amp;\ \triangleq\ (\mathtt{while}\ e\ (\mathtt{begin}\ e_1\ \cdots\ e_n))\\
+(\mathit{let\text{-}keyword}\ (\mathit{bindings})\ e_1\ \cdots\ e_n)&amp;\ \triangleq\ (\mathit{let\text{-}keyword}\ (\mathit{bindings})\ (\mathtt{begin}\ e_1\ \cdots\ e_n))
+\end{aligned}
+</annotation></semantics></math></p>
+<p>图 3.3：去语法糖等式。其中 <code>let-keyword</code> 表示 let
+关键字，<code>bindings</code> 表示绑定序列。</p>
+<ul>
+<li><p>在 <code>(try-catch eb L eh)</code> 中，表达式 <code>eb</code>
+是<em>体</em>，名字 <code>L</code> 是<em>标号</em>，<code>eh</code>
+是<em>处理器</em>。求值这个 <code>try-catch</code> 时，解释器先对处理器
+<code>eh</code> 求值，得到必须是函数的值 <code>f</code>。解释器把
+<code>f</code> 安装为标号 <code>L</code> 的最新处理器，然后通过求值体
+<code>eb</code> 来确定 <code>try-catch</code> 表达式的结果：</p>
+<ul>
+<li>如果 <code>eb</code> 正常求值得到
+<code>v</code>，没有抛出任何值，解释器就卸下处理器
+<code>f</code>（若先前有处理器，则恢复先前的处理器）。<code>try-catch</code>
+表达式返回 <code>v</code>。</li>
+<li>如果在 <code>eb</code> 的求值期间，值 <code>v</code> 被抛向标号
+<code>L</code>，且 <code>f</code> 是最近安装的 <code>try-catch</code>
+处理器，那么解释器就卸下处理器
+<code>f</code>（若先前有处理器，则恢复先前的处理器）。这个动作称为<em>捕获</em>
+<code>v</code>。解释器接着把 <code>f</code> 应用于
+<code>v</code>，<code>try-catch</code> 表达式的行为就与应用
+<code>(f v)</code> 的行为相同。</li>
+<li>如果表达式 <code>eb</code> 向不同于 <code>L</code> 的某个标号
+<code>L'</code> 抛出值 <code>v</code>，那么 <code>try-catch</code>
+表达式也向 <code>L'</code> 抛出 <code>v</code>。</li>
+</ul>
+<p>如果 <code>eh</code> 求值得到的值不是函数，却求值
+<code>(try-catch eb L eh)</code>，就是受检查的运行时错误。</p></li>
+<li><p>求值 <code>(long-goto L e)</code> 时，解释器对 <code>e</code>
+求值得到值 <code>v</code>。然后，它找到具有同一标号
+<code>L</code>、最近进入且仍活动的 <code>long-label</code>
+表达式。解释器转到该 <code>long-label</code>
+表达式，该表达式立即终止，返回值 <code>v</code>。如果没有对应的活动
+<code>long-label</code> 表达式，却求值
+<code>(long-goto L e)</code>，就是受检查的运行时错误。</p></li>
+<li><p>求值 <code>(long-label L e)</code> 时，解释器开始对表达式
+<code>e</code> 求值。如果在此期间，<code>e</code> 求值了一个带有标号
+<code>L</code> 和值 <code>v</code> 的
+<code>long-goto</code>，控制就立即转到这个 <code>long-label</code>
+表达式，由它产生值 <code>v</code>。否则，<code>long-label</code>
+表达式的行为与 <code>e</code> 相同。</p></li>
+</ul>
+<p><code>long-label</code> 形式与 C 的 <code>setjmp</code>
+类似，<code>long-goto</code> 形式与 C 的 <code>longjmp</code> 类似；标号
+<code>L</code> 相当于一个 <code>jmp_buf</code>。你可以在 µScheme+
+程序中使用 <code>long-label</code> 和 <code>long-goto</code>，就像在 C
+中使用标号和 <code>goto</code>
+语句一样，但它们的设计用途是实现其他控制运算符，详见下文第 3.4 节。</p>
+<p>µScheme+ 的原生形式由图 3.2
+所示的语法糖补充。之所以需要语法糖，是因为控制运算符本质上是过程式的：控制运算符是告诉计算机执行某个动作的<em>命令</em>。而命令需要过程式编程；“过程”（procedure）这个词本身就指一连串动作或命令。借助语法糖，不写
+<code>begin</code> 也能写出序列：每个函数、循环和 let
+表达式的体都自动成为序列。序列也出现在单向条件形式 <code>when</code> 和
+<code>unless</code> 的体中。这些形式按图 3.3
+所示规则进行去语法糖变换。</p>
+<p>有了对控制运算符的非形式理解，以及适合编写过程式代码的具体语法，我们就可以看看如何使用
+µScheme+ 的控制运算符了。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="3.html" title="3 控制运算符与小步语义：µScheme+">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.2.html" title="3.2 使用控制运算符的过程式编程">下一章 →</a></nav>
+</main></body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3.4 操作语义：降低到核心语言</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="3.3.html" title="3.3 操作语义：使用栈求值">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.5.html" title="3.5 核心 µScheme+ 的语义">下一章 →</a></nav>
+<p class="source">原 PDF 第 237-239 页 · 原书第 213、214、215 页</p>
+<h1 id="p237-lowering">3.4 操作语义：降低到核心语言</h1>
+<p>带有显式求值栈的抽象机语义有一个恼人的缺点：它可能需要很多规则。与第1章和第2章的大步语义一样，抽象机语义需要为每一种表达式形式至少提供一条规则。此外，它还需要为每一种栈帧形式至少提供一条规则——而栈帧的形式大约与表达式的形式一样多。减少表达式形式的数量，就能缓解这一缺点。为此，我们把某些表达式形式<em>降低到核心语言</em>。</p>
+<p>核心语言是完整语言的一个子集，但足以表达完整语言中的一切。通过重写表达式，就能把完整语言降低到核心语言。这个过程与展开语法糖基本相同，只是在把完整语言降低到核心语言时，通常会保留原始语法，以便在错误消息中使用。</p>
+<p>核心 µScheme+ 包含 <code>long-label</code> 和 <code>long-goto</code>
+形式，但不包含
+<code>break</code>、<code>continue</code>、<code>try-catch</code> 或
+<code>throw</code> 形式——这些形式都会被降低到核心语言中。核心 µScheme+
+也省去了 <code>begin</code> 和 <code>let*</code> 形式，它们会被降低为
+<code>let</code> 表达式。最后，核心 µScheme+ 确实包含
+<code>return</code>；虽然可以用 <code>long-goto</code> 来降低
+<code>return</code>，但这样做会使第238页介绍的重要尾调用优化复杂化。降低
+<code>return</code> 留作练习23。</p>
+<figure>
+<img src="../assets/3.4-lowering-rules.png" alt="表3.4：降低规则" />
+<figcaption aria-hidden="true">表3.4：降低规则</figcaption>
+</figure>
+<p>图解：第一组是控制运算符的降低规则，分别处理
+<code>while</code>、<code>break</code>、<code>continue</code>、<code>try-catch</code>
+和 <code>throw</code>；第二组处理 <code>lambda</code> 和
+<code>return</code>；第三组处理其余表达式形式，包括
+<code>while*</code>、三种 <code>begin</code> 情形及两种
+<code>let*</code> 情形。表底的约束是：变量 <code>h</code> 不在
+<code>e₁</code> 中自由出现，变量 <code>x</code> 不在任何 <code>eᵢ</code>
+中自由出现。<code>lambda*</code> 形式的行为与 <code>lambda</code>
+相同，只是不会被降低。</p>
+<p>表达式按照表3.4中的规则进行降低。每条规则都写成
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>⤳</mo><mi>e</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">e \leadsto e&#39;</annotation></semantics></math>
+形式的关系，读作“表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+被降低为表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">e&#39;</annotation></semantics></math>”。前两组规则使用
+<code>long-label</code> 和 <code>long-goto</code> 实现 µScheme+
+的其他控制运算符。<code>break</code>、<code>continue</code>、<code>throw</code>
+和 <code>return</code> 运算符都可以用 <code>long-goto</code>
+实现；<code>while</code>、<code>try-catch</code> 和 <code>lambda</code>
+的规则会为这些跳转引入适当的标签。</p>
+<p>只有 <code>try-catch</code> 和 <code>throw</code>
+的规则需要详细解释。<code>try-catch</code> 规则构造一个结果为函数的
+<code>long-label</code> 表达式；该函数接受一个参数，即处理器，并返回
+<code>try-catch</code> 的结果。当 <code>try-catch</code> 因为一次
+<code>throw</code> 而终止时，被抛出的函数是
+<code>(lambda (h) (h x))</code>，其中 <code>x</code>
+是被抛出的值。因此，这种情况会把该值传给处理器。当
+<code>try-catch</code> 因为其主体正常结束而终止时，产生的函数是
+<code>(lambda (h) x)</code>，其中 <code>x</code>
+是主体的值。这种情况会忽略处理器。</p>
+<p>表3.4省略了一些重要的附加条件：<code>break</code> 和
+<code>continue</code> 表达式只能在循环内部降低，<code>return</code>
+表达式只能在函数内部降低。如果试图在这些运算符预期的上下文之外降低它们，就会得到错误消息：</p>
+<p><strong>215. ⟨transcript 206a⟩+≡</strong> (◁ 210b)</p>
+<pre class="text"><code>-&gt; (lambda (x) (when x (break)))
+Lowering error: (break) appeared outside of any loop</code></pre>
+<p>这里的错误消息表示：“降低错误：<code>(break)</code>
+出现在所有循环之外。”</p>
+<p>降低变换减少了表达操作语义所需的规则数量：所有可以降低的形式共用一条规则，并且这些形式都不会进入求值栈。操作语义本身就是下一节的主题。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="3.3.html" title="3.3 操作语义：使用栈求值">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.5.html" title="3.5 核心 µScheme+ 的语义">下一章 →</a></nav>
+</main></body>
+</html>

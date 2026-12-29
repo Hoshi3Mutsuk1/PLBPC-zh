@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.14 真实的 Scheme</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="2.13.html" title="2.13 用语法糖扩展 µScheme">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.15.html" title="2.15 小结">下一章 →</a></nav>
+<p class="source">原 PDF 第 192-196 页 · 原书第 168、169、170、171、172 页</p>
+<h1 id="p192-scheme-as-it-really-is">2.14 Scheme 的真实面貌</h1>
+<p>和先前的 Lisp 一样，Scheme 也分化出多个方言。µScheme 以 1998 年的
+R⁵RS 标准为蓝本；该标准体现了最初 Scheme 的极简设计理念。2007 年的 R⁶RS
+标准定义了一个更大、更复杂的 Scheme，多数 R⁵RS 实现没有采用它。随后的
+R⁷RS 标准把 Scheme 分成两种语言：一种是更接近原初 Scheme 的小型语言，于
+2013 年定稿；另一种是被认为更适合主流软件开发的大型语言，截至 2022
+年仍未完成。标准固然有其优点，但许多 Scheme 程序员更喜欢
+Racket。它是一个非标准方言，拥有才华出众的开发团队和贡献者。不过，多数方言都具有一些我认为有趣、出色或值得从
+µScheme 转向完整 Scheme 的读者了解的特性；本节就讨论这些特性。</p>
+<h2 id="p192-language-differences">2.14.1 语言差异</h2>
+<p>先看一些词法和语法上的细微差异。直到 2007 年，完整 Scheme
+的标识符和符号都不区分大小写；例如，<code>'Foo</code> 与
+<code>'foo</code> 相同。但从 2007 年的 R⁶RS
+标准开始——它的全名是《Revised⁶ Report on Scheme》（Sperber
+等，2009）——标识符和符号与 µScheme 一样，区分大小写。</p>
+<p>完整 Scheme 用 <code>define</code> 引入所有顶层绑定，其具体语法与
+µScheme 略有不同：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> var </span><span class="kw">exp</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> </span>(fun args) <span class="kw">exp</span>)</span></code></pre></div>
+<p><code>define</code> 形式还可以用在 <code>let</code> 或
+<code>lambda</code> 的主体中。在 <code>let</code> 和 <code>lambda</code>
+内使用定义形式，比在 µScheme
+中更便于阅读和重构程序，代价也很小：这些形式会反糖化为新的
+<code>letrec*</code> 形式。它像 <code>letrec</code>
+一样使用单一环境，却像 <code>let*</code> 一样按顺序求值。</p>
+<p>完整 Scheme 用名为 <code>assoc</code> 的函数操作关联列表，而不用
+<code>find</code> 和 <code>bind</code>。（在完整 Scheme
+中，<code>find</code>
+接受一个谓词和一个列表，返回列表中第一个满足该谓词的元素。）调用
+<code>(assoc obj alist)</code> 会在 <code>alist</code> 中找出第一个
+<code>car</code> 字段与 <code>obj</code> 满足 <code>equal?</code>
+的序对，并返回该序对。若 <code>alist</code> 中没有以 <code>obj</code> 为
+<code>car</code> 的序对，<code>assoc</code> 就返回 <code>#f</code>。</p>
+<p><strong>169a.</strong> ⟨R⁶RS Scheme transcript 169a⟩≡（续见
+169b）</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;</span> (<span class="ex">define</span><span class="fu"> e </span>&#39;((a <span class="dv">1</span>) (b <span class="dv">2</span>) (c <span class="dv">3</span>)))  <span class="co">;; r6rs Scheme implemented in Racket,</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;</span> (<span class="kw">assoc</span> &#39;a e)                    <span class="co">;; not μScheme!</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>&#39;(a <span class="dv">1</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;</span> (<span class="kw">assoc</span> &#39;b e)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>&#39;(b <span class="dv">2</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;</span> (<span class="kw">assoc</span> &#39;d e)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;</span> (<span class="kw">assoc</span> (<span class="kw">list</span> &#39;a) &#39;(((a)) ((b)) ((c))))</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>&#39;((a))</span></code></pre></div>
+<p><code>assoc</code> 的结果可以直接放进 <code>if</code>
+表达式作判断；如果它不是 <code>#f</code>，还可以用原语函数
+<code>set-cdr!</code> 原地更新。</p>
+<p>完整 Scheme 也有 µScheme 的其他列表函数，只是名称往往稍有不同，例如
+<code>for-all</code>、<code>exists</code>、<code>fold-left</code> 和
+<code>fold-right</code>。而且完整 Scheme
+的函数更通用：它们能同时处理任意数量的列表。</p>
+<p>完整 Scheme
+还有一种额外的引用机制：通过<em>准引用</em>，可以把计算所得的值或列表拼接到被引用的
+S 表达式中（练习 55）。</p>
+<p>在完整 Scheme
+中，函数可以接受可变数量的实参。函数可以只取一个形参，将所有实参组成的列表绑定给它；也可以在若干形参之后用一个点分隔出末尾的形参，将任何“额外”的实参绑定给它：</p>
+<p><strong>169b.</strong> ⟨R⁶RS Scheme transcript 169a⟩+≡（前接
+169a）</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;</span> ((<span class="kw">lambda</span> (x y <span class="op">.</span> zs) zs) <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span>)  <span class="co">;; Racket&#39;s r6rs Scheme</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>&#39;(<span class="dv">5</span> <span class="dv">6</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;</span> ((<span class="kw">lambda</span> xs xs)         <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>&#39;(<span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span>)</span></code></pre></div>
+<p>此外，许多原语函数和宏，如
+<code>+</code>、<code>&lt;</code>、<code>and</code>、<code>max</code>
+等，都接受任意数量的实参，甚至可以没有实参。</p>
+<p>在完整 Scheme 中，语法形式 <code>set</code> 称为
+<code>set!</code>。完整 Scheme 还可以用原语函数 <code>set-car!</code> 和
+<code>set-cdr!</code> 修改 cons 单元的内容，而不只是修改变量（练习 50 和
+58）。</p>
+<p>最后，在完整 Scheme
+中，表达式的求值顺序通常不作规定。若要强制指定求值顺序，可以使用
+<code>let*</code> 或 <code>letrec*</code>。</p>
+<h2 id="p194-proper-tail-calls">2.14.2
+正确的尾调用（第三章还会讨论）</h2>
+<p>完整 Scheme
+的实现必须具备<em>正确的尾递归</em>。通俗地说，如果每个尾调用都被优化成“带实参的
+goto”，也就是不在调用栈上压入任何内容，那么实现就是正确尾递归的（Steele，1977）。任意长的一连串尾调用所占空间不超过一次普通调用。</p>
+<p>直观地说，如果调用是函数所做的最后一件事，即尾调用的结果也就是调用它的函数的结果，这次调用便是尾调用。正确尾递归的一个重要特例是：若完整
+Scheme 函数做的最后一件事是递归调用自身，实现就应使这次递归调用像 goto
+一样高效。</p>
+<p>许多尾调用很容易辨认。例如，在 C 程序中，<code>return</code>
+前或函数结束前的最后一次调用是尾调用；在 C 语句
+<code>return f(args)</code> 中，对 <code>f</code>
+的调用也是尾调用。不过，要辨认所有尾调用，还需要更精确的定义。</p>
+<p>在 Scheme
+中，尾调用是出现在<em>尾语境</em>中的函数调用。尾语境按照抽象语法归纳定义。完整论述见
+Kelsey、Clinger 和 Rees（1998，第 3.5
+节）；下面的说明改编自他们的论述，关键规则如下：〔译注：原文此处为 “told
+by in”，疑多出 <code>by</code>。〕</p>
+<ul>
+<li><code>lambda</code> 的主体处于尾语境。</li>
+<li>如果 <code>(if e₁ e₂ e₃)</code> 处于尾语境，那么 <code>e₂</code> 和
+<code>e₃</code> 也处于尾语境。</li>
+<li>如果 <code>(begin e₁ e₂ ... eₙ)</code> 处于尾语境，那么
+<code>eₙ</code> 也处于尾语境。</li>
+<li>如果 <code>let</code>、<code>let*</code> 或 <code>letrec</code>
+处于尾语境，那么该 <code>let</code> 的主体也处于尾语境。</li>
+</ul>
+<p>下面的例子中，对 <code>f</code> 的调用是尾调用；对 <code>g</code> 和
+<code>h</code> 的调用不是尾调用。对 <code>x</code>
+的引用位于尾语境，但它不是调用，因此也不是尾调用。</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">lambda</span> ()</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">if</span> (g)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">let</span> (<span class="op">[</span>x (h)<span class="op">]</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>        x)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">if</span> (g) (f) <span class="dv">#f</span>)))</span></code></pre></div>
+<p>尾语境的定义让我们能够准确识别续文传递风格的函数（§2.10.1）：当且仅当尾语境中的每个表达式要么调用一个形参，要么调用一个以续文传递风格编写的函数，该函数才以续文传递风格编写。</p>
+<p>本章的解释器不优化尾调用。但第三章的解释器会优化；第三章的练习也能帮助你理解正确的尾调用如何运作，以及它如何影响栈空间的使用。</p>
+<h2 id="p194-data-types">2.14.3 数据类型</h2>
+<p>完整 Scheme 拥有比 µScheme
+更多的原始数据类型和函数。这些类型包括可变向量（数组，可用
+<code>#(…)</code> 记法直接写出）、字符、可变字符串和“I/O 端口”。R⁶RS 和
+R⁷RS 标准还包括具有命名字段的记录；µScheme 的 <code>record</code>
+形式（§2.13.6）是 R⁶RS 记录的简化版本。</p>
+<p>完整 Scheme 通过 <code>delay</code> 和 <code>force</code>
+支持惰性计算。</p>
+<p>完整 Scheme
+提供多种数，其含义与表示方式都在标准中仔细规定。数的类型可以排成一座塔，每一层都包含其下所有层：</p>
+<pre class="text"><code>number
+complex
+real
+rational
+integer</code></pre>
+<p>数还可以是<em>精确</em>或<em>非精确</em>的。例如，多数 Scheme
+实现会自动对任意大的整数（“大整数”）进行精确运算。如果你对大整数感兴趣，可以自行实现：做第九章的练习
+49 和 50，或第十章的练习 37 至 39。</p>
+<h2 id="p195-macros">2.14.4 从语法糖到语法抽象：宏</h2>
+<p>完整 Scheme 不仅包含 §2.13
+介绍的语法糖，还允许程序员定义新的语法糖，称为<em>宏</em>（或<em>语法抽象</em>）。宏与其他
+Scheme
+代码地位相同：它们可以出现在用户代码和程序库中，任何人都可以通过编写<em>宏变换器</em>来定义宏。Scheme
+的宏还具有<em>卫生性</em>：</p>
+<ul>
+<li><p>如果宏变换器插入一个未出现在宏使用处的标识符（变量或关键字）绑定，系统实际上会在其整个作用域内重命名这个标识符，以避免与其他标识符冲突。例如，按照
+§2.13.3 的规则，若宏变换器将 <code>(|| e₁ e₂)</code> 展开为
+<code>(let ([t e₁]) (if t t e₂))</code>，则 <code>t</code>
+会自动重命名，以免与 <code>e₁</code> 和 <code>e₂</code>
+中的标识符冲突。标准 Scheme 对 <code>or</code> 也作类似处理：表达式
+<code>(or e₁ e₂)</code> 被定义为展开成
+<code>(let ([x e₁]) (if x x e₂))</code>。Scheme 的宏设施会按需重命名
+<code>x</code>，避免捕获。</p></li>
+<li><p>卫生性还保护每个宏的未绑定名字。例如，µScheme 的
+<code>record</code> 定义会反糖化为使用
+<code>cons</code>、<code>car</code>、<code>cdr</code> 和
+<code>pair?</code> 的定义（§2.13.6）。这些名字的含义不能取自
+<code>record</code> 定义出现的上下文。下面这个刻意构造的例子混用了
+µScheme 和完整 Scheme，说明了这一点：</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">let</span> (<span class="op">[</span>z <span class="dv">5</span><span class="op">]</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  (<span class="ex">define</span><span class="fu"> </span>(<span class="kw">cons</span> y ys) &#39;you-lose)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  (<span class="ex">define</span><span class="fu"> </span>(<span class="kw">pair?</span> x)    <span class="dv">#f</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  (record point (x y))</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">assert</span> (point? (make-point <span class="dv">3</span> <span class="dv">4</span>))))</span></code></pre></div>
+<p>如果天真地反糖化 <code>record</code>，<code>point?</code>
+的代码就会使用当前作用域中的 <code>pair?</code>，断言也会失败。但断言
+<code>(point? (make-point e₁ e₂))</code>
+应当始终成功。真正卫生的宏系统确实能保证这一点：宏反糖化时，其中的自由名字引用宏定义处可见的绑定，不受宏使用处如何绑定这些名字的影响。</p></li>
+</ul>
+<p>卫生性使 Scheme
+宏具有非凡的能力。宏变换器可以定义新的语言特性，而在大多数其他环境中，这通常需要新增抽象语法。一个好的
+Scheme 实现不只是一门编程语言，还是一套创造编程语言的系统。§2.15.2
+提及的一些读物提供了细节、例子和思路。〔译注：原文 “that in most
+settings that would require” 中的第二个 <code>that</code>
+疑为排印重复。〕</p>
+<h2 id="p196-call-cc">2.14.5 call/cc（第三章还会讨论）</h2>
+<p>完整 Scheme
+有一个原语函数，能够捕获解释器中隐式定义的续文，效果仿佛程序是以续文传递风格编写的。原语
+<code>call-with-current-continuation</code>（也称
+<code>call/cc</code>）可以帮助你实现种类繁多的控制结构，包括回溯、多线程、异常等。这类<em>控制算子</em>是第三章的主要议题。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="2.13.html" title="2.13 用语法糖扩展 µScheme">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.15.html" title="2.15 小结">下一章 →</a></nav>
+</main></body>
+</html>

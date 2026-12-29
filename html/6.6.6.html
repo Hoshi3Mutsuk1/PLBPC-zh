@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.6.6 类型等价与类型变量重命名</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="6.6.5.html" title="6.6.5 Typed µScheme 的类型规则">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.7.html" title="6.6.7 通过避免捕获的代换进行实例化与重命名">下一章 →</a></nav>
+<p class="source">原 PDF 第 391-395 页 · 原书第 367、368、369、370、371 页</p>
+<h1 id="p391-type-equivalence">6.6.6 类型等价与类型变量重命名</h1>
+<p>许多类型规则要求两个类型相同。例如，<code>if</code>
+表达式的两个分支必须具有相同类型。而在 Typed µScheme
+中，两个类型即使并不完全一致，也可以视为相同。例如，类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>α</mi><mo>.</mo><mi>α</mi><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mo>→</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle></mrow><annotation encoding="application/x-tex">\forall\alpha\mathbin{.}\alpha\;\mathtt{list}\to\mathtt{int}</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>β</mi><mo>.</mo><mi>β</mi><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mo>→</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle></mrow><annotation encoding="application/x-tex">\forall\beta\mathbin{.}\beta\;\mathtt{list}\to\mathtt{int}</annotation></semantics></math>
+被视为相同：绑定类型变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+的<em>名字</em>无关紧要。名字之所以无关紧要，是因为对于量化类型，我们唯一能做的就是代换它的绑定类型变量，而一旦完成代换，这些名字就消失了。一般来说，如果对于每个可能的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>1</mn></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>α</mi><mn>1</mn></msub><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\tau_1[\alpha_1\mapsto\tau]</annotation></semantics></math>
+都等价于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>2</mn></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>α</mi><mn>2</mn></msub><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\tau_2[\alpha_2\mapsto\tau]</annotation></semantics></math>，那么类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>.</mo><msub><mi>τ</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">\forall\alpha_1\mathbin{.}\tau_1</annotation></semantics></math>
+就等价于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><msub><mi>α</mi><mn>2</mn></msub><mo>.</mo><msub><mi>τ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\forall\alpha_2\mathbin{.}\tau_2</annotation></semantics></math>。两个类型等价时，我们写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≡</mo><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau\equiv\tau&#39;</annotation></semantics></math>。</p>
+<p>类型等价关系必须保持类型可靠性。可靠性说的是，类型正确的程序不会出错；具体而言，如果类型正确的程序中有一个类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的子项
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>，类型可靠性定理就允许我们用同样具有类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的任意其他项
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">e&#39;</annotation></semantics></math>
+替换它，从而改变程序。改变后的程序可能产生不同的答案，但仍保证不会出错。如果存在一个等价类型，比如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi><mo>≡</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau&#39;\equiv\tau</annotation></semantics></math>，我们也必须能够用类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau&#39;</annotation></semantics></math>
+的任意项
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mi>″</mi></mrow><annotation encoding="application/x-tex">e&#39;&#39;</annotation></semantics></math>
+来替换它，并且程序仍不会出错。</p>
+<h2 id="p392-parameter-names">参数的名字无关紧要</h2>
+<p>在 Typed µScheme
+中，如果一个类型可以通过重命名绑定类型变量从另一个类型得到，那么这两个类型就等价。而绑定类型变量最初来自
+<code>type-lambda</code> 的类型参数。绑定类型变量和
+<code>type-lambda</code> 也许显得新奇而神秘，但正如普通
+<code>lambda</code> 的参数一样，<code>type-lambda</code>
+的参数可以重命名，而不改变代码含义。我们分别来看例子。</p>
+<p>在 <code>(lambda (x) (+ x n))</code> 中，把 <code>x</code> 重命名为
+<code>y</code> 不会改变代码含义：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">lambda</span> (x) (<span class="op">+</span> x n))   <span class="co">; two equivalent μScheme functions</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>(<span class="kw">lambda</span> (y) (<span class="op">+</span> y n))</span></code></pre></div>
+<p>注释说的是“两个等价的 µScheme 函数”。类似地，在
+<code>(type-lambda ['a]</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>⋯</mi><annotation encoding="application/x-tex">\cdots</annotation></semantics></math>
+<code>)</code> 中，把 <code>'a</code> 重命名为 <code>'b</code>
+也不会改变代码含义：</p>
+<p>368a. ⟨transcript 357b⟩+≡ (◁ 362 368c ▷)</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val id1 (type-lambda <span class="op">[</span>&#39;a<span class="op">]</span> (<span class="kw">lambda</span> (<span class="op">[</span>x : &#39;a<span class="op">]</span>) x)))</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>id1 : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a -&gt; &#39;a))</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>-&gt; (val id2 (type-lambda <span class="op">[</span>&#39;b<span class="op">]</span> (<span class="kw">lambda</span> (<span class="op">[</span>x : &#39;b<span class="op">]</span>) x)))</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>id2 : (forall <span class="op">[</span>&#39;b<span class="op">]</span> (&#39;b -&gt; &#39;b))</span></code></pre></div>
+<p>重命名使函数 <code>id1</code> 和 <code>id2</code>
+的类型在语法上不同，却仍然等价：其中一个类型可以通过把 <code>'a</code>
+重命名为 <code>'b</code> 从另一个类型得到。实际上，从
+<code>(forall ['a] ('a -&gt; 'a))</code> 通过重命名 <code>'a</code>
+得到的每个类型，都是函数 <code>id1</code> 的类型。以下是一些证据（片段
+<code>type-tests-id.tus</code> 保存类型测试）：</p>
+<p>368b. ⟨type-tests-id.tus 368b⟩≡</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(check-type id1 (forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a -&gt; &#39;a)))</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>(check-type id1 (forall <span class="op">[</span>&#39;b<span class="op">]</span> (&#39;b -&gt; &#39;b)))</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>(check-type id1 (forall <span class="op">[</span>&#39;c<span class="op">]</span> (&#39;c -&gt; &#39;c)))</span></code></pre></div>
+<p>368c. ⟨transcript 357b⟩+≡ (◁ 368a 373a ▷)</p>
+<pre class="text"><code>-&gt; (use type-tests-id.tus)
+All 3 tests passed.</code></pre>
+<p>什么时候<em>不能</em>重命名绑定类型变量？设想一个函数，它接受任意类型的值，并返回一个类型为
+<code>'c</code> 的值；也就是说，设想一个类型为
+<code>(forall ['a] ('a -&gt; 'c))</code> 的函数。把 <code>'a</code>
+重命名为 <code>'b</code> 不会改变类型：</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a -&gt; &#39;c)) <span class="co">; equivalent types</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>(forall <span class="op">[</span>&#39;b<span class="op">]</span> (&#39;b -&gt; &#39;c))</span></code></pre></div>
+<p>注释说明这是等价的类型。但把 <code>'a</code> 重命名为 <code>'c</code>
+<em>会</em>改变类型：</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(forall <span class="op">[</span>&#39;c<span class="op">]</span> (&#39;c -&gt; &#39;c)) <span class="co">; not equivalent to the first two</span></span></code></pre></div>
+<p>注释说明它与前两个类型不等价。正如上文所示，类型
+<code>(forall ['c] ('c -&gt; 'c))</code> 是恒等函数的类型，与
+<code>(forall ['a] ('a -&gt; 'c))</code>
+不同。这些类型的函数必须有不同的行为：类型为
+<code>(forall ['a] ('a -&gt; 'c))</code>
+的函数<em>忽略</em>其实参，而类型为
+<code>(forall ['c] ('c -&gt; 'c))</code> 的函数<em>返回</em>其实参。</p>
+<p>最后一次重命名无效，是因为它捕获了类型变量
+<code>'c</code>：<code>'c</code>
+在原来的类型中是自由的，在新类型中却被绑定，因此它的含义改变了。每当我们重命名一个绑定类型变量时，无论它由
+<code>forall</code> 还是 <code>type-lambda</code>
+绑定，都不能捕获任何自由类型变量。（同样的限制也适用于
+<code>lambda</code> 表达式的形参；例如，在
+<code>(lambda (x) (+ x n))</code> 中可以把 <code>x</code> 重命名为
+<code>y</code>，却不能重命名为
+<code>n</code>；<code>(lambda (n) (+ n n))</code>
+可不是同一个函数！）此外，当我们用类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+代换自由类型变量时，也不能捕获
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的任何自由类型变量。</p>
+<h2 id="p393-equivalence-soundness">Typed µScheme
+中类型等价的可靠性</h2>
+<p>如果一个类型可以通过重命名绑定类型变量从另一个类型得到，为什么把二者视为等价是可靠的？因为如果两个类型的区别仅在于绑定类型变量的名字，那么实例化与代换的任何组合都无法区分它们。为说明通过实例化和代换区分类型是什么意思，我们来比较上面的三个类型。先用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\tau_1</annotation></semantics></math>
+实例化每个类型，再用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\tau_2</annotation></semantics></math>
+代换 <code>'c</code> 的自由出现：</p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>原类型</th>
+<th>实例化后</th>
+<th>代换后</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>(forall ['a] ('a -&gt; 'c))</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>→</mo><mstyle mathvariant="monospace"><mi>′</mi><mi>𝚌</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\tau_1\to\mathtt{&#39;c})</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>→</mo><msub><mi>τ</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\tau_1\to\tau_2)</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td><code>(forall ['b] ('b -&gt; 'c))</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>→</mo><mstyle mathvariant="monospace"><mi>′</mi><mi>𝚌</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\tau_1\to\mathtt{&#39;c})</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>→</mo><msub><mi>τ</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\tau_1\to\tau_2)</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td><code>(forall ['c] ('c -&gt; 'c))</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>→</mo><msub><mi>τ</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\tau_1\to\tau_1)</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>→</mo><msub><mi>τ</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\tau_1\to\tau_1)</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table></div>
+<p>无论如何选择
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\tau_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\tau_2</annotation></semantics></math>，前两个
+<code>forall</code> 类型都产生完全一致的结果。但只要恰当地选择
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\tau_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\tau_2</annotation></semantics></math>，比如选择
+<code>int</code> 和 <code>bool</code>，前两个 <code>forall</code>
+类型就变成 <code>(int -&gt; bool)</code>，第三个却变成
+<code>(int -&gt; int)</code>，与前两个不同。</p>
+<h2 id="p393-equivalence-rules">类型等价的规则与代码</h2>
+<p>Typed µScheme 的类型等价关系
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≡</mo><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau\equiv\tau&#39;</annotation></semantics></math>
+由一个证明系统定义。类型变量或类型构造器等价于自身，而类型等价在函数类型、构造器应用和量化中按照结构成立。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mi>α</mi><mo>≡</mo><mi>α</mi></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">EqualVariables</mtext><mspace width="2.0em"></mspace><mfrac><mrow></mrow><mrow><mi>μ</mi><mo>≡</mo><mi>μ</mi></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">EqualConstructors</mtext></mrow><annotation encoding="application/x-tex">
+\frac{}{\alpha\equiv\alpha}\;\text{EqualVariables}
+\qquad
+\frac{}{\mu\equiv\mu}\;\text{EqualConstructors}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>τ</mi><mi>i</mi></msub><mo>≡</mo><msub><mi>τ</mi><mi>i</mi></msub><mi>′</mi><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi><mspace width="2.0em"></mspace><mi>τ</mi><mo>≡</mo><mi>τ</mi><mi>′</mi></mrow><mrow><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi><mo>≡</mo><msub><mi>τ</mi><mn>1</mn></msub><mi>′</mi><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mi>′</mi><mo>→</mo><mi>τ</mi><mi>′</mi></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">EquivFuns</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\tau_i\equiv\tau_i&#39;,\ 1\le i\le n\qquad\tau\equiv\tau&#39;}
+{\tau_1\times\cdots\times\tau_n\to\tau\equiv\tau_1&#39;\times\cdots\times\tau_n&#39;\to\tau&#39;}
+\;\text{EquivFuns}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>τ</mi><mi>i</mi></msub><mo>≡</mo><msub><mi>τ</mi><mi>i</mi></msub><mi>′</mi><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi><mspace width="2.0em"></mspace><mi>τ</mi><mo>≡</mo><mi>τ</mi><mi>′</mi></mrow><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>τ</mi><mo>≡</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mi>′</mi><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>τ</mi><mi>′</mi></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">EquivApplications</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\tau_i\equiv\tau_i&#39;,\ 1\le i\le n\qquad\tau\equiv\tau&#39;}
+{(\tau_1,\ldots,\tau_n)\;\tau\equiv(\tau_1&#39;,\ldots,\tau_n&#39;)\;\tau&#39;}
+\;\text{EquivApplications}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>τ</mi><mo>≡</mo><mi>τ</mi><mi>′</mi></mrow><mrow><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo>.</mo><mi>τ</mi><mo>≡</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo>.</mo><mi>τ</mi><mi>′</mi></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">EquivQuantifieds</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\tau\equiv\tau&#39;}
+{\forall\alpha_1,\ldots,\alpha_n\mathbin{.}\tau\equiv\forall\alpha_1,\ldots,\alpha_n\mathbin{.}\tau&#39;}
+\;\text{EquivQuantifieds}
+</annotation></semantics></math></p>
+<p>这五条规则使语法上完全一致的类型等价。EqualVariables 和
+EqualConstructors 分别处理变量和构造器，EquivFuns、EquivApplications 和
+EquivQuantifieds
+分别处理函数、应用和量化。下一条规则使两个类型在其中一个能通过重命名绑定类型变量从另一个得到时等价。只要新类型变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+中不是自由的，就可以把任意
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\alpha_i</annotation></semantics></math>
+重命名为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>β</mi><mo>∉</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mi>β</mi><mo>∉</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><mrow><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo>.</mo><mi>τ</mi><mo>≡</mo><mo>∀</mo><mi>α</mi><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><mi>β</mi><mo>,</mo><msub><mi>α</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo>.</mo><mi>τ</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>α</mi><mi>i</mi></msub><mo>↦</mo><mi>β</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(EquivRenamed)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\beta\notin\operatorname{ftv}(\tau)\qquad\beta\notin\{\alpha_1,\ldots,\alpha_n\}}
+{\forall\alpha_1,\ldots,\alpha_n\mathbin{.}\tau\equiv\forall\alpha,\ldots,\alpha_{i-1},\beta,\alpha_{i+1},\alpha_1,\ldots,\alpha_n\mathbin{.}\tau[\alpha_i\mapsto\beta]}
+\;\text{(EquivRenamed)}
+</annotation></semantics></math></p>
+<p>第二个前提
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>∉</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\beta\notin\{\alpha_1,\ldots,\alpha_n\}</annotation></semantics></math>
+保证，即使重命名之后，各个绑定类型变量也仍然互不相同。</p>
+<p>与任何等价关系一样，类型等价具有对称性。（例如，对称性允许在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>≡</mo><annotation encoding="application/x-tex">\equiv</annotation></semantics></math>
+符号左侧重命名变量。）</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>τ</mi><mo>≡</mo><mi>τ</mi><mi>′</mi></mrow><mrow><mi>τ</mi><mi>′</mi><mo>≡</mo><mi>τ</mi></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(Symmetry)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\tau\equiv\tau&#39;}{\tau&#39;\equiv\tau}\;\text{(Symmetry)}
+</annotation></semantics></math></p>
+<p>类型等价还具有自反性和传递性（练习24）。</p>
+<p>Typed µScheme 的类型等价关系由函数 <code>eqType</code> 实现。对于用
+<code>TYVAR</code>、<code>TYCON</code>、<code>CONAPP</code> 或
+<code>FUNTY</code> 构成的类型，函数 <code>eqType</code>
+实现适用于该形式的唯一规则。</p>
+<p>370a. ⟨type equivalence for Typed µScheme 370a⟩≡ (S405a)</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>eqType  : tyex      * tyex      -&gt; <span class="dt">bool</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>eqTypes : tyex <span class="dt">list</span> * tyex <span class="dt">list</span> -&gt; <span class="dt">bool</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>⟨infinite supply <span class="kw">of</span> <span class="kw">type</span> variables S417e⟩</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> eqType (TYVAR a, TYVAR a&#39;) = a = a&#39;</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  | eqType (TYCON c, TYCON c&#39;) = c = c&#39;</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  | eqType (CONAPP (tau, taus), CONAPP (tau&#39;, taus&#39;)) =</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>       eqType (tau, tau&#39;) <span class="kw">andalso</span> eqTypes (taus, taus&#39;)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  | eqType (FUNTY (taus, tau), FUNTY (taus&#39;, tau&#39;)) =</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>       eqType (tau, tau&#39;) <span class="kw">andalso</span> eqTypes (taus, taus&#39;)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>  | eqType (FORALL (alphas, tau), FORALL (alphas&#39;, tau&#39;)) =</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>       ⟨Boolean saying <span class="kw">if</span> FORALL (alphas, tau) ≡ FORALL (alphas&#39;, tau&#39;) 370b⟩</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>  | eqType _ = <span class="kw">false</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="kw">and</span> eqTypes (taus, taus&#39;) = ListPair.allEq eqType (taus, taus&#39;)</span></code></pre></div>
+<p>片段 <code>type equivalence for Typed µScheme</code> 实现 Typed
+µScheme 的类型等价，其中引用的
+<code>infinite supply of type variables</code>
+提供无限多个类型变量，<code>Boolean saying if ...</code> 片段计算两个
+<code>FORALL</code> 类型是否等价的布尔值。</p>
+<p>对于用 <code>FORALL</code> 构成的类型，比如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo>.</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\forall\alpha_1,\ldots,\alpha_n\mathbin{.}\tau</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mi>′</mi><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mi>′</mi><mo>.</mo><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\forall\alpha_1&#39;,\ldots,\alpha_n&#39;\mathbin{.}\tau&#39;</annotation></semantics></math>，<code>eqType</code>
+首先把<em>两边</em>的绑定类型变量都重命名为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>β</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\beta_1,\ldots,\beta_n</annotation></semantics></math>，然后比较重命名后的类型：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><msub><mi>β</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>β</mi><mi>n</mi></msub><mo>.</mo><mi>τ</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>α</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>β</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>β</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">
+\forall\beta_1,\ldots,\beta_n\mathbin{.}\tau[\alpha_1\mapsto\beta_1,\ldots,\alpha_n\mapsto\beta_n]
+</annotation></semantics></math></p>
+<p>以及</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><msub><mi>β</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>β</mi><mi>n</mi></msub><mo>.</mo><mi>τ</mi><mi>′</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>α</mi><mn>1</mn></msub><mi>′</mi><mo>↦</mo><msub><mi>β</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mi>′</mi><mo>↦</mo><msub><mi>β</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\forall\beta_1,\ldots,\beta_n\mathbin{.}\tau&#39;[\alpha_1&#39;\mapsto\beta_1,\ldots,\alpha_n&#39;\mapsto\beta_n].
+</annotation></semantics></math></p>
+<p>根据 EquivQuantifieds 规则，如果第一个类型体
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>α</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>β</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>β</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\tau[\alpha_1\mapsto\beta_1,\ldots,\alpha_n\mapsto\beta_n]</annotation></semantics></math>
+等价于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>α</mi><mn>1</mn></msub><mi>′</mi><mo>↦</mo><msub><mi>β</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mi>′</mi><mo>↦</mo><msub><mi>β</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\tau&#39;[\alpha_1&#39;\mapsto\beta_1,\ldots,\alpha_n&#39;\mapsto\beta_n]</annotation></semantics></math>，比较就成功。</p>
+<p>由于所有的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\alpha_i</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>i</mi></msub><mi>′</mi></mrow><annotation encoding="application/x-tex">\alpha_i&#39;</annotation></semantics></math>
+都已重命名，因此任何
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>β</mi><mi>j</mi></msub><annotation encoding="application/x-tex">\beta_j</annotation></semantics></math>
+都不会与已有的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\alpha_i</annotation></semantics></math>
+或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>i</mi></msub><mi>′</mi></mrow><annotation encoding="application/x-tex">\alpha_i&#39;</annotation></semantics></math>
+冲突。</p>
+<p>370b. ⟨Boolean saying if FORALL (alphas, tau) ≡ FORALL (alphas’,
+tau’) 370b⟩≡ (370a)</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="kw">fun</span> ok a =</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>        not (member a (freetyvars tau) <span class="kw">orelse</span> member a (freetyvars tau&#39;))</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">val</span> betas = streamTake (length alphas, streamFilter ok infiniteTyvars)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="kw">in</span>  length alphas = length alphas&#39; <span class="kw">andalso</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    eqType (rename (alphas, betas, tau), rename (alphas&#39;, betas, tau&#39;))</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div>
+<p>类型变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>β</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\beta_1,\ldots,\beta_n</annotation></semantics></math>（<code>betas</code>）取自一个无限流。流和流运算符，以及这里特定的流
+<code>infiniteTyvars</code>，都在补篇中定义。由于这个流包含无限多个类型变量，而其中只有有限多个可能在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau&#39;</annotation></semantics></math>
+中自由出现，因此它保证包含
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+个合适的变量。</p>
+<p>函数 <code>rename</code> 使用代换实现；<code>rename</code> 和
+<code>tysubst</code> 都在下一节定义。</p>
+<p>凡是要求两个类型相同的类型规则，都可以用函数 <code>eqType</code>
+来实现。为形式化地说明用等价替代完全一致，我向类型系统添加下面的规则，它说的是：如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+有某个类型，那么它也有任何与之等价的类型。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><mi>τ</mi><mo>≡</mo><mi>τ</mi><mi>′</mi></mrow><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mi>′</mi></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(Equiv)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Delta,\Gamma\vdash e:\tau\qquad\tau\equiv\tau&#39;}
+{\Delta,\Gamma\vdash e:\tau&#39;}\;\text{(Equiv)}
+</annotation></semantics></math></p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="6.6.5.html" title="6.6.5 Typed µScheme 的类型规则">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.7.html" title="6.6.7 通过避免捕获的代换进行实例化与重命名">下一章 →</a></nav>
+</main></body>
+</html>

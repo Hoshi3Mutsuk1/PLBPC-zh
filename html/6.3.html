@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.3 用数组扩展 Typed Impcore</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="6.2.html" title="6.2 Typed Impcore 的类型检查解释器">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.4.html" title="6.4 常见的类型构造器">下一章 →</a></nav>
+<p class="source">原 PDF 第 367-372 页 · 原书第 343、344、345、346、347、348 页</p>
+<h1 id="p367-extending-with-arrays">6.3 用数组扩展 Typed Impcore</h1>
+<p>类型与数据相关联，设计者添加新的数据结构时，往往也必须添加新的类型。这里通过给
+Typed Impcore
+添加数组来展示这一过程。如下所示，数组需要新的类型、新的具体语法、新的抽象语法、新的求值代码和新的类型规则。</p>
+<h2 id="p367-array-types">6.3.1 数组的类型</h2>
+<p>数组类型与整数、布尔和 UNIT
+类型属于不同的事物。严格说来，“array”根本不是一种“类型”：它是一个<em>类型构造器</em>，也就是用来构造类型的东西。仅举几种可能：可以构造整数数组、布尔数组以及整数数组的数组。一般而言，给定任意类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>，都能构造“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的数组”这一类型。在我们的抽象语法中，数组类型构造器用 ARRAY 表示；在 ML
+代码中，用 <code>ARRAYTY</code> 表示（片段 331f）。在具体语法中，它写作
+<code>(array type)</code>（第 330 页）。例如，布尔数组的类型是
+<code>(array bool)</code>，整数数组的数组的类型则是
+<code>(array (array int))</code>。</p>
+<p>“类型构造器”这个概念十分有用，以至于连 INT、UNIT 和 BOOL
+也常被看作类型构造器，尽管它们不接受参数，因而各自只能构造一种类型。这类<em>零元</em>类型构造器通常称为<em>基本类型</em>，因为所有类型的集合是用归纳方式定义的，而零元类型构造器就是其中的基本情形。</p>
+<p>每当向语言添加一种新类型时，无论它是基本类型还是更有意思的类型构造器，都还要为这种类型的值添加操作。下面来看看数组操作。</p>
+<h2 id="p367-array-syntax">6.3.2 数组的新语法</h2>
+<p>与 Typed Impcore
+的相等比较和打印操作一样，每一种数组操作都有自己的语法形式。</p>
+<ul>
+<li>求值形如 <code>(make-array</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+<code>)</code> 的表达式时，先求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+得到整数大小
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>，求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+得到值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>。然后分配并返回一个含有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+个元素的新数组，每个元素都初始化为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>；若
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+为负数，求值就会产生受检查的运行时错误。<code>make-array</code>
+表达式类似于数组类型的创建者（第 2.5.2 节）。</li>
+<li>求值形如 <code>(array-at</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+<code>)</code> 的表达式时，先求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+得到数组
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>，求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+得到整数下标
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>。然后返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
+的第
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+个元素，其中首元素的编号为 0；若
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+越界，求值就会产生受检查的运行时错误。<code>array-at</code>
+表达式类似于数组类型的观察者。</li>
+<li>求值形如 <code>(array-put</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math>
+<code>)</code> 的表达式时，先求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+得到数组
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>，求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+得到整数下标
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>，求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math>
+得到值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>。然后修改
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>，把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+存为它的第
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+个元素；若
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+越界，求值就会产生受检查的运行时错误。<code>array-put</code>
+表达式类似于数组类型的修改者。</li>
+<li>求值形如 <code>(array-size</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+<code>)</code> 的表达式时，先求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+得到数组
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>，然后返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
+中的元素个数。<code>array-size</code>
+表达式类似于数组类型的观察者。</li>
+</ul>
+<p>可以用一个布尔数组来说明这些操作。</p>
+<p><strong>344a.</strong> ⟨transcript 330⟩+≡ ◁331c 344b▷</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val truth-vector (make-array <span class="dv">3</span> (<span class="op">=</span> <span class="dv">0</span> <span class="dv">1</span>)))</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="op">[</span><span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span><span class="op">]</span> : (array bool)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>-&gt; (array-put truth-vector <span class="dv">1</span> (<span class="op">=</span> <span class="dv">0</span> <span class="dv">0</span>))</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span> : bool</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>-&gt; truth-vector</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="op">[</span><span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span><span class="op">]</span> : (array bool)</span></code></pre></div>
+<p>再举一个例子：数组运算符也能用于元素本身是数组的数组。这种数组可以表示矩阵：</p>
+<p><strong>344b.</strong> ⟨transcript 330⟩+≡ ◁344a 344c▷</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> </span>(array (array int)) matrix-using-a-and-i</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>       <span class="co">; return square matrix of side length; a and i are for local use only</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>       (<span class="op">[</span><span class="kw">length</span> : int<span class="op">]</span> <span class="op">[</span>a : (array (array int))<span class="op">]</span> <span class="op">[</span>i : int<span class="op">]</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">begin</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>        (set a (make-array <span class="kw">length</span> (make-array <span class="dv">0</span> <span class="dv">0</span>)))</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>        (set i <span class="dv">0</span>)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>        (<span class="kw">while</span> (<span class="op">&lt;</span> i <span class="kw">length</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>            (<span class="kw">begin</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>                (array-put a i (make-array <span class="kw">length</span> <span class="dv">0</span>))</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>                (set i (<span class="op">+</span> i <span class="dv">1</span>))))</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>        a))</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> </span>(array (array int)) matrix (<span class="op">[</span><span class="kw">length</span> : int<span class="op">]</span>)</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>       (matrix-using-a-and-i <span class="kw">length</span> (make-array <span class="dv">0</span> (make-array <span class="dv">0</span> <span class="dv">0</span>)) <span class="dv">0</span>))</span></code></pre></div>
+<p>函数 <code>matrix</code>
+构造一个用零填满的矩阵；代码注释说明，返回的方阵边长为
+<code>length</code>，而 <code>a</code> 和 <code>i</code>
+仅供局部使用。通过语法形式 <code>array-put</code> 和
+<code>array-at</code> 可以更新矩阵。</p>
+<p><strong>344c.</strong> ⟨transcript 330⟩+≡ ◁344b</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val a (matrix <span class="dv">3</span>))</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="op">[[</span><span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span><span class="op">]</span> <span class="op">[</span><span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span><span class="op">]</span> <span class="op">[</span><span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span><span class="op">]]</span> : (array (array int))</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>-&gt; (val i <span class="dv">0</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>-&gt; (val j <span class="dv">0</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">while</span> (<span class="op">&lt;</span> i <span class="dv">3</span>) (<span class="kw">begin</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>       (set j <span class="dv">0</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">while</span> (<span class="op">&lt;</span> j <span class="dv">3</span>) (<span class="kw">begin</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>          (array-put (array-at a i) j (<span class="op">+</span> i j))</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>          (set j (<span class="op">+</span> j <span class="dv">1</span>))))</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>       (set i (<span class="op">+</span> i <span class="dv">1</span>))))</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>-&gt; a</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="op">[[</span><span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span><span class="op">]</span> <span class="op">[</span><span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span><span class="op">]</span> <span class="op">[</span><span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span><span class="op">]]</span> : (array (array int))</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>-&gt; (val a.1 (array-at a <span class="dv">1</span>))</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="op">[</span><span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span><span class="op">]</span> : (array int)</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>-&gt; (val a.1.1 (array-at a.1 <span class="dv">1</span>))</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="dv">2</span> : int</span></code></pre></div>
+<p><code>array-at</code>
+形式可以操作任意类型的数组。如上所示，它既能按下标访问
+<code>(array int)</code> 类型的数组并返回 <code>int</code>
+类型的结果，也能按下标访问 <code>(array (array int))</code>
+类型的数组并返回 <code>(array int)</code>
+类型的结果。这种行为是<em>多态的</em>。Typed Impcore
+是<em>单态的</em>，也就是说，一个函数的实参和结果只能采用唯一的一组类型。因此，与
+<code>=</code> 和 <code>println</code> 一样，<code>array-at</code>
+不能实现为原语函数，而必须是一种语法形式。事实上，每一种数组操作都是语法形式，定义如下：</p>
+<p><strong>344d.</strong> ⟨array extensions to Typed Impcore’s abstract
+syntax 344d⟩≡ (332d)</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>| AMAKE <span class="kw">of</span> exp * exp</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>| AAT   <span class="kw">of</span> exp * exp</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>| APUT  <span class="kw">of</span> exp * exp * exp</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>| ASIZE <span class="kw">of</span> exp</span></code></pre></div>
+<p>这个例子说明了一个普遍原则：<em>在单态语言中，多态原语需要专门的抽象语法</em>。例如，这个原则也适用于
+C 和 C++：它们用包含方括号的语法来表示数组操作。</p>
+<p>每一种数组操作都有相应的规则，规定如何对它进行类型检查和求值。类型检查将在下一小节介绍，这里先介绍求值。由于求值规则没有什么特别有趣之处，本书略去这些规则，只给出代码。</p>
+<p>数组操作需要数组和整数，它们通过投影（第 5.2 节）从 Typed Impcore
+的值中取得。投影由函数 <code>toArray</code> 和 <code>toInt</code>
+实现。如果一个程序通过了类型检查，其中的投影就应当总能成功；如果投影失败，就说明类型检查器有缺陷。</p>
+<p><strong>345a.</strong> ⟨definitions of functions <code>toArray</code>
+and <code>toInt</code> for Typed Impcore 345a⟩≡ (S391b)</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">(* toArray : value -&gt; value array</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co">   toInt   : value -&gt; int *)</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> toArray (ARRAY a) = a</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  | toArray _        = <span class="kw">raise</span> BugInTypeChecking <span class="st">&quot;non-array value&quot;</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> toInt   (NUM n)   = n</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  | toInt _          = <span class="kw">raise</span> BugInTypeChecking <span class="st">&quot;non-integer value&quot;</span></span></code></pre></div>
+<p>有了 <code>toArray</code> 和 <code>toInt</code>，就可以用 ML
+标准基库的 <code>Array</code>
+模块实现数组操作。该库包含运行时检查，用来检查不合法的下标或数组大小；这些检查必不可少，因为
+Typed Impcore 的类型系统还不足以排除这类错误。</p>
+<p><strong>345b.</strong> ⟨more alternatives for <code>ev</code> for
+Typed Impcore 345b⟩≡ (S397b)</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">(* ev : exp -&gt; value *)</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>| ev (AAT (a, i)) =</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>      Array.sub (toArray (ev a), toInt (ev i))</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>| ev (APUT (e1, e2, e3)) =</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>      <span class="kw">let</span> <span class="kw">val</span> (a, i, v) = (ev e1, ev e2, ev e3)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>      <span class="kw">in</span>  Array.update (toArray a, toInt i, v);</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>          v</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>      <span class="kw">end</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>| ev (AMAKE (len, init)) =</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>      ARRAY (Array.<span class="dt">array</span> (toInt (ev len), ev init))</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>| ev (ASIZE a) =</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>      NUM (Array.length (toArray (ev a)))</span></code></pre></div>
+<h2 id="p369-constructor-rules">6.3.3
+类型构造器的规则：形成、引入与消去</h2>
+<p>在单态语言中，新的类型构造器需要新的语法，新的语法形式又需要新的类型规则。与第
+2.5.2
+节介绍的操作一样，语法应包含执行创建与观察的形式，以及执行生产或修改（或两者兼有）的形式。规则也有类似的要求。</p>
+<p>规则应当说明，如何用新的类型构造器构造新类型。这种规则称为<em>形成规则</em>。规则还应当说明，哪些语法形式能够<em>创建由新类型构造器描述的新值</em>。这种规则称为<em>引入规则</em>；引入规则描述的语法形式类似于第
+2.5.2
+节所说的<em>创建者</em>函数。最后，规则还应当说明，哪些语法形式能够<em>使用由新类型构造器描述的值</em>。这种规则称为<em>消去规则</em>；消去规则描述的语法形式可能类似于第
+2.5.2 节所说的修改者或观察者函数。</p>
+<p>要判断一条规则属于形成规则、引入规则还是消去规则，可以先把所关注的类型框起来，再看规则是否符合以下某个模板：</p>
+<ul>
+<li>形成规则回答“我能构造哪些类型？”这个问题。横线下方是判断“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mphantom><mi>τ</mi></mphantom></menclose><annotation encoding="application/x-tex">\boxed{\phantom{\tau}}</annotation></semantics></math>
+is a type”，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mphantom><mi>τ</mi></mphantom></menclose><annotation encoding="application/x-tex">\boxed{\phantom{\tau}}</annotation></semantics></math>
+是所关注的类型：</li>
+</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mi>⋯</mi><mrow><menclose notation="box"><mphantom><mi>τ</mi></mphantom></menclose><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\frac{\cdots}{\boxed{\phantom{\tau}}\text{ is a type}}.\tag{Formation template}
+</annotation></semantics></math></p>
+<ul>
+<li>引入规则回答“如何<em>创建</em>所关注类型的值？”这个问题。横线下方的类型判断把所关注的类型赋给一个表达式，而这个表达式的形式与该类型有某种关系。我用问号
+? 来表示这个表达式：</li>
+</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mi>⋯</mi><mrow><mi>Γ</mi><mo>⊢</mo><mi>?</mi><mo>:</mo><menclose notation="box"><mphantom><mi>τ</mi></mphantom></menclose></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\frac{\cdots}{\Gamma\vdash ? : \boxed{\phantom{\tau}}}.\tag{Introduction template}
+</annotation></semantics></math></p>
+<ul>
+<li>消去规则回答“拿到所关注类型的值后，我能<em>做什么</em>？”这个问题。横线上方有一个类型判断，把所关注的类型赋给一个形式未知的表达式。这种表达式写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">e′</annotation></semantics></math>
+或类似的记号：</li>
+</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>⋯</mi><mspace width="1.0em"></mspace><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><menclose notation="box"><mphantom><mi>τ</mi></mphantom></menclose><mspace width="1.0em"></mspace><mi>⋯</mi></mrow><mi>⋯</mi></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\frac{\cdots\quad\Gamma\vdash e : \boxed{\phantom{\tau}}\quad\cdots}{\cdots}.\tag{Elimination template}
+</annotation></semantics></math></p>
+<p>这些模板与数组的形成、引入和消去规则完全吻合。首先，给出元素类型，就能形成数组类型。在
+Typed Impcore 中，数组长度不属于数组类型的一部分。<a href="#fn1"
+class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><mi>τ</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow><mrow><mo>ARRAY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow></mfrac><annotation encoding="application/x-tex">
+\frac{\tau\text{ is a type}}{\operatorname{ARRAY}(\tau)\text{ is a type}}\tag{ArrayFormation}
+</annotation></semantics></math></p>
+<p>数组使用 <code>make-array</code> 创建，由一条引入规则描述。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><mo>INT</mo><mspace width="1.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>2</mn></msub><mo>:</mo><mi>τ</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mtext mathvariant="normal">MAKE-ARRAY</mtext><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>ARRAY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_1:\operatorname{INT}\quad\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_2:\tau}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\text{MAKE-ARRAY}(e_1,e_2):\operatorname{ARRAY}(\tau)}\tag{MakeArray}
+</annotation></semantics></math></p>
+<p>MAKE-ARRAY 形式显然与数组类型有关，这条规则符合引入模板。</p>
+<p>使用数组的方式包括按下标访问、更新以及取长度。每种操作都由一条消去规则描述。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><mo>ARRAY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="1.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>2</mn></msub><mo>:</mo><mo>INT</mo></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mtext mathvariant="normal">ARRAY-AT</mtext><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_1:\operatorname{ARRAY}(\tau)\quad\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_2:\operatorname{INT}}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\text{ARRAY-AT}(e_1,e_2):\tau}\tag{ArrayAt}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><mo>ARRAY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="1.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>2</mn></msub><mo>:</mo><mo>INT</mo><mspace width="1.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>3</mn></msub><mo>:</mo><mi>τ</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mtext mathvariant="normal">ARRAY-PUT</mtext><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_1:\operatorname{ARRAY}(\tau)\quad\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_2:\operatorname{INT}\quad\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_3:\tau}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\text{ARRAY-PUT}(e_1,e_2,e_3):\tau}\tag{ArrayPut}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mi>e</mi><mo>:</mo><mo>ARRAY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mtext mathvariant="normal">ARRAY-SIZE</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>INT</mo></mrow></mfrac><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e:\operatorname{ARRAY}(\tau)}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\text{ARRAY-SIZE}(e):\operatorname{INT}}\tag{ArraySize}
+</annotation></semantics></math></p>
+<h3 id="p371-understanding-rules">边栏：理解形成、引入与消去</h3>
+<p>并非所有语法正确的类型和表达式都能在程序中被接受；是否可接受由形成、引入和消去规则决定。形成规则说明哪些类型可接受。例如，在
+Typed Impcore 中，<code>int</code>、<code>bool</code> 和
+<code>(array int)</code> 是可接受的类型，而
+<code>(int bool)</code>、<code>array</code> 和
+<code>(array array)</code> 则不是。在 C 中，<code>unsigned</code> 和
+<code>unsigned*</code> 可接受，而 <code>*</code> 和
+<code>*unsigned</code> 则不可接受。类型形成规则通常很容易编写。</p>
+<p>引入和消去规则说明哪些项（表达式）可接受。“引入”和“消去”这两个词来自形式逻辑；它们所代表的思想通过<em>命题即类型</em>原则进入了编程语言。该原则认为，类型构造器对应逻辑联结词，类型对应命题，而给定类型的项则对应这个命题的证明。例如，逻辑蕴含对应函数箭头；若类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+对应命题
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>，那么类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>→</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau\to\tau</annotation></semantics></math>
+就对应命题“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>
+蕴含
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>”；而类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>→</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau\to\tau</annotation></semantics></math>
+的恒等函数则对应“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>
+蕴含
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>”的一个证明。</p>
+<p>一个项可以“直接”或“间接”地居留于某个类型。具体属于哪一种，取决于该项与构造该类型所用的类型构造器之间的关系。例如，类型为
+<code>(array bool)</code> 的项可以引用变量
+<code>truth-vector</code>，可以求值一个返回数组的条件表达式，也可以应用一个返回数组的函数。这些形式都是<em>间接的</em>：变量引用、条件表达式和函数应用都能产生任意类型的结果，并非专用于数组。但若这个项具有
+<code>make-array</code>
+形式，它就会<em>直接</em>构造数组；<code>make-array</code>
+项总是产生数组。证明中也有类似的直接和间接方式。</p>
+<p>在类型理论和逻辑中，直接的形式都是<em>引入</em>形式，其可接受的用法由引入规则描述。间接的形式通常是<em>消去</em>形式，由消去规则描述。例如，条件表达式是布尔值的消去形式，函数应用是函数的消去形式。一般而言，引入形式把新信息放进证明或项中，而消去形式则提取先前由引入形式放入的信息。例如，如果我用
+<code>array-at</code>
+取得一个布尔值，取得的是原本存在数组中的信息，所以使用的是数组的消去形式，而不是布尔值的引入形式。</p>
+<p>引入形式或消去形式是<em>表达式</em>的一种语法形式，并与其类型规则中出现的某个<em>类型</em>（或类型构造器）相关联。类型构造器
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
+的引入形式具有一条结论中含有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
+类型的类型规则；前提中的类型往往是任意类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>。同一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
+的消去形式具有一条前提中含有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
+类型的类型规则；结论中的类型往往是任意类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>，有时也可能是
+<code>bool</code> 这样的固定类型。识别引入和消去形式是练习 2（第 388
+页）的主题。</p>
+<p>在良好的设计中，任意引入形式创建的信息都能通过某种消去形式提取出来，反之亦然。一个具备所需全部形式和规则的设计，类似于一个具备所需全部代数定律的设计，如第
+2.5.2 节（第 111
+页）所述。引入形式对应代数定律中的<em>创建者</em>和<em>生产者</em>，消去形式则对应<em>观察者</em>。</p>
+<p>在以上每条规则中，数组类型的表达式（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>）可以具有任意语法形式，不一定与数组有关。这些规则符合消去模板。</p>
+<p>可以把这些规则转写成类型检查器的代码，具体代码留给你填写（练习
+18）：</p>
+<p><strong>348.</strong> ⟨function <code>ty</code>, checks type of
+expression given
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub></mrow><annotation encoding="application/x-tex">\Gamma_\xi,\Gamma_\phi,\Gamma_\rho</annotation></semantics></math>
+[[prototype]] 348⟩≡</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>| ty (AAT (a, i))        = <span class="kw">raise</span> LeftAsExercise <span class="st">&quot;AAT&quot;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>| ty (APUT (a, i, e))    = <span class="kw">raise</span> LeftAsExercise <span class="st">&quot;APUT&quot;</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>| ty (AMAKE (len, init)) = <span class="kw">raise</span> LeftAsExercise <span class="st">&quot;AMAKE&quot;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>| ty (ASIZE a)          = <span class="kw">raise</span> LeftAsExercise <span class="st">&quot;ASIZE&quot;</span></span></code></pre></div>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p>因为数组长度不是其类型的一部分，所以
+Typed Impcore
+每次访问数组时都需要进行运行时安全检查。若在类型系统中把数组长度<em>纳入</em>其类型，就可以消除这类检查（Xi
+and Pfenning 1998），但这种类型系统超出了本书的范围。<a href="#fnref1"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="6.2.html" title="6.2 Typed Impcore 的类型检查解释器">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.4.html" title="6.4 常见的类型构造器">下一章 →</a></nav>
+</main></body>
+</html>

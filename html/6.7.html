@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.7 实际的类型系统</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="6.6.10.html" title="6.6.10 类型检查器的其他构件">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.8.html" title="6.8 小结">下一章 →</a></nav>
+<p class="source">原 PDF 第 407-407 页 · 原书第 383 页</p>
+<h1 id="p407-type-systems-as-they-really-are">6.7 实际的类型系统</h1>
+<p>Typed Impcore
+很好地模拟了单态语言，但实际语言要复杂得多。例如，大多数编程语言，尤其是单态语言，都使用带有具名字段的积类型。这些类型通常称为“记录”（record）类型或“结构体”（struct）类型。它们的类型规则大多很直接：每个分量的类型与该分量的名字相关联，而不是与它的位置相关联。</p>
+<p>Typed µScheme
+并不能很好地模拟任何一种广泛使用的语言，因为它的标注负担太重：不应要求程序员每次使用任何多态值时，都要编写实例化代码。不过，Typed
+µScheme
+很好地模拟了一种中间语言，实际的多态源语言可以翻译成这种中间语言。如果
+<code>type-lambda</code>
+能对<em>任意</em>种类的类型变量进行量化，而不局限于种类为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">\ast</annotation></semantics></math>
+的类型变量，它就会成为更好、更强大的模型。函数式语言 Haskell
+的某些版本允许这样的量化。</p>
+<p>实际语言中的类型相等比本章所展示的更复杂。在本章中，两个类型相等，当且仅当它们把相等的构造器应用于相等的实参。量化类型在对绑定类型变量重命名的意义下视为相等，不过这只是小事。在实际语言中，<em>生成性</em>（generativity）等问题使类型相等变得复杂。如果一个语法形式每次出现都会创建一个与其他任何类型都不同的独特类型，那么它就具有<em>生成性</em>。例如，C
+中名为 <code>struct</code> 的积类型构造器具有生成性。Standard ML 中名为
+<code>datatype</code>
+的和类型定义形式也具有生成性。对于没有生成性的语言，有时会说它们使用<em>结构等价</em>（structural
+equivalence）来比较类型；对于具有生成性的语言，则说它们使用<em>名字等价</em>（name
+equivalence）或<em>出现等价</em>（occurrence equivalence）。第 8
+章将详细解释生成性。</p>
+<p>名字的类型往往也比本章所展示的更复杂。具体来说，许多语言允许一个名字以不止一种类型使用，但并不允许它以无穷多种类型使用。例如，ML
+中的 <code>+</code>
+函数可以以两种类型使用：<code>int * int -&gt; int</code> 和
+<code>real * real -&gt; real</code>。这样的函数并不具有参数多态性，而是称为<em>重载</em>的函数。C
+中 <code>+</code>
+运算符的重载程度更高；由于存在隐式类型转换，它可以以许多种类型使用。在
+Ada、C++ 和 Haskell
+等一些语言中，程序员可以定义新的重载运算符或函数。重载会使类型系统复杂化，但也可以用简单的方法实现（第
+9 章）。</p>
+<p>用于研究的类型系统远远超出了本书介绍的范围。例如，在基于<em>依赖类型</em>的系统中，类型检查即使是不可判定的，仍然可以在实践中给出有用的结果！</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="6.6.10.html" title="6.6.10 类型检查器的其他构件">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.8.html" title="6.8 小结">下一章 →</a></nav>
+</main></body>
+</html>

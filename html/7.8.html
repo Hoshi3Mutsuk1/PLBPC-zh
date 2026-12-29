@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7.8 小结</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="7.7.html" title="7.7 实际的 Hindley-Milner">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="7.9.html" title="7.9 练习">下一章 →</a></nav>
+<p class="source">原 PDF 第 465-467 页 · 原书第 441、442、443 页</p>
+<h1 id="p465-summary">7.8 小结</h1>
+<p>类型推断改变了函数式语言的面貌。Reynolds（1974）描述了 Typed µScheme
+所依据的多态演算，仅仅 4
+年后，Milner（1978）就提出了自己的类型推断算法。40
+多年过去了，尽管这一算法已经以许多富有创意的方式得到扩展和完善，Milner
+的类型推断在有类型语言的设计中仍然恰到好处。</p>
+<p>Milner
+最初的表述只操作由合一产生的代换。从合一到约束只需迈出一小步，但基于约束的“生成并求解”类型推断模型已经证明了其适应力和可扩展性。如今进行类型推断时，它是首选模型。</p>
+<h2 id="p465-key-words-and-phrases">7.8.1 关键词与短语</h2>
+<p><strong>至少同样一般（AT LEAST AS GENERAL）。</strong>
+类型或类型方案与其实例之间的关系。例如，<code>check-type</code>
+测试会检查某个表达式的主类型是否至少与测试中写出的类型方案同样一般。</p>
+<p><strong>约束（CONSTRAINT）。</strong> 等式约束。</p>
+<p><strong>约束求解器（CONSTRAINT SOLVER）。</strong>
+找出能够解出某个约束的代换的算法。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">\theta C</annotation></semantics></math>
+中的所有简单等式约束两边都是相同的类型，那么代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+就解出了约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>。为了用于类型推断，约束求解器必须找出最一般的代换。</p>
+<p><strong>等式约束（EQUALITY CONSTRAINT）。</strong>
+对类型施加的约束或要求；程序要类型正确，这些要求就必须成立。等式约束由简单等式约束的合取构成，每个简单等式约束的形式都是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>1</mn></msub><mo>∼</mo><msub><mi>τ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\tau_1 \sim \tau_2</annotation></semantics></math>。</p>
+<p><strong>泛化（GENERALIZATION）。</strong>
+从类型创建类型方案的过程：对那些在类型中自由出现、却没有在环境中自由出现的类型变量进行量化（如果存在这样的变量）。在
+ML 中，当一个表达式被绑定到 let 绑定变量时，其类型会自动泛化。</p>
+<p><strong>实例（INSTANCE）。</strong>
+对一个类型中的类型变量进行代换而得到的另一个类型。也指从一个类型方案得到的另一个类型方案：先代换其中的绑定类型变量，再对代换值域中的变量进行泛化。</p>
+<p><strong>实例化（INSTANTIATION）。</strong>
+通过代换已量化的类型变量（如果有），从类型方案创建类型的过程。在 ML
+中，每次使用变量时，其类型都会自动实例化。</p>
+<p><strong>λ 绑定变量（λ-BOUND VARIABLE）。</strong> 函数的形式参数。与
+let 绑定变量比较。</p>
+<p><strong>let 绑定变量（LET-BOUND VARIABLE）。</strong> 由
+<code>let</code>、<code>let*</code>、<code>letrec</code>、<code>val</code>
+或 <code>val-rec</code> 引入的变量。与 λ 绑定变量比较。</p>
+<p><strong>单型（MONOTYPE）。</strong>
+单态的类型。可以是类型，也可以是对空类型变量列表进行量化的类型方案。在
+ML 中，每个 λ 绑定变量都具有单型。与多型比较。</p>
+<p><strong>最一般（MOST GENERAL）。</strong>
+给定一组代换，如果集合中的其他任意成员都可以通过将代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+与另一个代换复合而得到，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+就是一个<em>最一般</em>代换。或者，给定一组类型，如果集合中的其他任意成员都可以从类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+经过代换而得到，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+就是一个最一般类型。</p>
+<p><strong>多型（POLYTYPE）。</strong>
+可以用不止一种方式实例化的类型方案，也就是对非空类型变量列表进行量化的类型方案。在
+ML 中，只有 let 绑定变量才可能具有多型。与单型比较。</p>
+<p><strong>主类型（PRINCIPAL TYPE）。</strong>
+可以赋予一个表达式的类型，并且可赋予该表达式的其他任意类型都是这个主类型的实例。换言之，就是表达式的最一般类型。这个词也用作“主类型方案”的简称，后者的概念类似。在
+ML 中，忽略绑定类型变量的重命名，主类型方案是唯一的。</p>
+<p><strong>代换（SUBSTITUTION）。</strong>
+从类型变量到类型的有限映射。它还定义了从类型到类型、从约束到约束等映射。</p>
+<p><strong>类型（TYPE）。</strong> 在 ML
+中，用类型构造器、类型变量和函数箭头构成的类型，不含任何量化。与类型方案比较。</p>
+<p><strong>类型推断（TYPE INFERENCE）。</strong>
+重建并检查程序中类型的算法；程序不一定为 let 绑定变量或 λ
+绑定变量提供显式类型声明。也称为类型重建（TYPE RECONSTRUCTION）。</p>
+<p><strong>类型方案（TYPE SCHEME）。</strong>
+恰好带有一个全称量词的量化类型，该量词位于类型的最外层。被量化的变量集合可以为空，此时类型方案等价于类型。</p>
+<p><strong>合一（UNIFICATION）。</strong>
+找出使两个类型相等的最一般代换的算法。它可以用来实现约束求解器，反过来也可以用约束求解器来实现合一。</p>
+<h2 id="p467-further-reading">7.8.2 延伸阅读</h2>
+<p>Hindley-Milner
+类型系统最初的研究见于两篇论文。Milner（1978）着重讨论多态在编程中的运用，Hindley（1969）着重讨论主类型的存在性。Milner
+描述了算法 W，也就是本章中的“显式代换方法”。Damas 和
+Milner（1982）证明，算法 W 能为每个项找出最一般类型。</p>
+<p>Odersky、Sulzmann 和 Wehr（1999）提出了
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>HM</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>X</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{HM}(X)</annotation></semantics></math>，这是一个通过抽象约束实现
+Hindley-Milner 类型推断的通用系统。它的目标远大于
+nano-ML：它允许非常广泛的一类约束，并将约束求解与类型推断解耦。Pottier
+和 Rémy（2005）利用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>HM</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>X</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{HM}(X)</annotation></semantics></math>
+的能力，探索了对 ML 的多种扩展。他们的教程包含用相关语言 OCaml
+编写的代码。</p>
+<p>Vytiniotis、Peyton Jones 和
+Schrijvers（2010）认为，随着类型系统变得更加复杂，Milner 的 LET
+规则会让相关约束更难处理，而不是更容易处理。他们建议，默认情况下<em>不应</em>泛化
+LET 绑定名字的类型。</p>
+<p>存在可变引用单元时，Milner 的 LET
+规则是不可靠的。虽然可以通过给类型变量添加各种标注来弥补这种不可靠性，但更好的办法是：只有当
+LET
+绑定变量所绑定的表达式是<em>语法值</em>时，才泛化该变量的类型。语法值包括变量、字面量或
+lambda 表达式等（Wright 1995）。</p>
+<p>Cardelli（1997）提供了一篇通用的类型系统教程。Cardelli（1987）还写过一篇专门讨论类型推断的教程，其中包含一个
+Modula-2 实现。这个实现用可变单元表示类型变量，不使用显式代换。</p>
+<p>Peyton Jones 等人（2007）展示了如何通过添加类型标注，对允许
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+量词出现在箭头左侧的类型实现类型推断；也就是说，在这些类型中，函数可以要求调用者传入多态实参。这类类型是<em>高秩类型</em>的一个例子。作者同时给出了非确定性规则和确定性规则。论文附有代码，值得仔细研读。</p>
+<p>关于 Haskell 的资料可在 <code>www.haskell.org</code>
+找到。Jones（1999）介绍了一个用 Haskell 编写的优秀 Haskell
+类型系统实现。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="7.7.html" title="7.7 实际的 Hindley-Milner">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="7.9.html" title="7.9 练习">下一章 →</a></nav>
+</main></body>
+</html>

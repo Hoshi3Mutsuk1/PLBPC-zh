@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.6.10 类型检查器的其他构件</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="6.6.9.html" title="6.6.9 用 type-lambda 防止捕获">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.7.html" title="6.7 实际的类型系统">下一章 →</a></nav>
+<p class="source">原 PDF 第 402-407 页 · 原书第 378、379、380、381、382、383 页</p>
+<h1 id="p402-other-building-blocks">6.6.10 类型检查器的其他构件</h1>
+<p>上面介绍的等价性、代换和实例化函数，都是类型检查器的关键组成部分；我希望你能亲手写出这样的类型检查器（练习
+19）。编写时，你还可以利用下面介绍的另外一些实用函数。</p>
+<h2 id="p402-kind-checking">确保类型良构：种类检查</h2>
+<p>语法中出现的类型，例如 lambda
+抽象中参数的类型，不能直接信任，必须检查它是否良构。在 Typed µScheme
+中，<code>tyex</code> 只要具有种类就是良构的（§6.6.2，第 355
+页）。种类由函数 <code>kindof</code> 计算；它实现种类判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>⊢</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">\Delta \vdash \tau :: \kappa</annotation></semantics></math>。该判断表示：给定种类环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>，类型层表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+是良构的，其种类为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>。给定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>kindof</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mi>Δ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{kindof}(\tau,\Delta)</annotation></semantics></math>
+返回满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>⊢</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">\Delta \vdash \tau :: \kappa</annotation></semantics></math>
+的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>；若不存在这样的种类，则抛出
+<code>TypeError</code> 异常。</p>
+<p><strong>378b.</strong> ⟨kind checking for Typed µScheme
+378b⟩≡　(S405a) 380a ▷</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>kindof : tyex * kind env -&gt; kind</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>kind   : tyex            -&gt; kind</span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> kindof (tau, Delta) =</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>   <span class="kw">let</span> ⟨definition <span class="kw">of</span> internal function kind 378c⟩</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>   <span class="kw">in</span>  kind tau</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>   <span class="kw">end</span></span></code></pre></div>
+<p>内部函数 <code>kind</code> 计算 <code>tau</code> 的种类，默认使用环境
+<code>Delta</code>。<code>kind</code> 实现种类规则的方式，与
+<code>typeof</code> 实现类型规则、<code>eval</code>
+实现操作语义的方式相同。</p>
+<p>类型变量的种类在环境中查找。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>α</mi><mo>∈</mo><mo>dom</mo><mi>Δ</mi></mrow><mrow><mi>Δ</mi><mo>⊢</mo><mo>TYVAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>Δ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">KindIntroVar</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\alpha \in \operatorname{dom}\Delta}
+     {\Delta \vdash \operatorname{TYVAR}(\alpha) :: \Delta(\alpha)}
+\quad (\text{KindIntroVar})
+</annotation></semantics></math></p>
+<p>由于 §Q.6
+中的语法分析器保证类型变量名始终以引号开头，因此类型变量名与任何类型构造器都不会混淆。</p>
+<p><strong>378c.</strong> ⟨definition of internal function kind
+378c⟩≡　(378b) 378d ▷</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> kind (TYVAR a) =</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>         (find (a, Delta)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>          <span class="kw">handle</span> NotFound _ =&gt; <span class="kw">raise</span> TypeError (<span class="st">&quot;unknown type variable &quot;</span> ^ a))</span></code></pre></div>
+<p>类型构造器的种类也通过查找获得。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>μ</mi><mo>∈</mo><mo>dom</mo><mi>Δ</mi></mrow><mrow><mi>Δ</mi><mo>⊢</mo><mo>TYCON</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>μ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>Δ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>μ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">KindIntroCon</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\mu \in \operatorname{dom}\Delta}
+     {\Delta \vdash \operatorname{TYCON}(\mu) :: \Delta(\mu)}
+\quad (\text{KindIntroCon})
+</annotation></semantics></math></p>
+<p><strong>378d.</strong> ⟨definition of internal function kind
+378c⟩+≡　(378b) ◁ 378c 379a ▷</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>   | kind (TYCON c) =</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>         (find (c, Delta)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>          <span class="kw">handle</span> NotFound _ =&gt; <span class="kw">raise</span> TypeError (<span class="st">&quot;unknown type constructor &quot;</span> ^ c))</span></code></pre></div>
+<p>只要实参类型和结果类型的种类也都是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math>，函数类型的种类就是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math>。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Δ</mi><mo>⊢</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>:</mo><mo>:</mo><mo>*</mo><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi><mspace width="2.0em"></mspace><mi>Δ</mi><mo>⊢</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow><mrow><mi>Δ</mi><mo>⊢</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">KindFunction</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Delta \vdash \tau_i :: *,\ 1 \le i \le n \qquad \Delta \vdash \tau :: *}
+     {\Delta \vdash \tau_1 \times \cdots \times \tau_n \to \tau :: *}
+\quad (\text{KindFunction})
+</annotation></semantics></math></p>
+<p><strong>379a.</strong> ⟨definition of internal function kind
+378c⟩+≡　(378b) ◁ 378d 379b ▷</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>   | kind (FUNTY (args, result)) =</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> <span class="kw">fun</span> badKind tau = not (eqKind (kind tau, TYPE))</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>        <span class="kw">in</span>  <span class="kw">if</span> badKind result <span class="kw">then</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>              <span class="kw">raise</span> TypeError <span class="st">&quot;function result is not a type&quot;</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>            <span class="kw">else</span> <span class="kw">if</span> List.exists badKind args <span class="kw">then</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>              <span class="kw">raise</span> TypeError <span class="st">&quot;argument list includes a non-type&quot;</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>            <span class="kw">else</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>              TYPE</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span></span></code></pre></div>
+<p>实参类型用 Standard ML 函数 <code>List.exists</code> 检查，它对应于
+µScheme 函数 <code>exists?</code>。</p>
+<p>只要被应用的构造器具有箭头种类，其应用的种类就是箭头的结果种类。各实参类型的种类必须符合箭头各参数所要求的种类。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Δ</mi><mo>⊢</mo><mi>τ</mi><mo>:</mo><mo>:</mo><msub><mi>κ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>κ</mi><mi>n</mi></msub><mo>⇒</mo><mi>κ</mi><mspace width="2.0em"></mspace><mi>Δ</mi><mo>⊢</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>:</mo><mo>:</mo><msub><mi>κ</mi><mi>i</mi></msub><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mrow><mrow><mi>Δ</mi><mo>⊢</mo><mo>CONAPP</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>κ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">KindApp</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Delta \vdash \tau :: \kappa_1 \times \cdots \times \kappa_n \Rightarrow \kappa
+      \qquad \Delta \vdash \tau_i :: \kappa_i,\ 1 \le i \le n}
+     {\Delta \vdash \operatorname{CONAPP}(\tau,[\tau_1,\ldots,\tau_n]) :: \kappa}
+\quad (\text{KindApp})
+</annotation></semantics></math></p>
+<p><strong>379b.</strong> ⟨definition of internal function kind
+378c⟩+≡　(378b) ◁ 379a 379c ▷</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>   | kind (CONAPP (tau, actuals)) =</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>        (<span class="kw">case</span> kind tau</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>             <span class="kw">of</span> ARROW (formal_kinds, result_kind) =&gt;</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>                  <span class="kw">if</span> eqKinds (formal_kinds, map kind actuals) <span class="kw">then</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>                       result_kind</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>                  <span class="kw">else</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>                       <span class="kw">raise</span> TypeError (<span class="st">&quot;type constructor &quot;</span> ^ typeString tau ^</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>                                            <span class="st">&quot; applied to the wrong arguments&quot;</span>)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>              | TYPE =&gt;</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>                  <span class="kw">raise</span> TypeError (<span class="st">&quot;tried to apply type &quot;</span> ^ typeString tau ^</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>                                       <span class="st">&quot; as type constructor&quot;</span>))</span></code></pre></div>
+<p>只要量化类型的主体也具有种类
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math>，整个量化类型的种类就总是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math>。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Δ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>1</mn></msub><mo>:</mo><mo>:</mo><mo>*</mo><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo>:</mo><mo>:</mo><mo>*</mo><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow><mrow><mi>Δ</mi><mo>⊢</mo><mo>FORALL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mo>*</mo></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">KindAll</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Delta\{\alpha_1 :: *,\ldots,\alpha_n :: *\} \vdash \tau :: *}
+     {\Delta \vdash \operatorname{FORALL}(\langle\alpha_1,\ldots,\alpha_n\rangle,\tau) :: *}
+\quad (\text{KindAll})
+</annotation></semantics></math></p>
+<p>量化变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_1,\ldots,\alpha_n</annotation></semantics></math>
+可以在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+中使用，因此在计算
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的种类之前，先将这些变量加入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>。</p>
+<p><strong>379c.</strong> ⟨definition of internal function kind
+378c⟩+≡　(378b) ◁ 379b</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>   | kind (FORALL (alphas, tau)) =</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> <span class="kw">val</span> Delta&#39; =</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>                  foldl (<span class="kw">fn</span> (a, Delta) =&gt; bind (a, TYPE, Delta)) Delta alphas</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>        <span class="kw">in</span>  <span class="kw">case</span> kindof (tau, Delta&#39;)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>              <span class="kw">of</span> TYPE    =&gt; TYPE</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>               | ARROW _ =&gt;</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>                     <span class="kw">raise</span> TypeError <span class="st">&quot;quantifed a non-nullary type constructor&quot;</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span></span></code></pre></div>
+<h2 id="p404-variables-kind-type">变量和参数必须具有种类 TYPE</h2>
+<p>用于描述变量或参数的 <code>tyex</code> 必须具有种类
+<code>TYPE</code>。函数 <code>asType</code> 保证这一点。</p>
+<p><strong>380a.</strong> ⟨kind checking for Typed µScheme
+378b⟩+≡　(S405a) ◁ 378b</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>asType : tyex * kind env -&gt; tyex</span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> asType (ty, Delta) =</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">case</span> kindof (ty, Delta)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>     <span class="kw">of</span> TYPE    =&gt; ty</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>      | ARROW _ =&gt; <span class="kw">raise</span> TypeError (<span class="st">&quot;used type constructor `&quot;</span> ^</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>                                        typeString ty ^ <span class="st">&quot;&#39; as a type&quot;</span>)</span></code></pre></div>
+<h2 id="p404-evaluation-polymorphism">多态存在时的求值</h2>
+<p>本章讨论类型，但代码最终还是要执行求值的。在 Typed µScheme
+中，类型在运行时没有影响，因此表达式的求值规则与无类型 µScheme
+的规则相同。此外，类型抽象和类型应用还有新的求值规则。这些规则规定，求值器的行为就像这些类型抽象和类型应用不存在一样。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>TYAPPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">TyApply</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\langle e,\rho,\sigma\rangle \Downarrow \langle v,\sigma&#39;\rangle}
+     {\langle \operatorname{TYAPPLY}(e,\tau_1,\ldots,\tau_n),\rho,\sigma\rangle \Downarrow \langle v,\sigma&#39;\rangle}
+\quad (\text{TyApply})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>TYLAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">TyLambda</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\langle e,\rho,\sigma\rangle \Downarrow \langle v,\sigma&#39;\rangle}
+     {\langle \operatorname{TYLAMBDA}(\langle\alpha_1,\ldots,\alpha_n\rangle,e),\rho,\sigma\rangle \Downarrow \langle v,\sigma&#39;\rangle}
+\quad (\text{TyLambda})
+</annotation></semantics></math></p>
+<p>这种语义与一种称为<em>类型擦除</em>的程序变换有关：从一个用 Typed
+µScheme 编写的程序出发，去掉所有 <code>TYAPPLY</code> 和
+<code>TYLAMBDA</code>，去掉 <code>LAMBDA</code> 及定义中的类型，再把
+<code>VALREC</code> 改写成 <code>VAL</code>，剩下的就是一个 µScheme
+程序。</p>
+<p>Typed µScheme 的求值器与第 5 章 µScheme
+的求值器相似。新形式的代码表现得就像 <code>TYAPPLY</code> 和
+<code>TYLAMBDA</code> 不存在一样。</p>
+<p><strong>380b.</strong> ⟨alternatives for ev for TYAPPLY and TYLAMBDA
+380b⟩≡　(S411b)</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>| ev (TYAPPLY  (e, _)) = ev e</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>| ev (TYLAMBDA (_, e)) = ev e</span></code></pre></div>
+<p>求值器的其余部分见附录 Q。</p>
+<p>定义的求值与无类型 µScheme 略有不同。与 Typed Impcore
+一样，类型系统与操作语义协作，确保任何定义都不会改变已有名字的类型。在
+Typed Impcore
+中，这一保证由类型系统提供：只有保留原有类型时，才允许重新定义某个名字。在
+Typed µScheme 中，这一保证由操作语义提供：与第 2 章练习 46
+一样，定义求值总会创建一个新绑定。在 <code>VAL</code>
+绑定中，右侧表达式在旧环境中求值；在 <code>VAL-REC</code>
+绑定中，右侧表达式在新环境中求值。类型系统保证，求值结果不依赖于初始化
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math>
+时所用的那个未指定值。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo>ℓ</mo><mo>∉</mo><mo>dom</mo><mi>σ</mi><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mo>ℓ</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mo>ℓ</mo><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">Val</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\ell \notin \operatorname{dom}\sigma \qquad
+      \langle e,\rho,\sigma\rangle \Downarrow \langle v,\sigma&#39;\rangle}
+     {\langle \operatorname{VAL}(x,e),\rho,\sigma\rangle \to
+      \langle \rho\{x\mapsto\ell\},\sigma&#39;\{\ell\mapsto v\}\rangle}
+\quad (\text{Val})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo>ℓ</mo><mo>∉</mo><mo>dom</mo><mi>σ</mi><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mo>ℓ</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mi>σ</mi><mo stretchy="false" form="prefix">{</mo><mo>ℓ</mo><mo>↦</mo><mo>unspecified</mo><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="normal">VAL-REC</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mo>ℓ</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mo>ℓ</mo><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">Val-Rec</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\ell \notin \operatorname{dom}\sigma \qquad
+      \langle e,\rho\{x\mapsto\ell\},\sigma\{\ell\mapsto\operatorname{unspecified}\}\rangle
+      \Downarrow \langle v,\sigma&#39;\rangle}
+     {\langle \text{VAL-REC}(x,\tau,e),\rho,\sigma\rangle \to
+      \langle \rho\{x\mapsto\ell\},\sigma&#39;\{\ell\mapsto v\}\rangle}
+\quad (\text{Val-Rec})
+</annotation></semantics></math></p>
+<p>这些规则在附录 Q 中实现。</p>
+<h2 id="p405-primitive-type-constructors">Typed µScheme
+的原语类型构造器</h2>
+<p>原语函数的类型必须在解释器内部用 ML
+代码写出，但直接书写底层表示并不容易。例如，<code>cons</code>
+的类型就用下面这个庞大的构造值表示：</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>FORALL ([<span class="st">&quot;&#39;a&quot;</span>],</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>          FUNTY ([TYVAR <span class="st">&quot;&#39;a&quot;</span>, CONAPP (TYCON <span class="st">&quot;list&quot;</span>, [TYVAR <span class="st">&quot;&#39;a&quot;</span>])]),</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>                 CONAPP (TYCON <span class="st">&quot;list&quot;</span>, [TYVAR <span class="st">&quot;&#39;a&quot;</span>])))</span></code></pre></div>
+<p>为使这类值更容易构造，我提供了以下表示：</p>
+<p><strong>381a.</strong> ⟨types for Typed µScheme 357a⟩+≡　(S405a) ◁
+357a</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>inttype  : tyex</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>booltype : tyex</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>symtype  : tyex</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>unittype : tyex</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>tvA      : tyex</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>listtype : tyex -&gt; tyex</span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> inttype  = TYCON <span class="st">&quot;int&quot;</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> booltype = TYCON <span class="st">&quot;bool&quot;</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> symtype  = TYCON <span class="st">&quot;sym&quot;</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> unittype = TYCON <span class="st">&quot;unit&quot;</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> tvA      = TYVAR <span class="st">&quot;&#39;a&quot;</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> listtype ty = CONAPP (TYCON <span class="st">&quot;list&quot;</span>,[ty])</span></code></pre></div>
+<p>这些类型构造器各自创建一种或多种类型，某些形式的值属于这些类型。例如，形式为
+<code>NUM n</code> 和 <code>BOOLV b</code> 的值分别属于 <code>int</code>
+和 <code>bool</code> 类型；解释类型为 <code>int</code> 或
+<code>bool</code> 的表达式时，<code>eval</code> 返回的就是这样的值。那么
+<code>unit</code> 类型呢？这个类型也需要一个属于它的值，定义如下：</p>
+<p><strong>381b.</strong> ⟨utility functions on values (µScheme, Typed
+µScheme, nano-ML) 381b⟩≡　(S379 S405a)</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>unitVal : value</span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> unitVal = NIL</span></code></pre></div>
+<p>约定用这个值表示所有 <code>unit</code> 类型的值，从而确保原语函数
+<code>=</code> 比较两个 <code>unit</code> 值时总是返回
+<code>#t</code>。</p>
+<h2 id="p405-selected-primitives">Typed µScheme 的部分原语函数</h2>
+<p>每个原语函数都有名字、值和类型。其中大多数列在补篇中，这里列出几个，让你了解原语的定义方式。</p>
+<p>与第 5 章一样，原语值用函数
+<code>unaryOp</code>、<code>binaryOp</code> 和 <code>arithOp</code>
+构造。但如果运行时出了问题，Typed µScheme 的这些版本抛出的异常是
+<code>BugInTypeChecking</code>，而不是
+<code>RuntimeError</code>。此外，Typed µScheme 的原语需要类型！我定义
+<code>arithtype</code>，用作算术原语的类型。</p>
+<p><strong>381c.</strong> ⟨utility functions and types for making Typed
+µScheme primitives 381c⟩≡　(S406d)</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>unaryOp   : (value         -&gt; value) -&gt; (value <span class="dt">list</span> -&gt; value)</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>binaryOp  : (value * value -&gt; value) -&gt; (value <span class="dt">list</span> -&gt; value)</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>arithOp   : (<span class="dt">int</span> * <span class="dt">int</span> -&gt; <span class="dt">int</span>)       -&gt; (value <span class="dt">list</span> -&gt; value)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>arithtype : tyex</span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> arithtype =</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>   FUNTY ([inttype, inttype], inttype)</span></code></pre></div>
+<p>与第 5 章一样，各原语的名字、值和类型写在代码片段 ⟨primitive
+functions for Typed µScheme :: 381d⟩
+的一个长列表中。该列表用于构建初始基。</p>
+<p><strong>381d.</strong> ⟨primitive functions for Typed µScheme ::
+381d⟩≡　(382c) 382a ▷</p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;+&quot;</span>, arithOp <span class="kw">op</span> +,   arithtype) ::</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;-&quot;</span>, arithOp <span class="kw">op</span> -,   arithtype) ::</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;*&quot;</span>, arithOp <span class="kw">op</span> *,   arithtype) ::</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;/&quot;</span>, arithOp <span class="kw">op</span> div, arithtype) ::</span></code></pre></div>
+<p>列表原语具有多态类型。</p>
+<p><strong>382a.</strong> ⟨primitive functions for Typed µScheme ::
+381d⟩+≡　(382c) ◁ 381d</p>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;null?&quot;</span>, unaryOp (BOOLV o (<span class="kw">fn</span> (NIL      ) =&gt; <span class="kw">true</span> | _ =&gt; <span class="kw">false</span>))</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>         , FORALL ([<span class="st">&quot;&#39;a&quot;</span>], FUNTY ([listtype tvA], booltype))) ::</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;cons&quot;</span>, binaryOp (<span class="kw">fn</span> (a, b) =&gt; PAIR (a, b))</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>         , FORALL ([<span class="st">&quot;&#39;a&quot;</span>], FUNTY ([tvA, listtype tvA], listtype tvA))) ::</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;car&quot;</span>,  unaryOp (<span class="kw">fn</span> (PAIR (car, _)) =&gt; car</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>                  | v =&gt; <span class="kw">raise</span> RuntimeError</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>                              (<span class="st">&quot;car applied to non-list &quot;</span> ^ valueString v))</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>         , FORALL ([<span class="st">&quot;&#39;a&quot;</span>], FUNTY ([listtype tvA], tvA))) ::</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;cdr&quot;</span>,  unaryOp (<span class="kw">fn</span> (PAIR (_, cdr)) =&gt; cdr</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>                  | v =&gt; <span class="kw">raise</span> RuntimeError</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>                              (<span class="st">&quot;cdr applied to non-list &quot;</span> ^ valueString v))</span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>         , FORALL ([<span class="st">&quot;&#39;a&quot;</span>], FUNTY ([listtype tvA], listtype tvA))) ::</span></code></pre></div>
+<p>其他原语放在补篇中。</p>
+<h2 id="p406-basis">Typed µScheme 的基</h2>
+<p>在 Typed µScheme 中，一个基由种类环境、类型环境和值环境组成。</p>
+<p><strong>382b.</strong> ⟨definition of basis for Typed µScheme
+382b⟩≡　(S406c)</p>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">type</span> basis = kind env * tyex env * value <span class="dt">ref</span> env</span></code></pre></div>
+<p>初始基首先包含原语类型构造器的种类，以及原语函数和原语值的类型与值。</p>
+<p><strong>382c.</strong> ⟨definition of primBasis for Typed µScheme
+382c⟩≡　(S406d)</p>
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>kinds     : kind      env</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>types     : tyex      env</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>values    : value <span class="dt">ref</span> env</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>primBasis : basis</span></code></pre></div>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> primBasis =</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>   <span class="kw">let</span> <span class="kw">fun</span> addKind ((name, kind), kinds) =</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>                   bind (name, kind, kinds)</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>       <span class="kw">val</span> kinds = foldl addKind emptyEnv</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>                        (⟨primitive <span class="kw">type</span> constructors for Typed µScheme :: 356⟩ [])</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>       <span class="kw">fun</span> addPrim ((name, prim, funty), (types, values)) =</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>           ( bind (name, funty, types)</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>           , bind (name, <span class="dt">ref</span> (PRIMITIVE prim), values)</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>           )</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>       <span class="kw">val</span> (types, values) = foldl addPrim (emptyEnv, emptyEnv)</span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>                                  (⟨primitive functions for Typed µScheme :: 381d⟩ [])</span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>       <span class="kw">fun</span> addVal ((name, v, ty), (types, values)) =</span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>           ( bind (name, ty, types)</span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>           , bind (name, <span class="dt">ref</span> v, values)</span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>           )</span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a>       <span class="kw">val</span> (types, values) =</span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a>           foldl addVal (types, values)</span>
+<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a>           (⟨primitives that aren’t functions, for Typed µScheme :: S407d⟩ [])</span>
+<span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a>   <span class="kw">in</span>  (kinds, types, values)</span>
+<span id="cb22-20"><a href="#cb22-20" aria-hidden="true" tabindex="-1"></a>   <span class="kw">end</span></span></code></pre></div>
+<p>原语就位后，再读取并求值预定义函数，便完成了基的构建。这部分代码放在补篇中。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="6.6.9.html" title="6.6.9 用 type-lambda 防止捕获">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.7.html" title="6.7 实际的类型系统">下一章 →</a></nav>
+</main></body>
+</html>

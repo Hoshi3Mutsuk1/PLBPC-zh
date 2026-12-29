@@ -1,0 +1,1060 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.6 解释器</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="1.5.html" title="1.5 操作语义">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.7.html" title="1.7 再论操作语义：证明">下一章 →</a></nav>
+<p class="source">原 PDF 第 62-79 页 · 原书第 38、39、40、41、42、43、44、45、46、47、48、49、50、51、52、53、54、55 页</p>
+<h1 id="p062-interpreter">1.6　解释器</h1>
+<p>Impcore
+这样的桥梁语言，应当小到容易学习、容易规定、容易实现，同时又大到能写出有趣的程序。（不过
+Impcore
+还不太够大。）写程序需要实现，可为什么要讨论实现？为什么不把它放进某个代码仓库就算了？因为解释器的实现能以其他方式无法替代的方式，阐明语言及其语义。想试验其他语言设计时，也可以在我的代码上扩展或修改。为了让这种试验成为可能，我不能只是把代码交给你，还得解释它。但无法解释全部代码，否则本书要再增加三百多页。本章只讲解最重要的部分。</p>
+<p>语言体现于关键抽象的数据结构——环境与抽象语法树——以及对表达式和定义求值的函数中，本章都会解释。这些关键代码建立在错误处理、语法分析、打印、测试报告等基础设施之上。本书补篇详细介绍了这些基础设施，可从
+build-prove-compare.net 获取。解释器只依赖标准 C
+库；有了标准库和补篇，你可以按自己的需要了解任意深浅的实现细节。</p>
+<p>代码使用 Noweb 文学编程系统呈现。Noweb
+直接从正文提取代码，所以书中的代码就是实际运行的代码。Noweb
+将代码分为有名字的“代码片段”，周围配有文字解释。片段的排列以便于讲解为目标，而非遵循
+C 编译器要求的顺序。</p>
+<p>代码片段可以混合源代码和对其他片段的引用。引用以尖括号中的斜体显示，例如
+⟨evaluate e-&gt;ifx and return the result 49c⟩，意思是“对 e-&gt;ifx
+求值并返回结果”。标签 49c
+指出定义的位置：数字是原书页码，同页有多个片段时，再附加各自的小写字母。标签也以粗体出现在定义的首行。每个片段定义使用
+≡ 标记。定义可以在后续片段中继续，Noweb
+将同名片段的所有定义内容连接起来。续接先前定义时，用 +≡ 代替
+≡。片段定义有续接时，右边栏用“◁ 48a”和“S296a
+▷”这样的指针指向前一处和后一处定义。“(48b)”则指出该片段在哪里使用。</p>
+<p>为了便于查找片段，Noweb 在每个右手页的页边提供小索引。例如，原书第 49
+页的小索引指出函数 <code>bindval</code> 定义于第 45 页的片段
+45b，也指出类型 <code>Exp</code>
+不是手写代码定义的，而是自动生成的。小索引中的 A 表示自动生成代码，B
+表示 C 标准库中的基函数；从第 2 章开始使用的 P
+表示解释器中定义的原语函数。</p>
+<p>大多数章还用一张表补充 Noweb
+信息，将语义、概念和代码联系起来，例如下一页的表
+1.5。这张表帮助你学习重要代码，它们都与 §1.5
+的元变量和数学符号有关。</p>
+<p>了解我的编程约定，会更容易读懂代码。例如，引入新类型时，我用
+<code>typedef</code> 为它取一个首字母大写的名字，如
+<code>Name</code>、<code>Exp</code> 或
+<code>Def</code>。类型的表示通常公开，此时你能看到完整定义，访问结构体字段等。表示公开的类型称为显式类型，例如
+<code>Exp</code> 和
+<code>Def</code>。类型也可以是抽象的，此时无法访问其表示。在 C
+中，抽象类型总是指向一个具名 <code>struct</code>
+的指针，而不公开结构体字段。例如 <code>Name</code> 是抽象类型：可以将
+<code>Name</code>
+存入字段或变量、传给函数，却不能查看它的内部表示。（严格说来，作为读者你能看到全部内容；如第
+9 章所述，不能看到抽象类型表示的是你我的客户代码。）</p>
+<p><strong>表 1.5：Impcore 语义与代码的对应关系</strong></p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>语义</th>
+<th>概念</th>
+<th>解释器（原书页码）</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math></td>
+<td>真正定义</td>
+<td><code>Def</code> (42)</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math></td>
+<td>表达式</td>
+<td><code>Exp</code> (42)</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>,</mo><mi>f</mi></mrow><annotation encoding="application/x-tex">x,f</annotation></semantics></math></td>
+<td>名字</td>
+<td><code>Name</code> (43)</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math></td>
+<td>值</td>
+<td><code>Value</code> (43)</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>USER</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>⋯</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{USER}(\cdots)</annotation></semantics></math></td>
+<td>函数</td>
+<td><code>Userfun</code> (42), <code>Func</code> (44)</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>PRIMITIVE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>⊕</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{PRIMITIVE}(\oplus)</annotation></semantics></math></td>
+<td>函数</td>
+<td><code>Name</code> (43), <code>Func</code> (44)</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mo>,</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\xi,\rho</annotation></semantics></math></td>
+<td>值环境</td>
+<td><code>Valenv</code> (44)</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math></td>
+<td>函数环境</td>
+<td><code>Funenv</code> (44)</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle</annotation></semantics></math></td>
+<td>表达式求值</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>eval</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>v</mi></mrow><annotation encoding="application/x-tex">\operatorname{eval}(e,\xi,\phi,\rho)=v</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mo>,</mo><mi>ρ</mi><mo>→</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi,\rho\to\xi&#39;,\rho&#39;</annotation></semantics></math>
+(48)</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle d,\xi,\phi\rangle\to\langle\xi&#39;,\rho&#39;\rangle</annotation></semantics></math></td>
+<td>定义求值</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>evaldef</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mstyle mathvariant="normal"><mi>e</mi><mi>c</mi><mi>h</mi><mi>o</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{evaldef}(e,\xi,\phi,\mathrm{echo})</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mo>→</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>→</mo><mi>ϕ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi\to\xi&#39;,\phi\to\phi&#39;</annotation></semantics></math>
+(53)</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho</annotation></semantics></math></td>
+<td>是否有定义</td>
+<td><code>isvalbound</code> (45)</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>∈</mo><mo>dom</mo><mi>ϕ</mi></mrow><annotation encoding="application/x-tex">f\in\operatorname{dom}\phi</annotation></semantics></math></td>
+<td>是否有定义</td>
+<td><code>isfunbound</code> (45)</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho(x),\xi(x)</annotation></semantics></math></td>
+<td>查找</td>
+<td><code>fetchval</code> (44)</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\phi(f)</annotation></semantics></math></td>
+<td>查找</td>
+<td><code>fetchfun</code> (44)</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\rho\{x\mapsto v\}</annotation></semantics></math></td>
+<td>绑定</td>
+<td><code>bindval</code> (45)</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mo stretchy="false" form="prefix">{</mo><mi>f</mi><mo>↦</mo><mi>⋯</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\phi\{f\mapsto\cdots\}</annotation></semantics></math></td>
+<td>绑定</td>
+<td><code>bindfun</code> (45)</td>
+</tr>
+</tbody>
+</table></div>
+<p>除少数自动生成的列表构造函数外，函数名一律使用小写字母。</p>
+<p>在 C
+允许的范围内，我区分接口与实现。接口通常包含以下部分或全部内容：</p>
+<ul>
+<li>显式类型或抽象类型。</li>
+<li>显式类型的不变式，如果有的话。</li>
+<li>函数原型。</li>
+<li>说明如何使用类型和函数的文档。</li>
+</ul>
+<p>不典型的接口还可能包含全局变量声明、宏或其他不常见的东西。但无论典型与否，接口都不包含其函数的实现。</p>
+<p>接口文档不仅解释如何使用函数，也解释误用函数会发生什么，尤其说明由谁负责检测或避免错误。受检查的运行时错误，是实现保证会检测出的错误；典型例子是向函数传入
+NULL
+指针。实现不必从受检查的错误中恢复；事实上，我的许多实现会直接因断言失败而终止。</p>
+<p>不受检查的运行时错误更加隐蔽，必须由 C
+程序员自己避免。如果客户代码引发这类错误，实现不提供任何保证，什么都可能发生。这是使用
+C 编程所付代价的一部分。</p>
+<p>读懂接口后，应当无需查看实现就能使用其中的函数。当然，<code>eval</code>、<code>evaldef</code>
+等关键函数的实现，本来就是让你阅读的。它们遵循以下约定：</p>
+<ul>
+<li>在合理范围内，每个局部变量都在使用它的区域内声明；局部变量的作用域通常不覆盖整个函数定义。</li>
+<li>尽可能在声明变量时就初始化它，使声明看起来像 Impcore 的
+<code>val</code> 定义。</li>
+</ul>
+<h3 id="p065-safety">边栏：运行时错误与安全性</h3>
+<p>所有错误都受到检查的语言称为安全语言。安全性通常由编译时检查与运行时检查共同实现。常用的安全语言包括
+Awk、C#、Haskell、Go、Java、JavaScript、Lua、ML、Perl、Python、Ruby、Rust、Scheme
+和
+Smalltalk。安全语言可以这样描述：“不会出现无缘无故的核心转储”；程序因错误停止时，总会给出有用的错误信息。</p>
+<p>允许不受检查的错误的语言称为不安全语言。这些语言增加了程序员的负担，但也提供了额外表达能力。编写垃圾收集器、设备驱动程序等需要这些能力；Bliss、C
+等系统编程语言在历史上都是不安全的。C++
+是个异例：它表面上旨在解决高层问题，却仍然不安全。</p>
+<p>少数设计良好的系统编程语言默认安全，但提供不安全特性，可以按需显式启用，通常使用
+UNSAFE 关键字。其中最知名的可能是 Cedar 和 Modula-3。</p>
+<p>开始看代码吧！先从 §1.6.1
+的接口讲起，不仅包括求值器相关接口，也包括补篇附录 F
+中部分通用工具代码的接口。这些接口是必要的构件；重点则是原书第 48
+页开始的 §1.6.2，那里实现 Impcore 的操作语义。</p>
+<h2 id="p065-interfaces">1.6.1　接口</h2>
+<p>所有内容在实现操作语义的求值器中汇合。求值器依靠编程语言核心结构的接口：语法、名字、值、环境，以及由它们构成的列表；此外还依靠打印和错误报告接口。</p>
+<h3 id="p065-syntax-interface">抽象语法接口：显式类型与构造函数</h3>
+<p>抽象语法接口公开定义、表达式等的表示，也提供便捷的构造函数，用于构建抽象语法树。</p>
+<p>抽象语法树是和类型的值；和类型也称带判别标记的联合类型。和类型规定一组备选形式，每个值都采用其中一种形式。和类型在符号计算中至关重要，但
+C 不直接支持它。C 只提供不带判别标记的联合体，有时也称“不安全”联合体。C
+联合体规定一组称为“成员”的备选形式，但单看联合体，无法判断某个值或变量应当采用哪种形式。在
+C
+中表示和类型，不仅需要联合体，还需要判别标记，即“标签”，指出当前使用哪种形式。本书把标签和联合体一起放在
+C 结构体中。标签叫 <code>alt</code>，取自
+alternative，联合体匿名。通过名字访问标签，如
+<code>e-&gt;alt</code>；联合体的各备选形式也按名访问，如
+<code>e-&gt;var</code> 或
+<code>d-&gt;define</code>。备选形式本身还可以有多个具名部分；例如
+<code>d</code> 表示 <code>val</code> 定义时，被定义变量的名字是
+<code>d-&gt;val.name</code>，提供初值的表达式是
+<code>d-&gt;val.exp</code>。</p>
+<p>每个备选形式的名字出现在两处：规定 <code>alt</code>
+所有可能值的枚举类型，以及列出联合体可能形式的联合类型。遵循 C
+的常见惯例，枚举常量全用大写，联合体成员全用小写。</p>
+<p>第一个完整例子是真正定义 <code>Def</code>，其简化版见片段
+27d。<code>Def</code> 是和类型，有 VAL、EXP 和 DEFINE 三种备选形式。</p>
+<p>42a. ⟨type and structure definitions for Impcore 42a⟩ ≡ → 44c</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> Userfun Userfun<span class="op">;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">struct</span> Userfun <span class="op">{</span> Namelist formals<span class="op">;</span> Exp body<span class="op">;</span> <span class="op">};</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> Def <span class="op">*</span>Def<span class="op">;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">enum</span> <span class="op">{</span> VAL<span class="op">,</span> EXP<span class="op">,</span> DEFINE <span class="op">}</span> Defalt<span class="op">;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="kw">struct</span> Def <span class="op">{</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    Defalt alt<span class="op">;</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">union</span> <span class="op">{</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>        <span class="kw">struct</span> <span class="op">{</span> Name name<span class="op">;</span> Exp exp<span class="op">;</span> <span class="op">}</span> val<span class="op">;</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        Exp exp<span class="op">;</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">struct</span> <span class="op">{</span> Name name<span class="op">;</span> Userfun userfun<span class="op">;</span> <span class="op">}</span> define<span class="op">;</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">};</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
+<p>片段名表示“Impcore 的类型与结构体定义”。</p>
+<p>这样的类型定义和构造函数难以手写和维护，所以我使用附录 J 中的 ML
+程序自动生成。该程序从下面的描述生成 <code>Def</code>
+类型及相关函数：</p>
+<p>42b. ⟨definition.t 42b⟩ ≡</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>Userfun <span class="op">=</span> <span class="op">(</span>Namelist formals<span class="op">,</span> Exp body<span class="op">)</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>Def<span class="op">*</span> <span class="op">=</span> VAL    <span class="op">(</span>Name name<span class="op">,</span> Exp exp<span class="op">)</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>     <span class="op">|</span> EXP    <span class="op">(</span>Exp<span class="op">)</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>     <span class="op">|</span> DEFINE <span class="op">(</span>Name name<span class="op">,</span> Userfun userfun<span class="op">)</span></span></code></pre></div>
+<p>合法的 <code>Userfun</code> 必须满足不变式：<code>formals</code>
+中的名字两两不同。</p>
+<p><code>Exp</code> 的抽象语法如下，可以与原书第 18 页 <em>exp</em>
+的具体语法比较：</p>
+<p>42c. ⟨exp.t 42c⟩ ≡</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>Exp<span class="op">*</span> <span class="op">=</span> LITERAL <span class="op">(</span>Value<span class="op">)</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>     <span class="op">|</span> VAR     <span class="op">(</span>Name<span class="op">)</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>     <span class="op">|</span> SET     <span class="op">(</span>Name name<span class="op">,</span> Exp exp<span class="op">)</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>     <span class="op">|</span> IFX     <span class="op">(</span>Exp cond<span class="op">,</span> Exp truex<span class="op">,</span> Exp falsex<span class="op">)</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>     <span class="op">|</span> WHILEX  <span class="op">(</span>Exp cond<span class="op">,</span> Exp exp<span class="op">)</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>     <span class="op">|</span> BEGIN   <span class="op">(</span>Explist<span class="op">)</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>     <span class="op">|</span> APPLY   <span class="op">(</span>Name name<span class="op">,</span> Explist actuals<span class="op">)</span></span></code></pre></div>
+<p>以上描述<a href="#fn1" class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a>是片段 27d 的稍详细版本。本书许多 C
+代码都采用类似描述。</p>
+<p>真正定义与表达式是抽象语法的基本要素；理解其工作方式后，就能把操作语义与代码联系起来。Impcore
+的扩展定义，包括单元测试，见补篇。</p>
+<h3 id="p067-names-interface">名字接口：抽象类型</h3>
+<p>程序中到处都是名字。为了便于比较和在表中查找名字，我定义一个抽象类型来表示它们。虽然每个名字由字符串构建，这个抽象类型却隐藏了字符串及其字符。与
+C
+字符串不同，名字不可变，而且两个名字相等，当且仅当它们是同一个指针。</p>
+<p>43a. ⟨shared type definitions 43a⟩ ≡ · (S295a)</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> Name <span class="op">*</span>Name<span class="op">;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> Namelist <span class="op">*</span>Namelist<span class="op">;</span> <span class="co">// list of Name</span></span></code></pre></div>
+<p>片段名表示“共享类型定义”；注释表示 Name 的列表。</p>
+<p>名字可以从字符串构建，也可以转换成字符串。</p>
+<p>43b. ⟨shared function prototypes 43b⟩ ≡ · (S295a) → 46b</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>Name strtoname<span class="op">(</span><span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>s<span class="op">);</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>nametostr<span class="op">(</span>Name x<span class="op">);</span></span></code></pre></div>
+<p>片段名表示“共享函数原型”。</p>
+<p>这些函数满足以下代数定律：</p>
+<p>Algebraic laws / 代数定律</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>strcmp<span class="op">(</span>s<span class="op">,</span> nametostr<span class="op">(</span>strtoname<span class="op">(</span>s<span class="op">)))</span> <span class="op">==</span> <span class="dv">0</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>strcmp<span class="op">(</span>s<span class="op">,</span> t<span class="op">)</span> <span class="op">==</span> <span class="dv">0</span> <span class="cf">if</span> and only <span class="cf">if</span> strtoname<span class="op">(</span>s<span class="op">)</span> <span class="op">==</span> strtoname<span class="op">(</span>t<span class="op">)</span></span></code></pre></div>
+<p>第二行的 if and only if 表示“当且仅当”。</p>
+<p>第一条定律说，从字符串构建名字之后，<code>nametostr</code>
+返回原字符串的副本。第二条定律说，可以通过指针相等比较名字。</p>
+<p>由于 <code>nametostr</code> 返回 <code>const char*</code>
+类型的字符串，客户代码若要修改它，就必须绕过类型系统。修改该字符串是不受检查的运行时错误。<code>Name*</code>
+类型的新值只能通过调用 <code>strtoname</code>
+创建；强制转换其他指针来创建，则是在破坏类型系统，并构成不受检查的运行时错误。</p>
+<h3 id="p067-values-interface">值接口</h3>
+<p>值接口定义表达式可能求值所得的值的类型。Impcore 中始终是 32
+位整数。<code>Valuelist</code> 是 <code>Value</code> 的列表。</p>
+<p>43c. ⟨type definitions for Impcore 43c⟩ ≡ · (S295a) → 44a</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="dt">int32_t</span> Value<span class="op">;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> Valuelist <span class="op">*</span>Valuelist<span class="op">;</span> <span class="co">// list of Value</span></span></code></pre></div>
+<p>片段名表示“Impcore 的类型定义”；注释表示 Value 的列表。</p>
+<h3 id="p068-functions-interface">用户定义函数与原语函数的接口</h3>
+<p>Impcore
+解释器中的“函数”类型也是和类型，有用户定义函数和原语函数两种备选形式。操作语义将用户定义函数表示为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>USER</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{USER}(\langle x_1,\ldots,x_n\rangle,e)</annotation></semantics></math>，这里也相应地用包含
+<code>formals</code> 和 <code>body</code>
+的二元组表示它。原语则由其名字表示。</p>
+<p>44a. ⟨type definitions for Impcore 43c⟩ +≡ · (S295a) · 43c ← →
+44e</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> Funclist <span class="op">*</span>Funclist<span class="op">;</span> <span class="co">// list of Func</span></span></code></pre></div>
+<p>注释表示 Func 的列表。</p>
+<p>44b. ⟨fun.t 44b⟩ ≡</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>Func <span class="op">=</span> USERDEF   <span class="op">(</span>Userfun<span class="op">)</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>     <span class="op">|</span> PRIMITIVE <span class="op">(</span>Name<span class="op">)</span></span></code></pre></div>
+<p>这个描述用于生成以下类型与结构体定义：</p>
+<p>44c. ⟨type and structure definitions for Impcore 42a⟩ +≡ ← 42a</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> Func Func<span class="op">;</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">enum</span> <span class="op">{</span> USERDEF<span class="op">,</span> PRIMITIVE <span class="op">}</span> Funcalt<span class="op">;</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="kw">struct</span> Func <span class="op">{</span> Funcalt alt<span class="op">;</span> <span class="kw">union</span> <span class="op">{</span> Userfun userdef<span class="op">;</span> Name primitive<span class="op">;</span> <span class="op">};</span> <span class="op">};</span></span></code></pre></div>
+<p>下面的构造函数原型也自动生成。</p>
+<p>44d. ⟨function prototypes for Impcore 44d⟩ ≡ · (S295a) → 44f</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>Func mkUserdef<span class="op">(</span>Userfun userdef<span class="op">);</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>Func mkPrimitive<span class="op">(</span>Name primitive<span class="op">);</span></span></code></pre></div>
+<p>片段名表示“Impcore 的函数原型”。</p>
+<h3 id="p068-environments-interface">环境接口：更多抽象类型</h3>
+<p>操作语义中，环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+保存值，环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+保存函数。每类环境都有自己的表示。<a href="#fn2" class="footnote-ref"
+id="fnref2" role="doc-noteref"><sup>2</sup></a></p>
+<p>44e. ⟨type definitions for Impcore 43c⟩ +≡ · (S295a) ← 44a</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> Valenv <span class="op">*</span>Valenv<span class="op">;</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> Funenv <span class="op">*</span>Funenv<span class="op">;</span></span></code></pre></div>
+<p>向 <code>mkValenv</code> 或 <code>mkFunenv</code>
+传入名字列表及对应值或函数定义的列表，就能创建新环境。例如，调用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>mkValenv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{mkValenv}(\langle x_1,\ldots,x_n\rangle,\langle v_1,\ldots,v_n\rangle)</annotation></semantics></math>
+返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{x_1\mapsto v_1,\ldots,x_n\mapsto v_n\}</annotation></semantics></math>。传入长度不同的列表是受检查的运行时错误。</p>
+<p>44f. ⟨function prototypes for Impcore 44d⟩ +≡ · (S295a) · 44d ← →
+44g</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>Valenv mkValenv<span class="op">(</span>Namelist vars<span class="op">,</span> Valuelist vals<span class="op">);</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>Funenv mkFunenv<span class="op">(</span>Namelist vars<span class="op">,</span> Funclist defs<span class="op">);</span></span></code></pre></div>
+<p>使用 <code>fetchval</code> 或 <code>fetchfun</code>
+取得值或函数定义。在操作语义中，查找
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fetchval</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{fetchval}(x,\rho)</annotation></semantics></math>
+就是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho(x)</annotation></semantics></math>。</p>
+<p>44g. ⟨function prototypes for Impcore 44d⟩ +≡ · (S295a) · 44f ← →
+45a</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>Value fetchval<span class="op">(</span>Name name<span class="op">,</span> Valenv env<span class="op">);</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>Func fetchfun<span class="op">(</span>Name name<span class="op">,</span> Funenv env<span class="op">);</span></span></code></pre></div>
+<p>如果给定名字在环境中没有绑定，调用 <code>fetchval</code> 或
+<code>fetchfun</code> 就是受检查的运行时错误。为确保取值安全，应先调用
+<code>isvalbound</code> 或 <code>isfunbound</code>；名字在环境中时返回
+1，否则返回
+0。形式上，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>isvalbound</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{isvalbound}(x,\rho)</annotation></semantics></math>
+写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho</annotation></semantics></math>。</p>
+<p>45a. ⟨function prototypes for Impcore 44d⟩ +≡ · (S295a) · 44g ← →
+45b</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="dt">bool</span> isvalbound<span class="op">(</span>Name name<span class="op">,</span> Valenv env<span class="op">);</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="dt">bool</span> isfunbound<span class="op">(</span>Name name<span class="op">,</span> Funenv env<span class="op">);</span></span></code></pre></div>
+<p>使用 <code>bindval</code> 和 <code>bindfun</code>
+向环境加入新绑定。与前面六个函数不同，它们不是纯函数：它们直接修改作为实参传入的环境，用新绑定替换旧绑定，而不返回新环境。调用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>bindval</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{bindval}(x,v,\rho)</annotation></semantics></math>
+等价于执行赋值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>:=</mo><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\rho:=\rho\{x\mapsto v\}</annotation></semantics></math>。由于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+是可变抽象，对环境的修改对调用 <code>bindval</code> 的代码可见。</p>
+<p>45b. ⟨function prototypes for Impcore 44d⟩ +≡ · (S295a) · 45a ← →
+45c</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> bindval<span class="op">(</span>Name name<span class="op">,</span> Value val<span class="op">,</span> Valenv env<span class="op">);</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> bindfun<span class="op">(</span>Name name<span class="op">,</span> Func fun<span class="op">,</span> Funenv env<span class="op">);</span></span></code></pre></div>
+<p>这些函数既可替换已有绑定，也可增加新绑定。</p>
+<h3 id="p069-evaluator-interface">求值器接口</h3>
+<p>求值器使用表示公开的抽象语法和值，以及表示不公开的名字和环境。接口导出
+<code>eval</code> 和
+<code>evaldef</code>，分别对表达式和真正定义求值。（扩展定义由补篇中的
+<code>readevalprint</code> 求值。）<code>eval</code> 实现操作语义中的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>⇓</mo><annotation encoding="application/x-tex">\Downarrow</annotation></semantics></math>
+关系。例如，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>eval</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{eval}(e,\xi,\phi,\rho)</annotation></semantics></math>
+找到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>，使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle</annotation></semantics></math>，执行
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>:=</mo><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho:=\rho&#39;</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mo>:=</mo><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi:=\xi&#39;</annotation></semantics></math>，并返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>。<code>evaldef</code>
+同样实现
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\to</annotation></semantics></math>
+关系。</p>
+<p>45c. ⟨function prototypes for Impcore 44d⟩ +≡ · (S295a) ← 45b</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>Value eval<span class="op">(</span>Exp e<span class="op">,</span> Valenv globals<span class="op">,</span> Funenv functions<span class="op">,</span> Valenv formals<span class="op">);</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> evaldef<span class="op">(</span>Def d<span class="op">,</span> Valenv globals<span class="op">,</span> Funenv functions<span class="op">,</span> Echo echo_level<span class="op">);</span></span></code></pre></div>
+<p>求值判断的形式透露操作语义的信息，求值函数的类型也透露实现的信息。返回类型确认：对
+<code>Exp</code> 求值产生值，对 <code>Def</code>
+求值不产生值。两种求值都可能对环境产生副作用。最后，语义中没有对应物的
+<code>echo_level</code> 参数控制打印：取 ECHOING
+时，<code>evaldef</code> 打印顶层表达式的值和函数的名字；取 NOT_ECHOING
+时，不打印。</p>
+<h3 id="p069-lists-interface">列表接口</h3>
+<p>求值器的数据结构包含许多列表：名字、值、函数、表达式、单元测试都放入列表中。为保证安全，每种列表各有类型：<code>Namelist</code>、<code>Valuelist</code>、<code>Funclist</code>、<code>Explist</code>、<code>UnitTestlist</code>。这些类型都是递归类型：列表要么为空，要么是指向二元组
+<code>(hd, tl)</code> 的指针；<code>hd</code> 是首元素，<code>tl</code>
+是其余列表。空列表用空指针表示。各列表类型采用相同方式定义，例如：</p>
+<p>45d. ⟨example structure definitions for Impcore 45d⟩ ≡</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">struct</span> Explist <span class="op">{</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>    Exp hd<span class="op">;</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">struct</span> Explist <span class="op">*</span>tl<span class="op">;</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
+<p>片段名表示“Impcore 结构体定义示例”。</p>
+<p>类型定义由 Lua 脚本生成，脚本在头文件中搜索如下形式的行：</p>
+<p>List declaration pattern / 列表声明模式</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> Foo <span class="op">*</span>Foo<span class="op">;</span> <span class="co">// list of Foo</span></span></code></pre></div>
+<p>注释表示 Foo 的列表；此处保留原书模式。</p>
+<p>对每种列表，脚本还生成长度函数、元素提取函数、构造函数和打印函数，分别叫
+<code>lengthTL</code>、<code>nthTL</code>、<code>mkTL</code> 和
+<code>printTL</code>，其中 T 是列表类型的首字母。NULL
+列表长度为零，其他列表的长度是元素个数。元素从零编号；当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>≥</mo><mo>lengthTL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">n\ge\operatorname{lengthTL}(xs)</annotation></semantics></math>
+时，请求
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>nthTL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mi>s</mi><mo>,</mo><mi>n</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{nthTL}(xs,n)</annotation></semantics></math>
+是受检查的运行时错误。调用 <code>mkTL</code>
+创建一个新列表，把新元素放在表头，不修改原列表。</p>
+<p>列表函数的原型例如：</p>
+<p>46a. ⟨example function prototypes for Impcore 46a⟩ ≡</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> lengthEL<span class="op">(</span>Explist es<span class="op">);</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>Exp nthEL<span class="op">(</span>Explist es<span class="op">,</span> <span class="dt">unsigned</span> n<span class="op">);</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>Explist mkEL<span class="op">(</span>Exp e<span class="op">,</span> Explist es<span class="op">);</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>Explist popEL<span class="op">(</span>Explist es<span class="op">);</span></span></code></pre></div>
+<p>片段名表示“Impcore 函数原型示例”。</p>
+<p>所有列表类型的定义和函数原型都在解释器的 <code>all.h</code>
+中。这些代码重复很多，读起来乏味，但自动生成使这种重复尚可接受。ML
+的多态性则提供更简单的解决方法，见第 5 章。</p>
+<h3 id="p070-printing-interface">基础设施接口：打印</h3>
+<p>对定义求值之后，解释器打印名字或值。出错时，还可能需要打印有问题的表达式或定义。<code>printf</code>
+很容易打印字符串和数字，却不能直接打印表达式或定义，因此解释器使用
+<code>print</code>、<code>fprint</code> 代替
+<code>printf</code>、<code>fprintf</code>。补篇定义的这两个函数支持直接打印
+<code>Exp</code>、<code>Def</code>、<code>Name</code> 等。</p>
+<p>46b. ⟨shared function prototypes 43b⟩ +≡ · (S295a) · 43b ← → 47a</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> print<span class="op">(</span><span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>fmt<span class="op">,</span> <span class="op">...);</span> <span class="co">// print to standard output</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> fprint<span class="op">(</span><span class="dt">FILE</span> <span class="op">*</span>output<span class="op">,</span> <span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>fmt<span class="op">,</span> <span class="op">...);</span> <span class="co">// print to given file</span></span></code></pre></div>
+<p>注释分别表示“打印到标准输出”和“打印到指定文件”。</p>
+<p><code>print</code> 和 <code>fprint</code> 特意设计得类似
+<code>printf</code>、<code>fprintf</code>：<code>fmt</code>
+参数是包含“转换规格”的格式字符串。这里的转换规格与 <code>printf</code>
+的相似，但简单得多。每个规格只有两个字符：百分号后接
+<code>d</code>、<code>s</code>
+等转换说明符，不含标准规格中的减号、数字或点。Impcore 使用的规格见表
+1.6。约定小写说明符打印单个值，大写说明符打印列表。多数说明符取自打印对象的首字母，但
+<code>Def</code> 不能用 <code>%d</code>，因为 <code>%d</code>
+打印十进制整数的用法太根深蒂固了。因此用 <code>%t</code> 表示
+<code>Def</code>，t 来自 top level，即定义出现的“顶层”。</p>
+<p><code>print</code> 和 <code>fprint</code>
+不安全；传入的实参与对应转换说明符不一致，是不受检查的运行时错误。</p>
+<p><strong>表 1.6：impcore 的转换说明符</strong></p>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>说明符</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>%%</code></td>
+<td>打印百分号</td>
+</tr>
+<tr class="even">
+<td><code>%d</code></td>
+<td>以十进制打印整数</td>
+</tr>
+<tr class="odd">
+<td><code>%e</code></td>
+<td>打印 Exp</td>
+</tr>
+<tr class="even">
+<td><code>%f</code></td>
+<td>打印 Func</td>
+</tr>
+<tr class="odd">
+<td><code>%E</code></td>
+<td>打印 Explist（Exp 列表）</td>
+</tr>
+<tr class="even">
+<td><code>%n</code></td>
+<td>打印 Name</td>
+</tr>
+<tr class="odd">
+<td><code>%N</code></td>
+<td>打印 Namelist（Name 列表）</td>
+</tr>
+<tr class="even">
+<td><code>%p</code></td>
+<td>打印 Par（见附录 K）</td>
+</tr>
+<tr class="odd">
+<td><code>%P</code></td>
+<td>打印 Parlist（Par 列表）</td>
+</tr>
+<tr class="even">
+<td><code>%s</code></td>
+<td>打印 char*（字符串）</td>
+</tr>
+<tr class="odd">
+<td><code>%t</code></td>
+<td>打印 Def（t 表示定义出现的顶层）</td>
+</tr>
+<tr class="even">
+<td><code>%v</code></td>
+<td>打印 Value</td>
+</tr>
+<tr class="odd">
+<td><code>%V</code></td>
+<td>打印 Valuelist（Value 列表）</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="p070-errors-interface">基础设施接口：错误处理</h3>
+<p>遇到错误时，Impcore
+解释器调用错误处理接口中的函数，报告问题并恢复。一般而言，程序形式不合法、类型不正确或行为不良都会产生错误，但
+Impcore
+没有静态类型系统，所以只有形式不合法或行为不良的程序会触发错误：</p>
+<ul>
+<li>语法分析时检测到形式不合法的程序，调用 <code>synerror</code>
+发出语法错误信号。</li>
+<li>运行时检测到行为不良的程序，调用 <code>runerror</code>
+发出运行时错误信号。</li>
+</ul>
+<p>开始错误恢复之前，每个错误信号函数都打印一条信息，因此其接口类似
+<code>print</code>。但语法分析时和运行时可用的信息不同，所以
+<code>synerror</code> 与 <code>runerror</code> 的接口不同。</p>
+<p>较简单的是
+<code>runerror</code>。正常运行时，它打印到标准错误，然后用
+<code>longjmp</code> 跳转到 <code>errorjmp</code>。</p>
+<p>47a. ⟨shared function prototypes 43b⟩ +≡ · (S295a) · 46b ← → 47b</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> runerror<span class="op">(</span><span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>fmt<span class="op">,</span> <span class="op">...);</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="kw">extern</span> jmp_buf errorjmp<span class="op">;</span> <span class="co">// longjmp here on error</span></span></code></pre></div>
+<p>注释表示“出错时 longjmp 到这里”。</p>
+<p>单元测试时，<code>runerror</code> 处于测试模式，行为略有不同，见
+§F.5.1（原书补篇第 S182 页）。</p>
+<p><code>synerror</code> 类似
+<code>runerror</code>，但在格式字符串之前多接收一个
+<code>Sourceloc</code>
+类型的实参，记录出错时正在读取的源代码位置。该位置可以作为错误信息的一部分打印。</p>
+<p>47b. ⟨shared function prototypes 43b⟩ +≡ · (S295a) · 47a ← → 47c</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> synerror<span class="op">(</span>Sourceloc src<span class="op">,</span> <span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>fmt<span class="op">,</span> <span class="op">...);</span></span></code></pre></div>
+<p>与发出错误信号不同，错误处理通过对 <code>errorjmp</code> 调用
+<code>setjmp</code> 来实现。在任何错误信号函数之前，必须先调用
+<code>setjmp</code>。如果 C 调用栈中没有仍然有效的、使用
+<code>errorjmp</code> 的 <code>setjmp</code> 调用，此时调用
+<code>runerror</code> 或 <code>synerror</code>
+就是不受检查的运行时错误。</p>
+<p>常见运行时错误之一，是调用 Impcore
+函数时实参数量不正确。<code>checkargc</code> 检测这种错误，其参数
+<code>e</code> 保存可能出错的调用。</p>
+<p>47c. ⟨shared function prototypes 43b⟩ +≡ · (S295a) ← 47b</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> checkargc<span class="op">(</span>Exp e<span class="op">,</span> <span class="dt">int</span> expected<span class="op">,</span> <span class="dt">int</span> actual<span class="op">);</span></span></code></pre></div>
+<h2 id="p072-evaluator-implementation">1.6.2　求值器的实现</h2>
+<p>求值器实现 Impcore 的语义，由 <code>eval</code> 和
+<code>evaldef</code> 组成，分别对表达式和真正定义求值。</p>
+<h3 id="p072-evaluating-expressions">表达式求值</h3>
+<p>函数 <code>eval</code> 实现操作语义中的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>⇓</mo><annotation encoding="application/x-tex">\Downarrow</annotation></semantics></math>
+关系。调用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>eval</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{eval}(e,\xi,\phi,\rho)</annotation></semantics></math>
+找到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>，使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle</annotation></semantics></math>，执行
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>:=</mo><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho:=\rho&#39;</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mo>:=</mo><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi:=\xi&#39;</annotation></semantics></math>，并返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>。C
+代码通常不用希腊字母，因此采用以下英文名字：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>符号</th>
+<th>C 名字</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math></td>
+<td><code>globals</code>（全局变量）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math></td>
+<td><code>functions</code>（函数）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math></td>
+<td><code>formals</code>（形式参数）</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>eval</code> 与私有辅助函数 <code>evallist</code> 相互递归：</p>
+<p>48a. ⟨eval.c 48a⟩ ≡ → 48b</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> Valuelist evallist<span class="op">(</span>Explist es<span class="op">,</span> Valenv globals<span class="op">,</span> Funenv functions<span class="op">,</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>                         Valenv formals<span class="op">);</span></span></code></pre></div>
+<p>对表达式 <code>e</code> 求值时，首先对标签 <code>e-&gt;alt</code>
+使用 <code>switch</code>，确定其语法形式。</p>
+<p>48b. ⟨eval.c 48a⟩ +≡ · 48a ← → 51b</p>
+<div class="sourceCode" id="cb26"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>Value eval<span class="op">(</span>Exp e<span class="op">,</span> Valenv globals<span class="op">,</span> Funenv functions<span class="op">,</span> Valenv formals<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">switch</span> <span class="op">(</span>e<span class="op">-&gt;</span>alt<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> LITERAL<span class="op">:</span> ⟨evaluate e<span class="op">-&gt;</span>literal and <span class="cf">return</span> the result <span class="dv">48</span><span class="er">c</span>⟩</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> VAR<span class="op">:</span>     ⟨evaluate e<span class="op">-&gt;</span>var and <span class="cf">return</span> the result <span class="dv">49</span><span class="er">a</span>⟩</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> SET<span class="op">:</span>     ⟨evaluate e<span class="op">-&gt;</span>set and <span class="cf">return</span> the result <span class="dv">49</span><span class="er">b</span>⟩</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> IFX<span class="op">:</span>     ⟨evaluate e<span class="op">-&gt;</span>ifx and <span class="cf">return</span> the result <span class="dv">49</span><span class="er">c</span>⟩</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> WHILEX<span class="op">:</span>  ⟨evaluate e<span class="op">-&gt;</span>whilex and <span class="cf">return</span> the result <span class="dv">50</span><span class="er">a</span>⟩</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> BEGIN<span class="op">:</span>   ⟨evaluate e<span class="op">-&gt;</span>begin and <span class="cf">return</span> the result <span class="dv">50</span><span class="er">b</span>⟩</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> APPLY<span class="op">:</span>   ⟨evaluate e<span class="op">-&gt;</span>apply and <span class="cf">return</span> the result <span class="dv">50</span><span class="er">c</span>⟩</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>    assert<span class="op">(</span><span class="dv">0</span><span class="op">);</span></span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>七个引用片段名均表示“对相应的 e 字段求值并返回结果”。尖括号内容是
+Noweb 片段引用。</p>
+<p><code>eval</code>
+结尾的断言看似多余，其实并非如此：它帮助你我防止错误，也让 C
+编译器确信所有可能情况都已覆盖。</p>
+<p><code>eval</code> 按 <code>Exp</code>
+的语法形式分类分析。每个分支都参照操作语义编写：对每种语法形式，实现结论左侧具有该形式的规则。</p>
+<p>LITERAL 形式只出现在一条规则的结论中；标签 LITERAL 表示“字面量”。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(LITERAL)</mtext></mrow><annotation encoding="application/x-tex">\frac{}{\langle \operatorname{LITERAL}(v),\xi,\phi,\rho\rangle\Downarrow\langle v,\xi,\phi,\rho\rangle}\quad\text{(LITERAL)}</annotation></semantics></math></p>
+<p>实现直接返回字面值。</p>
+<p>48c. ⟨evaluate e-&gt;literal and return the result 48c⟩ ≡ · (48b)</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="cf">return</span> e<span class="op">-&gt;</span>literal<span class="op">;</span></span></code></pre></div>
+<p>VAR 形式出现在两条规则的结论中；FORMALVAR 和 GLOBALVAR
+分别表示“形式参数变量”和“全局变量”。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(FORMALVAR)</mtext></mrow><annotation encoding="application/x-tex">\frac{x\in\operatorname{dom}\rho}{\langle \operatorname{VAR}(x),\xi,\phi,\rho\rangle\Downarrow\langle \rho(x),\xi,\phi,\rho\rangle}\quad\text{(FORMALVAR)}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ξ</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ξ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(GLOBALVAR)</mtext></mrow><annotation encoding="application/x-tex">\frac{x\notin\operatorname{dom}\rho\quad x\in\operatorname{dom}\xi}{\langle \operatorname{VAR}(x),\xi,\phi,\rho\rangle\Downarrow\langle \xi(x),\xi,\phi,\rho\rangle}\quad\text{(GLOBALVAR)}</annotation></semantics></math></p>
+<p>只有前提成立才能使用规则，因此解释器调用
+<code>isvalbound(e-&gt;var, formals)</code> 检查
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho</annotation></semantics></math>。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\notin\operatorname{dom}\rho</annotation></semantics></math>
+且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><mi>ξ</mi></mrow><annotation encoding="application/x-tex">x\notin\operatorname{dom}\xi</annotation></semantics></math>，操作语义就会卡住，因此解释器发出错误信息。通俗地说，先在形式参数环境中查找
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>，再查全局环境。</p>
+<p>49a. ⟨evaluate e-&gt;var and return the result 49a⟩ ≡ · (48b)</p>
+<div class="sourceCode" id="cb28"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>isvalbound<span class="op">(</span>e<span class="op">-&gt;</span>var<span class="op">,</span> formals<span class="op">))</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> fetchval<span class="op">(</span>e<span class="op">-&gt;</span>var<span class="op">,</span> formals<span class="op">);</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span> <span class="cf">if</span> <span class="op">(</span>isvalbound<span class="op">(</span>e<span class="op">-&gt;</span>var<span class="op">,</span> globals<span class="op">))</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> fetchval<span class="op">(</span>e<span class="op">-&gt;</span>var<span class="op">,</span> globals<span class="op">);</span></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>    runerror<span class="op">(</span><span class="st">&quot;unbound variable %n&quot;</span><span class="op">,</span> e<span class="op">-&gt;</span>var<span class="op">);</span></span></code></pre></div>
+<p>错误信息表示“未绑定的变量”。</p>
+<p>对 <code>runerror</code> 的调用展示了可扩展打印器的便利：用
+<code>%n</code> 直接打印 <code>Name</code>，不必先转换为字符串。</p>
+<p>SET 形式非常相似，也有两条规则，也通过测试
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho</annotation></semantics></math>
+区分；FORMALASSIGN 和 GLOBALASSIGN
+分别表示“形式参数赋值”和“全局变量赋值”。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(FORMALASSIGN)</mtext></mrow><annotation encoding="application/x-tex">\frac{x\in\operatorname{dom}\rho\quad \langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle}{\langle \operatorname{SET}(x,e),\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\{x\mapsto v\}\rangle}\quad\text{(FORMALASSIGN)}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ξ</mi><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(GLOBALASSIGN)</mtext></mrow><annotation encoding="application/x-tex">\frac{x\notin\operatorname{dom}\rho\quad x\in\operatorname{dom}\xi\quad \langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle}{\langle \operatorname{SET}(x,e),\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;\{x\mapsto v\},\phi,\rho&#39;\rangle}\quad\text{(GLOBALASSIGN)}</annotation></semantics></math></p>
+<p>两条规则都要求前提
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle</annotation></semantics></math>，因此代码先对
+<code>e</code>（<code>e-&gt;set.exp</code>）求值，将所得值放入
+<code>v</code>。</p>
+<p>49b. ⟨evaluate e-&gt;set and return the result 49b⟩ ≡ · (48b)</p>
+<div class="sourceCode" id="cb29"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>    Value v <span class="op">=</span> eval<span class="op">(</span>e<span class="op">-&gt;</span>set<span class="op">.</span>exp<span class="op">,</span> globals<span class="op">,</span> functions<span class="op">,</span> formals<span class="op">);</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>isvalbound<span class="op">(</span>e<span class="op">-&gt;</span>set<span class="op">.</span>name<span class="op">,</span> formals<span class="op">))</span></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>        bindval<span class="op">(</span>e<span class="op">-&gt;</span>set<span class="op">.</span>name<span class="op">,</span> v<span class="op">,</span> formals<span class="op">);</span></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span> <span class="cf">if</span> <span class="op">(</span>isvalbound<span class="op">(</span>e<span class="op">-&gt;</span>set<span class="op">.</span>name<span class="op">,</span> globals<span class="op">))</span></span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>        bindval<span class="op">(</span>e<span class="op">-&gt;</span>set<span class="op">.</span>name<span class="op">,</span> v<span class="op">,</span> globals<span class="op">);</span></span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span></span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>        runerror<span class="op">(</span><span class="st">&quot;tried to set unbound variable %n in %e&quot;</span><span class="op">,</span> e<span class="op">-&gt;</span>set<span class="op">.</span>name<span class="op">,</span> e<span class="op">);</span></span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> v<span class="op">;</span></span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>错误信息表示“在表达式中试图给未绑定的变量赋值”。</p>
+<p>IF 形式出现在两条规则的结论中；IFTRUE 和 IFFALSE
+分别表示“条件为真”和“条件为假”。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mspace width="1.0em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mo>≠</mo><mn>0</mn><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(IFTRUE)</mtext></mrow><annotation encoding="application/x-tex">\frac{\langle e_1,\xi,\phi,\rho\rangle\Downarrow\langle v_1,\xi&#39;,\phi,\rho&#39;\rangle\quad v_1\ne0\quad \langle e_2,\xi&#39;,\phi,\rho&#39;\rangle\Downarrow\langle v_2,\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle}{\langle \operatorname{IF}(e_1,e_2,e_3),\xi,\phi,\rho\rangle\Downarrow\langle v_2,\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle}\quad\text{(IFTRUE)}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mspace width="1.0em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>3</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>3</mn></msub><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>3</mn></msub><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(IFFALSE)</mtext></mrow><annotation encoding="application/x-tex">\frac{\langle e_1,\xi,\phi,\rho\rangle\Downarrow\langle v_1,\xi&#39;,\phi,\rho&#39;\rangle\quad v_1=0\quad \langle e_3,\xi&#39;,\phi,\rho&#39;\rangle\Downarrow\langle v_3,\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle}{\langle \operatorname{IF}(e_1,e_2,e_3),\xi,\phi,\rho\rangle\Downarrow\langle v_3,\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle}\quad\text{(IFFALSE)}</annotation></semantics></math></p>
+<p>两条规则的第一个前提相同：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e_1,\xi,\phi,\rho\rangle\Downarrow\langle v_1,\xi&#39;,\phi,\rho&#39;\rangle</annotation></semantics></math>。为取得
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>，代码递归调用
+<code>eval(e-&gt;ifx.cond, globals, functions, formals)</code>。这可能修改
+<code>globals</code> 和 <code>formals</code>，但不论
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">v_1=0</annotation></semantics></math>
+是否成立，修改都是安全的，因为两条规则的第三个前提都使用新环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>。将
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>
+与零比较，就能确定使用哪条规则；实现最后递归调用，对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>（<code>e-&gt;ifx.truex</code>）或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math>（<code>e-&gt;ifx.falsex</code>）求值。</p>
+<p>49c. ⟨evaluate e-&gt;ifx and return the result 49c⟩ ≡ · (48b)</p>
+<div class="sourceCode" id="cb30"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>eval<span class="op">(</span>e<span class="op">-&gt;</span>ifx<span class="op">.</span>cond<span class="op">,</span> globals<span class="op">,</span> functions<span class="op">,</span> formals<span class="op">)</span> <span class="op">!=</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> eval<span class="op">(</span>e<span class="op">-&gt;</span>ifx<span class="op">.</span>truex<span class="op">,</span> globals<span class="op">,</span> functions<span class="op">,</span> formals<span class="op">);</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> eval<span class="op">(</span>e<span class="op">-&gt;</span>ifx<span class="op">.</span>falsex<span class="op">,</span> globals<span class="op">,</span> functions<span class="op">,</span> formals<span class="op">);</span></span></code></pre></div>
+<p>WHILE 形式出现在两条规则的结论中；WHILEITERATE 和 WHILEEND
+分别表示“循环迭代”和“循环结束”。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mspace width="1.0em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mo>≠</mo><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mo>WHILE</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>3</mn></msub><mo>,</mo><mi>ξ</mi><mi>‴</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>‴</mi><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>WHILE</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>3</mn></msub><mo>,</mo><mi>ξ</mi><mi>‴</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>‴</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(WHILEITERATE)</mtext></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}\langle e_1,\xi,\phi,\rho\rangle\Downarrow\langle v_1,\xi&#39;,\phi,\rho&#39;\rangle\quad v_1\ne0\\\langle e_2,\xi&#39;,\phi,\rho&#39;\rangle\Downarrow\langle v_2,\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle\quad \langle \operatorname{WHILE}(e_1,e_2),\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle\Downarrow\langle v_3,\xi&#39;&#39;&#39;,\phi,\rho&#39;&#39;&#39;\rangle\end{gathered}}{\langle \operatorname{WHILE}(e_1,e_2),\xi,\phi,\rho\rangle\Downarrow\langle v_3,\xi&#39;&#39;&#39;,\phi,\rho&#39;&#39;&#39;\rangle}\quad\text{(WHILEITERATE)}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mspace width="1.0em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>WHILE</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>0</mn><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(WHILEEND)</mtext></mrow><annotation encoding="application/x-tex">\frac{\langle e_1,\xi,\phi,\rho\rangle\Downarrow\langle v_1,\xi&#39;,\phi,\rho&#39;\rangle\quad v_1=0}{\langle \operatorname{WHILE}(e_1,e_2),\xi,\phi,\rho\rangle\Downarrow\langle 0,\xi&#39;,\phi,\rho&#39;\rangle}\quad\text{(WHILEEND)}</annotation></semantics></math></p>
+<p>第一条规则的前提
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>WHILE</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>3</mn></msub><mo>,</mo><mi>ξ</mi><mi>‴</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>‴</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle\operatorname{WHILE}(e_1,e_2),\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle\Downarrow\langle v_3,\xi&#39;&#39;&#39;,\phi,\rho&#39;&#39;&#39;\rangle</annotation></semantics></math>
+可以通过递归调用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>eval</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><mi>…</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{eval}(e,\ldots)</annotation></semantics></math>
+实现。但
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+总是 while 循环，因此我把递归改为迭代来优化代码，避免长时间运行的 WHILE
+循环使 C 调用栈溢出。</p>
+<p>50a. ⟨evaluate e-&gt;whilex and return the result 50a⟩ ≡ · (48b)</p>
+<div class="sourceCode" id="cb31"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> <span class="op">(</span>eval<span class="op">(</span>e<span class="op">-&gt;</span>whilex<span class="op">.</span>cond<span class="op">,</span> globals<span class="op">,</span> functions<span class="op">,</span> formals<span class="op">)</span> <span class="op">!=</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>    eval<span class="op">(</span>e<span class="op">-&gt;</span>whilex<span class="op">.</span>exp<span class="op">,</span> globals<span class="op">,</span> functions<span class="op">,</span> formals<span class="op">);</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span></code></pre></div>
+<p>BEGIN 形式出现在两条规则的结论中；EMPTYBEGIN 表示“空 begin”，BEGIN
+表示“非空 begin”。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>BEGIN</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>0</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(EMPTYBEGIN)</mtext></mrow><annotation encoding="application/x-tex">\frac{}{\langle \operatorname{BEGIN}(),\xi,\phi,\rho\rangle\Downarrow\langle 0,\xi,\phi,\rho\rangle}\quad\text{(EMPTYBEGIN)}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>0</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>1</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>1</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>2</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mi>⋮</mi></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mi>n</mi></msub><mo>,</mo><msub><mi>ξ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mi>n</mi></msub><mo>,</mo><msub><mi>ξ</mi><mi>n</mi></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>BEGIN</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>ξ</mi><mn>0</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mi>n</mi></msub><mo>,</mo><msub><mi>ξ</mi><mi>n</mi></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(BEGIN)</mtext></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}\langle e_1,\xi_0,\phi,\rho_0\rangle\Downarrow\langle v_1,\xi_1,\phi,\rho_1\rangle\\\langle e_2,\xi_1,\phi,\rho_1\rangle\Downarrow\langle v_2,\xi_2,\phi,\rho_2\rangle\\\vdots\\\langle e_n,\xi_{n-1},\phi,\rho_{n-1}\rangle\Downarrow\langle v_n,\xi_n,\phi,\rho_n\rangle\end{gathered}}{\langle \operatorname{BEGIN}(e_1,e_2,\ldots,e_n),\xi_0,\phi,\rho_0\rangle\Downarrow\langle v_n,\xi_n,\phi,\rho_n\rangle}\quad\text{(BEGIN)}</annotation></semantics></math></p>
+<p>非空 BEGIN 通过遍历子表达式实现，将最后的值留在 <code>lastval</code>
+中。把 <code>lastval</code> 初始化为零，同一段代码也能实现空 BEGIN。</p>
+<p>50b. ⟨evaluate e-&gt;begin and return the result 50b⟩ ≡ · (48b)</p>
+<div class="sourceCode" id="cb32"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>    Value lastval <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span>Explist es <span class="op">=</span> e<span class="op">-&gt;</span>begin<span class="op">;</span> es<span class="op">;</span> es <span class="op">=</span> es<span class="op">-&gt;</span>tl<span class="op">)</span></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>        lastval <span class="op">=</span> eval<span class="op">(</span>es<span class="op">-&gt;</span>hd<span class="op">,</span> globals<span class="op">,</span> functions<span class="op">,</span> formals<span class="op">);</span></span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> lastval<span class="op">;</span></span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>函数应用出现在
+APPLYUSER（应用用户定义函数）的结论中，也出现在描述每个原语函数的规则中。具体实现哪条规则，取决于函数采用
+USERDEF 还是 PRIMITIVE 形式。给定名字为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>（<code>e-&gt;apply.name</code>）的函数，解释器查找
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\phi(f)</annotation></semantics></math>，存入局部变量
+<code>f</code>，从而得知其形式。</p>
+<p>50c. ⟨evaluate e-&gt;apply and return the result 50c⟩ ≡ · (48b)</p>
+<div class="sourceCode" id="cb33"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>    Func f<span class="op">;</span></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>    ⟨make f the function denoted by e<span class="op">-&gt;</span>apply<span class="op">.</span>name<span class="op">,</span> or call runerror <span class="dv">51</span><span class="er">a</span>⟩</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">switch</span> <span class="op">(</span>f<span class="op">.</span>alt<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> USERDEF<span class="op">:</span>  ⟨apply f<span class="op">.</span>userdef and <span class="cf">return</span> the result <span class="dv">51</span><span class="er">c</span>⟩</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> PRIMITIVE<span class="op">:</span> ⟨apply f<span class="op">.</span>primitive and <span class="cf">return</span> the result <span class="dv">52</span><span class="er">a</span>⟩</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">default</span><span class="op">:</span> assert<span class="op">(</span><span class="dv">0</span><span class="op">);</span></span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>引用分别表示“令 f 为 e-&gt;apply.name 指称的函数，否则调用
+runerror”“应用用户定义函数并返回结果”“应用原语函数并返回结果”。</p>
+<p>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+没有定义为函数，就产生运行时错误。</p>
+<p>51a. ⟨make f the function denoted by e-&gt;apply.name, or call
+runerror 51a⟩ ≡ · (50c)</p>
+<div class="sourceCode" id="cb34"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(!</span>isfunbound<span class="op">(</span>e<span class="op">-&gt;</span>apply<span class="op">.</span>name<span class="op">,</span> functions<span class="op">))</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>    runerror<span class="op">(</span><span class="st">&quot;call to undefined function %n in %e&quot;</span><span class="op">,</span> e<span class="op">-&gt;</span>apply<span class="op">.</span>name<span class="op">,</span> e<span class="op">);</span></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>f <span class="op">=</span> fetchfun<span class="op">(</span>e<span class="op">-&gt;</span>apply<span class="op">.</span>name<span class="op">,</span> functions<span class="op">);</span></span></code></pre></div>
+<p>错误信息表示“在表达式中调用了未定义的函数”。</p>
+<p>当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+是用户定义函数时，应用它与 <code>begin</code> 有共同之处：都要对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">e_1,\ldots,e_n</annotation></semantics></math>
+求值。不过，<code>begin</code> 只保留结果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mi>n</mi></msub><annotation encoding="application/x-tex">v_n</annotation></semantics></math>（原文称片段
+50b 中的变量
+<code>v</code>），函数应用则保留所有结果值，将它们绑定到一个新环境中。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>USER</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> all distinct</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>0</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>1</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mi>⋮</mi></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mi>n</mi></msub><mo>,</mo><msub><mi>ξ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mi>n</mi></msub><mo>,</mo><msub><mi>ξ</mi><mi>n</mi></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><msub><mi>ξ</mi><mi>n</mi></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>ξ</mi><mn>0</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(APPLYUSER)</mtext></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}\phi(f)=\operatorname{USER}(\langle x_1,\ldots,x_n\rangle,e)\\x_1,\ldots,x_n\text{ all distinct}\\\langle e_1,\xi_0,\phi,\rho_0\rangle\Downarrow\langle v_1,\xi_1,\phi,\rho_1\rangle\\\vdots\\\langle e_n,\xi_{n-1},\phi,\rho_{n-1}\rangle\Downarrow\langle v_n,\xi_n,\phi,\rho_n\rangle\\\langle e,\xi_n,\phi,\{x_1\mapsto v_1,\ldots,x_n\mapsto v_n\}\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle\end{gathered}}{\langle \operatorname{APPLY}(f,e_1,\ldots,e_n),\xi_0,\phi,\rho_0\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho_n\rangle}\quad\text{(APPLYUSER)}</annotation></semantics></math></p>
+<p>辅助函数 <code>evallist</code> 接收
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">e_1,\ldots,e_n</annotation></semantics></math>
+以及
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ξ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\xi_0</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\rho_0</annotation></semantics></math>，返回值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">v_1,\ldots,v_n</annotation></semantics></math>。它依次对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">e_1,\ldots,e_n</annotation></semantics></math>
+求值并修改环境，结束后 <code>globals</code> 为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ξ</mi><mi>n</mi></msub><annotation encoding="application/x-tex">\xi_n</annotation></semantics></math>，<code>formals</code>
+为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mi>n</mi></msub><annotation encoding="application/x-tex">\rho_n</annotation></semantics></math>。最后，<code>evallist</code>
+返回列表
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">v_1,\ldots,v_n</annotation></semantics></math>。</p>
+<p>51b. ⟨eval.c 48a⟩ +≡ · 48b ← → 53b</p>
+<div class="sourceCode" id="cb35"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> Valuelist evallist<span class="op">(</span>Explist es<span class="op">,</span> Valenv globals<span class="op">,</span> Funenv functions<span class="op">,</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>                         Valenv formals<span class="op">)</span></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>es <span class="op">==</span> NULL<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> NULL<span class="op">;</span></span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>        Value v <span class="op">=</span> eval<span class="op">(</span>es<span class="op">-&gt;</span>hd<span class="op">,</span> globals<span class="op">,</span> functions<span class="op">,</span> formals<span class="op">);</span></span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> mkVL<span class="op">(</span>v<span class="op">,</span> evallist<span class="op">(</span>es<span class="op">-&gt;</span>tl<span class="op">,</span> globals<span class="op">,</span> functions<span class="op">,</span> formals<span class="op">));</span></span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Impcore 的规则要求 <code>es-&gt;hd</code> 先于 <code>es-&gt;tl</code>
+求值。为了保证正确顺序，<code>eval(es-&gt;hd, ...)</code> 和
+<code>evallist(es-&gt;tl, ...)</code> 分别放在不同的 C
+语句中调用。若将两个调用都直接写成 <code>mkVL</code>
+的实参，就无法保证正确顺序。</p>
+<p>APPLYUSER 要求调用的实参数量恰好等于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+所期望的数量：形式参数列表和实参表达式列表的长度都为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>。但一般情况下两者可能不同：形式参数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">x_1,\ldots,x_n</annotation></semantics></math>
+存在 <code>xs</code> 中，实际值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">v_1,\ldots,v_m</annotation></semantics></math>
+存在 <code>vs</code> 中。<code>checkargc</code>
+确认长度相同后，就用它们创建新环境 <code>mkValenv(xs, vs)</code>，即
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{x_1\mapsto v_1,\ldots,x_n\mapsto v_n\}</annotation></semantics></math>，用于对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+的函数体求值。</p>
+<p>51c. ⟨apply f.userdef and return the result 51c⟩ ≡ · (50c)</p>
+<div class="sourceCode" id="cb36"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>    Namelist xs <span class="op">=</span> f<span class="op">.</span>userdef<span class="op">.</span>formals<span class="op">;</span></span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>    Valuelist vs <span class="op">=</span> evallist<span class="op">(</span>e<span class="op">-&gt;</span>apply<span class="op">.</span>actuals<span class="op">,</span> globals<span class="op">,</span> functions<span class="op">,</span> formals<span class="op">);</span></span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>    checkargc<span class="op">(</span>e<span class="op">,</span> lengthNL<span class="op">(</span>xs<span class="op">),</span> lengthVL<span class="op">(</span>vs<span class="op">));</span></span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> eval<span class="op">(</span>f<span class="op">.</span>userdef<span class="op">.</span>body<span class="op">,</span> globals<span class="op">,</span> functions<span class="op">,</span> mkValenv<span class="op">(</span>xs<span class="op">,</span> vs<span class="op">));</span></span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>每个原语函数由专门针对它的代码应用。将其名字与由已知字符串构造的名字比较，就能识别原语。适用于较大语言、更通用的原语实现技术，见第
+2 章（原书第 154 页）。</p>
+<p>52a. ⟨apply f.primitive and return the result 52a⟩ ≡ · (50c)</p>
+<div class="sourceCode" id="cb37"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>    Valuelist vs <span class="op">=</span> evallist<span class="op">(</span>e<span class="op">-&gt;</span>apply<span class="op">.</span>actuals<span class="op">,</span> globals<span class="op">,</span> functions<span class="op">,</span> formals<span class="op">);</span></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>f<span class="op">.</span>primitive <span class="op">==</span> strtoname<span class="op">(</span><span class="st">&quot;print&quot;</span><span class="op">))</span></span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>        ⟨apply Impcore primitive print to vs and <span class="cf">return</span> <span class="dv">52</span><span class="er">b</span>⟩</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span> <span class="cf">if</span> <span class="op">(</span>f<span class="op">.</span>primitive <span class="op">==</span> strtoname<span class="op">(</span><span class="st">&quot;println&quot;</span><span class="op">))</span></span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>        ⟨apply Impcore primitive println to vs and <span class="cf">return</span> S299c⟩</span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span> <span class="cf">if</span> <span class="op">(</span>f<span class="op">.</span>primitive <span class="op">==</span> strtoname<span class="op">(</span><span class="st">&quot;printu&quot;</span><span class="op">))</span></span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a>        ⟨apply Impcore primitive printu to vs and <span class="cf">return</span> S299d⟩</span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span></span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a>        ⟨apply arithmetic primitive to vs and <span class="cf">return</span> <span class="dv">52</span><span class="er">c</span>⟩</span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>引用分别表示“将 print、println、printu 或算术原语应用于 vs
+并返回”。</p>
+<p>这里只实现 <code>print</code>；<code>println</code> 和
+<code>printu</code> 见附录 K。</p>
+<p>52b. ⟨apply Impcore primitive print to vs and return 52b⟩ ≡ ·
+(52a)</p>
+<div class="sourceCode" id="cb38"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>    checkargc<span class="op">(</span>e<span class="op">,</span> <span class="dv">1</span><span class="op">,</span> lengthVL<span class="op">(</span>vs<span class="op">));</span></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>    Value v <span class="op">=</span> nthVL<span class="op">(</span>vs<span class="op">,</span> <span class="dv">0</span><span class="op">);</span></span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>    print<span class="op">(</span><span class="st">&quot;%v&quot;</span><span class="op">,</span> v<span class="op">);</span></span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> v<span class="op">;</span></span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>每个算术原语恰好需要两个实参，代码将其放入 C 变量 <code>v</code> 和
+<code>w</code>，原语名字的字符则放入 <code>s</code>。</p>
+<p>52c. ⟨apply arithmetic primitive to vs and return 52c⟩ ≡ · (52a)</p>
+<div class="sourceCode" id="cb39"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>    checkargc<span class="op">(</span>e<span class="op">,</span> <span class="dv">2</span><span class="op">,</span> lengthVL<span class="op">(</span>vs<span class="op">));</span></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>    Value v <span class="op">=</span> nthVL<span class="op">(</span>vs<span class="op">,</span> <span class="dv">0</span><span class="op">);</span></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>    Value w <span class="op">=</span> nthVL<span class="op">(</span>vs<span class="op">,</span> <span class="dv">1</span><span class="op">);</span></span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>s <span class="op">=</span> nametostr<span class="op">(</span>f<span class="op">.</span>primitive<span class="op">);</span></span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>    ⟨if operation s would overflow on v and w<span class="op">,</span> call runerror <span class="dv">53</span><span class="er">a</span>⟩</span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>    ⟨return a function of v and w determined by s <span class="dv">52</span><span class="er">d</span>⟩</span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>引用表示“若操作 s 对 v、w 运算会溢出，则调用 runerror”“返回由 s
+决定的 v、w 的函数值”。</p>
+<p>暂不考虑溢出，每个 Impcore 原语都能由对应的 C
+运算实现。原语的名字就是它的首字符 <code>s[0]</code>。</p>
+<p>52d. ⟨return a function of v and w determined by s 52d⟩ ≡ · (52c)</p>
+<div class="sourceCode" id="cb40"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>assert<span class="op">(</span>strlen<span class="op">(</span>s<span class="op">)</span> <span class="op">==</span> <span class="dv">1</span><span class="op">);</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a><span class="cf">switch</span> <span class="op">(</span>s<span class="op">[</span><span class="dv">0</span><span class="op">])</span> <span class="op">{</span></span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a><span class="cf">case</span> <span class="ch">&#39;&lt;&#39;</span><span class="op">:</span> <span class="cf">return</span> v <span class="op">&lt;</span> w<span class="op">;</span></span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a><span class="cf">case</span> <span class="ch">&#39;&gt;&#39;</span><span class="op">:</span> <span class="cf">return</span> v <span class="op">&gt;</span> w<span class="op">;</span></span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a><span class="cf">case</span> <span class="ch">&#39;=&#39;</span><span class="op">:</span> <span class="cf">return</span> v <span class="op">==</span> w<span class="op">;</span></span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a><span class="cf">case</span> <span class="ch">&#39;+&#39;</span><span class="op">:</span> <span class="cf">return</span> v <span class="op">+</span> w<span class="op">;</span></span>
+<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a><span class="cf">case</span> <span class="ch">&#39;-&#39;</span><span class="op">:</span> <span class="cf">return</span> v <span class="op">-</span> w<span class="op">;</span></span>
+<span id="cb40-8"><a href="#cb40-8" aria-hidden="true" tabindex="-1"></a><span class="cf">case</span> <span class="ch">&#39;*&#39;</span><span class="op">:</span> <span class="cf">return</span> v <span class="op">*</span> w<span class="op">;</span></span>
+<span id="cb40-9"><a href="#cb40-9" aria-hidden="true" tabindex="-1"></a><span class="cf">case</span> <span class="ch">&#39;/&#39;</span><span class="op">:</span> <span class="cf">if</span> <span class="op">(</span>w <span class="op">==</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb40-10"><a href="#cb40-10" aria-hidden="true" tabindex="-1"></a>              runerror<span class="op">(</span><span class="st">&quot;division by zero in %e&quot;</span><span class="op">,</span> e<span class="op">);</span></span>
+<span id="cb40-11"><a href="#cb40-11" aria-hidden="true" tabindex="-1"></a>          <span class="cf">return</span> v <span class="op">/</span> w<span class="op">;</span></span>
+<span id="cb40-12"><a href="#cb40-12" aria-hidden="true" tabindex="-1"></a><span class="cf">default</span><span class="op">:</span> assert<span class="op">(</span><span class="dv">0</span><span class="op">);</span></span>
+<span id="cb40-13"><a href="#cb40-13" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>错误信息表示“表达式中除以零”。</p>
+<p>但解释器不能忽略溢出的可能。Impcore 与 C
+的规则不同；如果算术运算的结果超出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><msup><mn>2</mn><mn>31</mn></msup></mrow><annotation encoding="application/x-tex">-2^{31}</annotation></semantics></math>
+到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>2</mn><mn>31</mn></msup><annotation encoding="application/x-tex">2^{31}</annotation></semantics></math>
+的范围，就引发受检查的运行时错误。附录 F 定义的 <code>checkarith</code>
+检测这个错误并发出信号。</p>
+<p>53a. ⟨if operation s would overflow on v and w, call runerror 53a⟩ ≡
+· (52c)</p>
+<div class="sourceCode" id="cb41"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>checkarith<span class="op">(</span>s<span class="op">[</span><span class="dv">0</span><span class="op">],</span> v<span class="op">,</span> w<span class="op">,</span> <span class="dv">32</span><span class="op">);</span></span></code></pre></div>
+<h3 id="p077-evaluating-definitions">真正定义的求值</h3>
+<p>如原书第 24 页所述，定义分为两类。真正定义因语言而异，Impcore
+的真正定义包括 <code>val</code> 和
+<code>define</code>。扩展定义为各语言共享，包括 <code>use</code> 和
+<code>check-expect</code>。真正定义有操作语义，扩展定义没有。真正定义由这里解释的代码求值，扩展定义则由补篇中的代码求值。</p>
+<p>真正定义上的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\to</annotation></semantics></math>
+关系由 <code>evaldef</code> 实现。调用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>evaldef</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>d</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mstyle mathvariant="normal"><mi>e</mi><mi>c</mi><mi>h</mi><mi>o</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{evaldef}(d,\xi,\phi,\mathrm{echo})</annotation></semantics></math>
+找到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\phi&#39;</annotation></semantics></math>，使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle d,\xi,\phi\rangle\to\langle\xi&#39;,\phi&#39;\rangle</annotation></semantics></math>，并修改环境的
+C 表示，使全局变量环境成为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>、函数环境成为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\phi&#39;</annotation></semantics></math>。如果
+<code>echo</code> 为 ECHOING，还会打印解释器对输入的响应。打印响应由
+<code>evaldef</code>
+负责，因为只有它能区分应打印值（EXP、VAL）还是名字（DEFINE）。</p>
+<p>与 <code>eval</code> 一样，<code>evaldef</code> 检查 <code>d</code>
+的语法形式，实现结论中具有该形式的规则。</p>
+<p>53b. ⟨eval.c 48a⟩ +≡ ← 51b</p>
+<div class="sourceCode" id="cb42"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> evaldef<span class="op">(</span>Def d<span class="op">,</span> Valenv globals<span class="op">,</span> Funenv functions<span class="op">,</span> Echo echo<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">switch</span> <span class="op">(</span>d<span class="op">-&gt;</span>alt<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> VAL<span class="op">:</span></span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>        ⟨evaluate d<span class="op">-&gt;</span>val<span class="op">,</span> mutating globals <span class="dv">53</span><span class="er">c</span>⟩</span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> EXP<span class="op">:</span></span>
+<span id="cb42-7"><a href="#cb42-7" aria-hidden="true" tabindex="-1"></a>        ⟨evaluate d<span class="op">-&gt;</span>exp and possibly print the result <span class="dv">54</span><span class="er">a</span>⟩</span>
+<span id="cb42-8"><a href="#cb42-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb42-9"><a href="#cb42-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> DEFINE<span class="op">:</span></span>
+<span id="cb42-10"><a href="#cb42-10" aria-hidden="true" tabindex="-1"></a>        ⟨evaluate d<span class="op">-&gt;</span>define<span class="op">,</span> mutating functions <span class="dv">54</span><span class="er">b</span>⟩</span>
+<span id="cb42-11"><a href="#cb42-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb42-12"><a href="#cb42-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb42-13"><a href="#cb42-13" aria-hidden="true" tabindex="-1"></a>    assert<span class="op">(</span><span class="dv">0</span><span class="op">);</span></span>
+<span id="cb42-14"><a href="#cb42-14" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>引用依次表示“对 d-&gt;val 求值，修改 globals”“对 d-&gt;exp
+求值，可能打印结果”“对 d-&gt;define 求值，修改 functions”。</p>
+<p>VAL 形式更新
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>；规则标签
+DEFINEGLOBAL 表示“定义全局变量”。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ξ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(DEFINEGLOBAL)</mtext></mrow><annotation encoding="application/x-tex">\frac{\langle e,\xi,\phi,\{\}\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle}{\langle\operatorname{VAL}(x,e),\xi,\phi\rangle\to\langle\xi&#39;\{x\mapsto v\},\phi\rangle}\quad\text{(DEFINEGLOBAL)}</annotation></semantics></math></p>
+<p>前提表明，值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+和环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>
+通过调用 <code>eval</code> 获得，该调用以空环境作为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>。结论保留新环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>，并在其中将表达式的值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+绑定到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>。值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+也可能被打印。</p>
+<p>53c. ⟨evaluate d-&gt;val, mutating globals 53c⟩ ≡ · (53b)</p>
+<div class="sourceCode" id="cb43"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>    Value v <span class="op">=</span> eval<span class="op">(</span>d<span class="op">-&gt;</span>val<span class="op">.</span>exp<span class="op">,</span> globals<span class="op">,</span> functions<span class="op">,</span> mkValenv<span class="op">(</span>NULL<span class="op">,</span> NULL<span class="op">));</span></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>    bindval<span class="op">(</span>d<span class="op">-&gt;</span>val<span class="op">.</span>name<span class="op">,</span> v<span class="op">,</span> globals<span class="op">);</span></span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>echo <span class="op">==</span> ECHOING<span class="op">)</span></span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>        print<span class="op">(</span><span class="st">&quot;%v</span><span class="sc">\n</span><span class="st">&quot;</span><span class="op">,</span> v<span class="op">);</span></span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>EXP 形式也更新
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>，就像定义
+<code>it</code> 一样；规则标签 EVALEXP 表示“对顶层表达式求值”。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>EXP</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ξ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mtext mathvariant="monospace">𝚒𝚝</mtext><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(EVALEXP)</mtext></mrow><annotation encoding="application/x-tex">\frac{\langle e,\xi,\phi,\{\}\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle}{\langle\operatorname{EXP}(e),\xi,\phi\rangle\to\langle\xi&#39;\{\texttt{it}\mapsto v\},\phi\rangle}\quad\text{(EVALEXP)}</annotation></semantics></math></p>
+<p>54a. ⟨evaluate d-&gt;exp and possibly print the result 54a⟩ ≡ ·
+(53b)</p>
+<div class="sourceCode" id="cb44"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>    Value v <span class="op">=</span> eval<span class="op">(</span>d<span class="op">-&gt;</span>exp<span class="op">,</span> globals<span class="op">,</span> functions<span class="op">,</span> mkValenv<span class="op">(</span>NULL<span class="op">,</span> NULL<span class="op">));</span></span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>    bindval<span class="op">(</span>strtoname<span class="op">(</span><span class="st">&quot;it&quot;</span><span class="op">),</span> v<span class="op">,</span> globals<span class="op">);</span></span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>echo <span class="op">==</span> ECHOING<span class="op">)</span></span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>        print<span class="op">(</span><span class="st">&quot;%v</span><span class="sc">\n</span><span class="st">&quot;</span><span class="op">,</span> v<span class="op">);</span></span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>DEFINE 形式更新
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>，实现可能打印所定义函数的名字；规则标签
+DEFINEFUNCTION 表示“定义函数”。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> all distinct</mtext></mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>DEFINE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="prefix">{</mo><mi>f</mi><mo>↦</mo><mo>USER</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(DEFINEFUNCTION)</mtext></mrow><annotation encoding="application/x-tex">\frac{x_1,\ldots,x_n\text{ all distinct}}{\langle\operatorname{DEFINE}(f,\langle x_1,\ldots,x_n\rangle,e),\xi,\phi\rangle\to\langle\xi,\phi\{f\mapsto\operatorname{USER}(\langle x_1,\ldots,x_n\rangle,e)\}\rangle}\quad\text{(DEFINEFUNCTION)}</annotation></semantics></math></p>
+<p>54b. ⟨evaluate d-&gt;define, mutating functions 54b⟩ ≡ · (53b)</p>
+<div class="sourceCode" id="cb45"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>bindfun<span class="op">(</span>d<span class="op">-&gt;</span>define<span class="op">.</span>name<span class="op">,</span> mkUserdef<span class="op">(</span>d<span class="op">-&gt;</span>define<span class="op">.</span>userfun<span class="op">),</span> functions<span class="op">);</span></span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>echo <span class="op">==</span> ECHOING<span class="op">)</span></span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>    print<span class="op">(</span><span class="st">&quot;%n</span><span class="sc">\n</span><span class="st">&quot;</span><span class="op">,</span> d<span class="op">-&gt;</span>define<span class="op">.</span>name<span class="op">);</span></span></code></pre></div>
+<p>求值器不检查
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">x_1,\ldots,x_n</annotation></semantics></math>
+是否两两不同；语法分析定义时，片段 S208e 的
+<code>check_def_duplicates</code> 已经检查了
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>。</p>
+<h2 id="p078-environment-implementation">1.6.3　环境的实现</h2>
+<p>环境用两个列表表示，一个保存名字，另一个保存对应的值，二者等长。（搜索树或散列表查找更快，但也更复杂。）</p>
+<p>54c. ⟨env.c 54c⟩ ≡ → 54d</p>
+<div class="sourceCode" id="cb46"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="kw">struct</span> Valenv <span class="op">{</span></span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>    Namelist xs<span class="op">;</span></span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>    Valuelist vs<span class="op">;</span></span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">// invariant: lists have the same length</span></span>
+<span id="cb46-5"><a href="#cb46-5" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
+<p>注释表示“不变式：两个列表长度相同”。</p>
+<p>采用这种表示，创建环境很简单。为防止不变式被破坏，代码断言
+<code>xs</code> 与 <code>vs</code> 等长。</p>
+<p>54d. ⟨env.c 54c⟩ +≡ · 54c ← → 55a</p>
+<div class="sourceCode" id="cb47"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>Valenv mkValenv<span class="op">(</span>Namelist xs<span class="op">,</span> Valuelist vs<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>    Valenv env <span class="op">=</span> malloc<span class="op">(</span><span class="kw">sizeof</span><span class="op">(*</span>env<span class="op">));</span></span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>    assert<span class="op">(</span>env <span class="op">!=</span> NULL<span class="op">);</span></span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a>    assert<span class="op">(</span>lengthNL<span class="op">(</span>xs<span class="op">)</span> <span class="op">==</span> lengthVL<span class="op">(</span>vs<span class="op">));</span></span>
+<span id="cb47-5"><a href="#cb47-5" aria-hidden="true" tabindex="-1"></a>    env<span class="op">-&gt;</span>xs <span class="op">=</span> xs<span class="op">;</span></span>
+<span id="cb47-6"><a href="#cb47-6" aria-hidden="true" tabindex="-1"></a>    env<span class="op">-&gt;</span>vs <span class="op">=</span> vs<span class="op">;</span></span>
+<span id="cb47-7"><a href="#cb47-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> env<span class="op">;</span></span>
+<span id="cb47-8"><a href="#cb47-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p><code>fetchval</code>、<code>isvalbound</code> 和
+<code>bindval</code> 都要搜索名字列表
+<code>xs</code>。底层搜索只在私有函数 <code>findval</code>
+中实现一次。给定名字 <code>x</code>，它搜索环境：找不到时返回
+NULL，找到时返回指向关联值的指针。这个指针可以用于测试是否绑定（<code>isvalbound</code>）、取得绑定的值（<code>fetchval</code>），或修改已有绑定（<code>bindval</code>）。</p>
+<p>55a. ⟨env.c 54c⟩ +≡ · 54d ← → 55b</p>
+<div class="sourceCode" id="cb48"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> Value<span class="op">*</span> findval<span class="op">(</span>Name x<span class="op">,</span> Valenv env<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>    Namelist xs<span class="op">;</span></span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a>    Valuelist vs<span class="op">;</span></span>
+<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span>xs<span class="op">=</span>env<span class="op">-&gt;</span>xs<span class="op">,</span> vs<span class="op">=</span>env<span class="op">-&gt;</span>vs<span class="op">;</span> xs <span class="op">&amp;&amp;</span> vs<span class="op">;</span> xs<span class="op">=</span>xs<span class="op">-&gt;</span>tl<span class="op">,</span> vs<span class="op">=</span>vs<span class="op">-&gt;</span>tl<span class="op">)</span></span>
+<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>x <span class="op">==</span> xs<span class="op">-&gt;</span>hd<span class="op">)</span></span>
+<span id="cb48-6"><a href="#cb48-6" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="op">&amp;</span>vs<span class="op">-&gt;</span>hd<span class="op">;</span></span>
+<span id="cb48-7"><a href="#cb48-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> NULL<span class="op">;</span></span>
+<span id="cb48-8"><a href="#cb48-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>存在与名字关联的值，就说明这个名字有绑定。</p>
+<p>55b. ⟨env.c 54c⟩ +≡ · 55a ← → 55c</p>
+<div class="sourceCode" id="cb49"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="dt">bool</span> isvalbound<span class="op">(</span>Name name<span class="op">,</span> Valenv env<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> findval<span class="op">(</span>name<span class="op">,</span> env<span class="op">)</span> <span class="op">!=</span> NULL<span class="op">;</span></span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>如果 <code>findval</code> 返回非空指针，就通过它取值。</p>
+<p>55c. ⟨env.c 54c⟩ +≡ · 55b ← → 55d</p>
+<div class="sourceCode" id="cb50"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>Value fetchval<span class="op">(</span>Name name<span class="op">,</span> Valenv env<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>    Value <span class="op">*</span>vp <span class="op">=</span> findval<span class="op">(</span>name<span class="op">,</span> env<span class="op">);</span></span>
+<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a>    assert<span class="op">(</span>vp <span class="op">!=</span> NULL<span class="op">);</span></span>
+<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="op">*</span>vp<span class="op">;</span></span>
+<span id="cb50-5"><a href="#cb50-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>可以在 <code>xs</code> 和 <code>vs</code>
+的开头插入新名字和值，向环境添加绑定。但这里可以优化：如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho</annotation></semantics></math>，就直接覆盖
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+的旧绑定，而非构造
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\rho\{x\mapsto v\}</annotation></semantics></math>
+来扩展
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>。这个优化之所以安全，仅仅因为任何
+Impcore
+程序都无法察觉它的存在。证明其安全性，需要推理操作语义规则，说明在出现
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\rho\{x\mapsto v\}</annotation></semantics></math>
+的任何上下文中，旧值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho(x)</annotation></semantics></math>
+都不会影响求值，见原书第 85 页练习 29。</p>
+<p>55d. ⟨env.c 54c⟩ +≡ ← 55c</p>
+<div class="sourceCode" id="cb51"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> bindval<span class="op">(</span>Name name<span class="op">,</span> Value val<span class="op">,</span> Valenv env<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>    Value <span class="op">*</span>vp <span class="op">=</span> findval<span class="op">(</span>name<span class="op">,</span> env<span class="op">);</span></span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>vp <span class="op">!=</span> NULL<span class="op">)</span></span>
+<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a>        <span class="op">*</span>vp <span class="op">=</span> val<span class="op">;</span> <span class="co">// safe optimization</span></span>
+<span id="cb51-5"><a href="#cb51-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb51-6"><a href="#cb51-6" aria-hidden="true" tabindex="-1"></a>        env<span class="op">-&gt;</span>xs <span class="op">=</span> mkNL<span class="op">(</span>name<span class="op">,</span> env<span class="op">-&gt;</span>xs<span class="op">);</span></span>
+<span id="cb51-7"><a href="#cb51-7" aria-hidden="true" tabindex="-1"></a>        env<span class="op">-&gt;</span>vs <span class="op">=</span> mkVL<span class="op">(</span>val<span class="op">,</span> env<span class="op">-&gt;</span>vs<span class="op">);</span></span>
+<span id="cb51-8"><a href="#cb51-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb51-9"><a href="#cb51-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>注释表示“安全的优化”。</p>
+<p>以上代码实现值环境。为保持类型安全，同样的数据结构和操作还用
+<code>Func</code> 代替 <code>Value</code> 再实现一次，代码见附录 K。</p>
+<p><em>译注：表 1.5 的定义判断将 ϕ′ 印作 ρ′，并将 evaldef 的首参写作 e
+而非 d，均照录。名字接口原文写 <code>Name*</code>，但
+<code>strtoname</code> 实际返回 <code>Name</code>。列表生成模板两处均写
+Foo，与实际列表声明不同。原书第 51 页称片段 50b 的变量为 v，实际是
+lastval。算术范围的上界不包含在内，见 APPLYADD。Noweb
+引用保留为引用，不展开为重复代码。</em></p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p><code>if</code> 和 <code>while</code>
+的备选形式叫 IFX、WHILEX，而非
+IF、WHILE，因为每种形式都对应一个同名小写的联合体字段。例如，<code>e</code>
+是 LITERAL 表达式时，字面 <code>Value</code> 位于
+<code>e-&gt;literal</code>。但结构体字段不能叫 <code>if</code> 或
+<code>while</code>，因为它们是保留字，只能标记 C 语法。因此使用
+IFX、WHILEX，你可以将其理解为“if 表达式”和“while 表达式”。类似地，IFX
+的两分支叫 <code>truex</code>、<code>falsex</code>，而非
+<code>true</code>、<code>false</code>。第 2 章还会使用
+LETX、LAMBDAX，而非 LET、LAMBDA，以便用 µScheme 编写 µScheme 解释器。<a
+href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2" role="doc-endnote"><p>分别为保存 <code>Value</code> 和保存
+<code>Func</code> 的环境定义不同的 C
+类型，能保证类型安全，代价是每个函数都要写两个基本相同的版本。在 C
+中，另一种选择是统一环境类型，保存 <code>void*</code>
+指针，再按需强制转换为 <code>Value*</code> 或
+<code>Func*</code>。这样不重复代码，却不安全：误把 <code>Value*</code>
+放进应保存 <code>Func*</code> 的环境，C
+编译器和运行时系统都无法检测。为了安全，我选择重复代码。第 5
+章展示如何在另一种实现语言 ML
+中，通过多态性同时避免重复并保证类型安全。C++、Java
+等语言也能获得类似结果。<a href="#fnref2" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="1.5.html" title="1.5 操作语义">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.7.html" title="1.7 再论操作语义：证明">下一章 →</a></nav>
+</main></body>
+</html>

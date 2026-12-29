@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.2 Typed Impcore 的类型检查解释器</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="6.1.html" title="6.1 Typed Impcore：静态类型的命令式核心">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.3.html" title="6.3 用数组扩展 Typed Impcore">下一章 →</a></nav>
+<p class="source">原 PDF 第 361-367 页 · 原书第 337、338、339、340、341、342、343 页</p>
+<h1 id="p361-type-checking-interpreter">6.2 Typed Impcore
+的类型检查解释器</h1>
+<p>Typed Impcore 的解释采用了第 5 章解释 µScheme
+时使用的技术，并增加了对类型的支持：除了表达式和定义的抽象语法之外，我还定义了类型的抽象语法，见代码片段
+⟨types for Typed Impcore
+331f⟩。由于这个类型系统十分简单，抽象语法也可以充当类型的内部表示。</p>
+<p>类型由新增的函数 <code>typeof</code> 和 <code>typdef</code>
+检查，读取—求值—打印循环会调用它们。这里给出的类型检查器只处理整数、布尔和
+unit 类型；数组类型留作练习。</p>
+<p><strong>表 6.2：Typed Impcore
+的类型系统与代码之间的对应关系</strong></p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>类型系统</th>
+<th>概念</th>
+<th>解释器</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math></td>
+<td>定义</td>
+<td><code>def</code>、<code>xdef</code> 或 <code>unit_test</code>（第
+333、S214 和 333 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math></td>
+<td>表达式</td>
+<td><code>exp</code>（第 332 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>,</mo><mi>f</mi></mrow><annotation encoding="application/x-tex">x,f</annotation></semantics></math></td>
+<td>名字</td>
+<td><code>name</code>（第 303 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math></td>
+<td>类型</td>
+<td><code>ty</code>（第 331 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub></mrow><annotation encoding="application/x-tex">\Gamma_\xi,\Gamma_\rho</annotation></semantics></math></td>
+<td>类型环境</td>
+<td><code>ty env</code>（第 304 和 331 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ϕ</mi></msub><annotation encoding="application/x-tex">\Gamma_\phi</annotation></semantics></math></td>
+<td>函数类型环境</td>
+<td><code>funty env</code>（第 304 和 331 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e:\tau</annotation></semantics></math></td>
+<td>对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+作类型检查</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>typeof</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\operatorname{typeof}(e,\Gamma_\xi,\Gamma_\phi,\Gamma_\rho)=\tau</annotation></semantics></math>，且常有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ty</mo><mspace width="0.222em"></mspace><mi>e</mi><mo>=</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\operatorname{ty}\ e=\tau</annotation></semantics></math>（第
+338 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msubsup><mi>Γ</mi><mi>ξ</mi><mi>′</mi></msubsup><mo>,</mo><msubsup><mi>Γ</mi><mi>ϕ</mi><mi>′</mi></msubsup><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle d,\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\xi^{\prime},\Gamma_\phi^{\prime}\rangle</annotation></semantics></math></td>
+<td>对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+作类型检查</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>typdef</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>d</mi><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>Γ</mi><mi>ξ</mi><mi>′</mi></msubsup><mo>,</mo><msubsup><mi>Γ</mi><mi>ϕ</mi><mi>′</mi></msubsup><mo>,</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{typdef}(d,\Gamma_\xi,\Gamma_\phi)=(\Gamma_\xi^{\prime},\Gamma_\phi^{\prime},s)</annotation></semantics></math>（第
+341 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>Γ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\Gamma</annotation></semantics></math></td>
+<td>是否已定义</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>find</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{find}(x,\Gamma)</annotation></semantics></math>
+终止且不引发异常（第 305 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\Gamma(x)</annotation></semantics></math></td>
+<td>类型查找</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>find</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{find}(x,\Gamma)</annotation></semantics></math>（第
+305 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>τ</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\Gamma\{x\mapsto\tau\}</annotation></semantics></math></td>
+<td>绑定</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>bind</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{bind}(x,\tau,\Gamma)</annotation></semantics></math>（第
+305 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\Gamma\{x_1\mapsto\tau_1,\ldots,x_n\mapsto\tau_n\}</annotation></semantics></math></td>
+<td>绑定</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>bindlist</mo><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{bindlist}([x_1,\ldots,x_n],[\tau_1,\ldots,\tau_n],\Gamma)</annotation></semantics></math>（第
+305 页）</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="p362-type-checking">6.2.1 类型检查</h2>
+<p>给定表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+以及一组类型环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ξ</mi></msub><annotation encoding="application/x-tex">\Gamma_\xi</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ϕ</mi></msub><annotation encoding="application/x-tex">\Gamma_\phi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ρ</mi></msub><annotation encoding="application/x-tex">\Gamma_\rho</annotation></semantics></math>，调用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>typeof</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{typeof}(e,\Gamma_\xi,\Gamma_\phi,\Gamma_\rho)</annotation></semantics></math>
+会返回一个类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>，使得
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e:\tau</annotation></semantics></math>。如果不存在这样的类型，<code>typeof</code>
+就引发 <code>TypeError</code> 异常（也可能是
+<code>NotFound</code>）。内部函数 <code>ty</code> 利用传给
+<code>typeof</code> 的环境计算
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的类型。</p>
+<p>338a. ⟨type checking for Typed Impcore 338a⟩ ≡ (S391a) 341b ▷</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>typeof : exp * ty env * funty env * ty env -&gt; ty</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>ty     : exp -&gt; ty</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> typeof (e, globals, functions, formals) =</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> ⟨function ty, checks <span class="kw">type</span> <span class="kw">of</span> expression given Γξ, Γϕ, Γρ 338b⟩</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">in</span>  ty e</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span></code></pre></div>
+<p>正如 <code>eval</code> 实现操作语义的规则，<code>ty</code>
+实现类型系统的规则。每条规则都列在实现它的代码之前。</p>
+<p>每个字面量的类型都是 <code>int</code>。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>INT</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(Literal)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{LITERAL}(v):\operatorname{INT}}\quad\text{(Literal)}
+</annotation></semantics></math></p>
+<p>338b. ⟨function ty, checks type of expression given Γξ, Γϕ, Γρ 338b⟩
+≡ (338a) 339a ▷</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> ty (LITERAL v) = INTTY</span></code></pre></div>
+<p>如果变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ρ</mi></msub><annotation encoding="application/x-tex">\Gamma_\rho</annotation></semantics></math>
+或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ξ</mi></msub><annotation encoding="application/x-tex">\Gamma_\xi</annotation></semantics></math>
+中已定义，它就有类型。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ρ</mi></msub></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(FormalVar)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{x\in\operatorname{dom}\Gamma_\rho}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{VAR}(x):\Gamma_\rho(x)}\quad\text{(FormalVar)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mspace width="2.0em"></mspace><mi>x</mi><mo>∈</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ξ</mi></msub></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(GlobalVar)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{x\notin\operatorname{dom}\Gamma_\rho\qquad x\in\operatorname{dom}\Gamma_\xi}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{VAR}(x):\Gamma_\xi(x)}\quad\text{(GlobalVar)}
+</annotation></semantics></math></p>
+<p>如果在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ρ</mi></msub><annotation encoding="application/x-tex">\Gamma_\rho</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ξ</mi></msub><annotation encoding="application/x-tex">\Gamma_\xi</annotation></semantics></math>
+中都找不到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>，类型检查器就引发
+<code>NotFound</code> 异常。</p>
+<p>339a. ⟨function ty, checks type of expression given Γξ, Γϕ, Γρ 338b⟩
++≡ (338a) ◁ 338b 339b ▷</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>  | ty (VAR x) = (find (x, formals) <span class="kw">handle</span> NotFound _ =&gt; find (x, globals))</span></code></pre></div>
+<p>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的类型相同，赋值 <code>(set x e)</code>
+就有类型，且赋值的类型就是这个共同的类型。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>x</mi><mo>∈</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mspace width="2.0em"></mspace><msub><mi>Γ</mi><mi>ρ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr></mtable><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(FormalAssign)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}x\in\operatorname{dom}\Gamma_\rho\qquad\Gamma_\rho(x)=\tau\\\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e:\tau\end{gathered}}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{SET}(x,e):\tau}\quad\text{(FormalAssign)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>x</mi><mo>∉</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mspace width="2.0em"></mspace><mi>x</mi><mo>∈</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mspace width="2.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr></mtable><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(GlobalAssign)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}x\notin\operatorname{dom}\Gamma_\rho\qquad x\in\operatorname{dom}\Gamma_\xi\qquad\Gamma_\xi(x)=\tau\\\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e:\tau\end{gathered}}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{SET}(x,e):\tau}\quad\text{(GlobalAssign)}
+</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的类型都通过递归调用 <code>ty</code> 得到。</p>
+<p>339b. ⟨function ty, checks type of expression given Γξ, Γϕ, Γρ 338b⟩
++≡ (338a) ◁ 339a 339d ▷</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>  | ty (SET (x, e)) =</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> <span class="kw">val</span> tau_x = ty (VAR x)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>            <span class="kw">val</span> tau_e = ty e</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>        <span class="kw">in</span>  <span class="kw">if</span> eqType (tau_x, tau_e) <span class="kw">then</span> tau_x</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>            <span class="kw">else</span> ⟨raise TypeError for an assignment 339c⟩</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span></span></code></pre></div>
+<p>当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的类型不同时——规格说明没有涵盖这种情况——<code>ty</code>
+会给出解释性的错误消息。构造这条消息比检查类型还要费事。</p>
+<p>339c. ⟨raise TypeError for an assignment 339c⟩ ≡ (339b)</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">raise</span> TypeError (<span class="st">&quot;Set variable &quot;</span> ^ x ^ <span class="st">&quot; of type &quot;</span> ^ typeString tau_x ^</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>                 <span class="st">&quot; to value of type &quot;</span> ^ typeString tau_e)</span></code></pre></div>
+<p>如果条件表达式的条件具有布尔类型，且两个分支的类型相同，那么条件表达式就有类型，且其类型就是两个分支的共同类型。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><mo>BOOL</mo><mspace width="2.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>2</mn></msub><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>3</mn></msub><mo>:</mo><mi>τ</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(If)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_1:\operatorname{BOOL}\qquad\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_2:\tau\qquad\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_3:\tau}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{IF}(e_1,e_2,e_3):\tau}\quad\text{(If)}
+</annotation></semantics></math></p>
+<p>这里同样有大部分代码用于错误消息。</p>
+<p>339d. ⟨function ty, checks type of expression given Γξ, Γϕ, Γρ 338b⟩
++≡ (338a) ◁ 339b 340a ▷</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>  | ty (IFX (e1, e2, e3)) =</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> <span class="kw">val</span> tau1 = ty e1</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>            <span class="kw">val</span> tau2 = ty e2</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>            <span class="kw">val</span> tau3 = ty e3</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>        <span class="kw">in</span>  <span class="kw">if</span> eqType (tau1, BOOLTY) <span class="kw">then</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>                <span class="kw">if</span> eqType (tau2, tau3) <span class="kw">then</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>                  tau2</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>                <span class="kw">else</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>                  <span class="kw">raise</span> TypeError</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>                    (<span class="st">&quot;In if expression, true branch has type &quot;</span> ^</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>                     typeString tau2 ^ <span class="st">&quot; but false branch has type &quot;</span> ^</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>                     typeString tau3)</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>            <span class="kw">else</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>                <span class="kw">raise</span> TypeError</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>                  (<span class="st">&quot;Condition in if expression has type &quot;</span> ^ typeString tau1 ^</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>                   <span class="st">&quot;, which should be &quot;</span> ^ typeString BOOLTY)</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span></span></code></pre></div>
+<p>如果 <code>while</code>
+循环的条件具有布尔类型，且循环体有类型——具体是什么类型无关紧要——那么这个
+<code>while</code> 循环就有类型，且类型为 <code>unit</code>。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><mo>BOOL</mo><mspace width="2.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>2</mn></msub><mo>:</mo><mi>τ</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>WHILE</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>UNIT</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(While)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_1:\operatorname{BOOL}\qquad\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_2:\tau}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{WHILE}(e_1,e_2):\operatorname{UNIT}}\quad\text{(While)}
+</annotation></semantics></math></p>
+<p>340a. ⟨function ty, checks type of expression given Γξ, Γϕ, Γρ 338b⟩
++≡ (338a) ◁ 339d 340b ▷</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>  | ty (WHILEX (e1, e2)) =</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> <span class="kw">val</span> tau1 = ty e1</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>            <span class="kw">val</span> tau2 = ty e2</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>        <span class="kw">in</span>  <span class="kw">if</span> eqType (tau1, BOOLTY) <span class="kw">then</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>                UNITTY</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>            <span class="kw">else</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>                <span class="kw">raise</span> TypeError (<span class="st">&quot;Condition in while expression has type &quot;</span> ^</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>                                 typeString tau1 ^ <span class="st">&quot;, which should be &quot;</span> ^</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>                                 typeString BOOLTY)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span></span></code></pre></div>
+<p>如果 <code>begin</code> 的所有子表达式都有类型，这个
+<code>begin</code>
+就有类型，且类型是其<em>最后一个</em>子表达式的类型。如果没有子表达式，其类型则为
+<code>unit</code>。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mspace width="2.0em"></mspace><mi>⋯</mi><mspace width="2.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mi>n</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>BEGIN</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(Begin)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_1:\tau_1\qquad\cdots\qquad\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_n:\tau_n}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{BEGIN}(e_1,\ldots,e_n):\tau_n}\quad\text{(Begin)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>BEGIN</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>UNIT</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(EmptyBegin)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{BEGIN}():\operatorname{UNIT}}\quad\text{(EmptyBegin)}
+</annotation></semantics></math></p>
+<p>实现使用了 Standard ML 基础库中的函数 <code>List.last</code>。</p>
+<p>340b. ⟨function ty, checks type of expression given Γξ, Γϕ, Γρ 338b⟩
++≡ (338a) ◁ 340a 340c ▷</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>  | ty (BEGIN es) =</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> <span class="kw">val</span> bodytypes = map ty es</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>        <span class="kw">in</span>  List.last bodytypes <span class="kw">handle</span> Empty =&gt; UNITTY</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span></span></code></pre></div>
+<p>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+的类型相同，相等性测试 <code>(= e1 e2)</code> 就有类型，且类型为
+<code>bool</code>。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>2</mn></msub><mo>:</mo><mi>τ</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>EQ</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>BOOL</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(Eq)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_1:\tau\qquad\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_2:\tau}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{EQ}(e_1,e_2):\operatorname{BOOL}}\quad\text{(Eq)}
+</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+的类型通过一个 ML 小技巧来计算：<code>val</code> 把名字对
+<code>(tau1, tau2)</code> 绑定到一对 ML 值。这与上面 <code>WHILEX</code>
+分支中分别计算 <code>tau1</code> 和 <code>tau2</code>
+的效果相同，但能突出两次计算的相似性，也能更有效地利用有限的纵向空间。</p>
+<p>340c. ⟨function ty, checks type of expression given Γξ, Γϕ, Γρ 338b⟩
++≡ (338a) ◁ 340b 340d ▷</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>  | ty (EQ (e1, e2)) =</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> <span class="kw">val</span> (tau1, tau2) = (ty e1, ty e2)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>        <span class="kw">in</span>  <span class="kw">if</span> eqType (tau1, tau2) <span class="kw">then</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>                BOOLTY</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>            <span class="kw">else</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>                <span class="kw">raise</span> TypeError (<span class="st">&quot;Equality sees values of different types &quot;</span> ^</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>                                 typeString tau1 ^ <span class="st">&quot; and &quot;</span> ^ typeString tau2)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span></span></code></pre></div>
+<p>如果 <code>print</code>
+表达式的子表达式类型正确，这个表达式就有类型，且类型为
+<code>unit</code>。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>PRINTLN</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>UNIT</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(Println)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e:\tau}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{PRINTLN}(e):\operatorname{UNIT}}\quad\text{(Println)}
+</annotation></semantics></math></p>
+<p>340d. ⟨function ty, checks type of expression given Γξ, Γϕ, Γρ 338b⟩
++≡ (338a) ◁ 340c 341a ▷</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>  | ty (PRINTLN e) = (ty e; UNITTY)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  | ty (PRINT   e) = (ty e; UNITTY)</span></code></pre></div>
+<p>如果函数应用中的函数在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ϕ</mi></msub><annotation encoding="application/x-tex">\Gamma_\phi</annotation></semantics></math>
+中已定义，且应用时实参的数目和类型都正确，那么这个函数应用就有类型。此时，应用的类型就是在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ϕ</mi></msub><annotation encoding="application/x-tex">\Gamma_\phi</annotation></semantics></math>
+中找到的函数类型的结果类型。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>Γ</mi><mi>ϕ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi><mspace width="2.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(Apply)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma_\phi(f)=\tau_1\times\cdots\times\tau_n\to\tau\qquad\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_i:\tau_i,\quad1\le i\le n}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{APPLY}(f,e_1,\ldots,e_n):\tau}\quad\text{(Apply)}
+</annotation></semantics></math></p>
+<p>如果函数应用的实参数目或类型不正确，补充材料中定义的函数
+<code>badParameter</code>
+会找出一个不合要求的参数，并构造一条错误消息。</p>
+<p>341a. ⟨function ty, checks type of expression given Γξ, Γϕ, Γρ 338b⟩
++≡ (338a) ◁ 340d</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>badParameter : <span class="dt">int</span> * ty <span class="dt">list</span> * ty <span class="dt">list</span> -&gt; &#39;a</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  | ty (APPLY (f, actuals)) =</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> <span class="kw">val</span> actualtypes                       = map ty actuals</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>            <span class="kw">val</span> FUNTY (formaltypes, resulttype) = find (f, functions)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>            ⟨definition <span class="kw">of</span> badParameter S392b⟩</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">in</span>  <span class="kw">if</span> eqTypes (actualtypes, formaltypes) <span class="kw">then</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>              resulttype</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>            <span class="kw">else</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>              badParameter (<span class="dv">1</span>, actualtypes, formaltypes)</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span></span></code></pre></div>
+<h2 id="p365-typechecking-definitions">6.2.2 定义的类型检查</h2>
+<p>定义
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+的类型判断具有形式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msubsup><mi>Γ</mi><mi>ϕ</mi><mi>′</mi></msubsup><mo>,</mo><msubsup><mi>Γ</mi><mi>ξ</mi><mi>′</mi></msubsup><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle d,\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\phi^{\prime},\Gamma_\xi^{\prime}\rangle</annotation></semantics></math>。这个判断通过一种静态分析来实现，我把它称为<em>为定义确定类型</em>。调用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>typdef</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>d</mi><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{typdef}(d,\Gamma_\xi,\Gamma_\phi)</annotation></semantics></math>
+返回三元组
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>Γ</mi><mi>ξ</mi><mi>′</mi></msubsup><mo>,</mo><msubsup><mi>Γ</mi><mi>ϕ</mi><mi>′</mi></msubsup><mo>,</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\Gamma_\xi^{\prime},\Gamma_\phi^{\prime},s)</annotation></semantics></math>，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
+是描述类型的字符串。</p>
+<p>341b. ⟨type checking for Typed Impcore 338a⟩ +≡ (S391a) ◁ 338a</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>typdef : def * ty env * funty env -&gt; ty env * funty env * <span class="dt">string</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> typdef (d, globals, functions) =</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">case</span> d</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>      <span class="kw">of</span> ⟨cases for typing definitions <span class="kw">in</span> Typed Impcore 341c⟩</span></code></pre></div>
+<p><code>typdef</code> 的每个分支实现定义
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+的一种语法形式。第一种形式是变量定义，它可以改变变量的值，但不能改变变量的类型。根据变量是否已经定义，规则分为两条。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><mi>x</mi><mo>∉</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ξ</mi></msub></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>τ</mi><mo stretchy="false" form="postfix">}</mo><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(NewVal)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\{\}\vdash e:\tau\qquad x\notin\operatorname{dom}\Gamma_\xi}{\langle\operatorname{VAL}(x,e),\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\xi\{x\mapsto\tau\},\Gamma_\phi\rangle}\quad\text{(NewVal)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>τ</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(OldVal)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\{\}\vdash e:\tau\qquad\Gamma_\xi(x)=\tau}{\langle\operatorname{VAL}(x,e),\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\xi,\Gamma_\phi\rangle}\quad\text{(OldVal)}
+</annotation></semantics></math></p>
+<p>适用哪条规则取决于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+是否已经定义。</p>
+<p>341c. ⟨cases for typing definitions in Typed Impcore 341c⟩ ≡ (341b)
+342b ▷</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>VAL (x, e) =&gt;</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">if</span> not (isbound (x, globals)) <span class="kw">then</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">val</span> tau = typeof (e, globals, functions, emptyEnv)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">in</span>  (bind (x, tau, globals), functions, typeString tau)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">else</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">val</span> tau&#39; = find (x, globals)</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> tau  = typeof (e, globals, functions, emptyEnv)</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">in</span>  <span class="kw">if</span> eqType (tau, tau&#39;) <span class="kw">then</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>          (globals, functions, typeString tau)</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>          ⟨raise TypeError <span class="kw">with</span> message about redefinition 342a⟩</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span></code></pre></div>
+<p>342a. ⟨raise TypeError with message about redefinition 342a⟩ ≡
+(341c)</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">raise</span> TypeError (<span class="st">&quot;Global variable &quot;</span> ^ x ^ <span class="st">&quot; of type &quot;</span> ^ typeString tau&#39; ^</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>                 <span class="st">&quot; may not be redefined with type &quot;</span> ^ typeString tau)</span></code></pre></div>
+<p>顶层表达式必须有类型，并且保持各环境不变。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>EXP</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(Exp)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\{\}\vdash e:\tau}{\langle\operatorname{EXP}(e),\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\xi,\Gamma_\phi\rangle}\quad\text{(Exp)}
+</annotation></semantics></math></p>
+<p>342b. ⟨cases for typing definitions in Typed Impcore 341c⟩ +≡ (341b)
+◁ 341c 342c ▷</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>  | EXP e =&gt;</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>      <span class="kw">let</span> <span class="kw">val</span> tau = typeof (e, globals, functions, emptyEnv)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>      <span class="kw">in</span>  (globals, functions, typeString tau)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>      <span class="kw">end</span></span></code></pre></div>
+<p>与变量定义一样，函数定义也有两条规则，取决于函数是否已经定义。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> are types</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>τ</mi><mi>f</mi></msub><mo>=</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>f</mi><mo>∉</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="prefix">{</mo><mi>f</mi><mo>↦</mo><msub><mi>τ</mi><mi>f</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>DEFINE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="prefix">{</mo><mi>f</mi><mo>↦</mo><msub><mi>τ</mi><mi>f</mi></msub><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(Define)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}\tau_1,\ldots,\tau_n\text{ are types}\\\tau_f=\tau_1\times\cdots\times\tau_n\to\tau\\f\notin\operatorname{dom}\Gamma_\phi\\\Gamma_\xi,\Gamma_\phi\{f\mapsto\tau_f\},\{x_1\mapsto\tau_1,\ldots,x_n\mapsto\tau_n\}\vdash e:\tau\end{gathered}}{\langle\operatorname{DEFINE}(f,(\langle x_1:\tau_1,\ldots,x_n:\tau_n\rangle,e:\tau)),\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\xi,\Gamma_\phi\{f\mapsto\tau_f\}\rangle}\quad\text{(Define)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> are types</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>Γ</mi><mi>ϕ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="prefix">{</mo><mi>f</mi><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>DEFINE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(Redefine)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}\tau_1,\ldots,\tau_n\text{ are types}\\\Gamma_\phi(f)=\tau_1\times\cdots\times\tau_n\to\tau\\\Gamma_\xi,\Gamma_\phi\{f\mapsto\tau_1\times\cdots\times\tau_n\to\tau\},\{x_1\mapsto\tau_1,\ldots,x_n\mapsto\tau_n\}\vdash e:\tau\end{gathered}}{\langle\operatorname{DEFINE}(f,(\langle x_1:\tau_1,\ldots,x_n:\tau_n\rangle,e:\tau)),\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\xi,\Gamma_\phi\rangle}\quad\text{(Redefine)}
+</annotation></semantics></math></p>
+<p>首先实现这些规则的共同部分：构造函数类型，求出函数体的类型（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>），再确认
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+等于语法中 <code>returns</code> 指定的类型。之后，代码才检查
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>∈</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub></mrow><annotation encoding="application/x-tex">f\in\operatorname{dom}\Gamma_\phi</annotation></semantics></math>，并据此完成处理。</p>
+<p>342c. ⟨cases for typing definitions in Typed Impcore 341c⟩ +≡ (341b)
+◁ 342b</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>  | DEFINE (f, {returns, formals, body}) =&gt;</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>      <span class="kw">let</span> <span class="kw">val</span> (fnames, ftys) = ListPair.unzip formals</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>          <span class="kw">val</span> def&#39;s_type    = FUNTY (ftys, returns)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>          <span class="kw">val</span> functions&#39;    = bind (f, def&#39;s_type, functions)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>          <span class="kw">val</span> formals       = mkEnv (fnames, ftys)</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>          <span class="kw">val</span> tau           = typeof (body, globals, functions&#39;, formals)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>      <span class="kw">in</span>  <span class="kw">if</span> eqType (tau, returns) <span class="kw">then</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>            <span class="kw">if</span> not (isbound (f, functions)) <span class="kw">then</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>              (globals, functions&#39;, funtyString def&#39;s_type)</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>            <span class="kw">else</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>              <span class="kw">let</span> <span class="kw">val</span> env&#39;s_type = find (f, functions)</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>              <span class="kw">in</span>  <span class="kw">if</span> eqFunty (env&#39;s_type, def&#39;s_type) <span class="kw">then</span></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>                    (globals, functions, funtyString def&#39;s_type)</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>                  <span class="kw">else</span></span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>                    <span class="kw">raise</span> TypeError</span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>                      (<span class="st">&quot;Function &quot;</span> ^ f ^ <span class="st">&quot; of type &quot;</span> ^ funtyString env&#39;s_type</span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>                       ^ <span class="st">&quot; may not be redefined with type &quot;</span> ^</span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a>                       funtyString def&#39;s_type)</span>
+<span id="cb16-19"><a href="#cb16-19" aria-hidden="true" tabindex="-1"></a>              <span class="kw">end</span></span>
+<span id="cb16-20"><a href="#cb16-20" aria-hidden="true" tabindex="-1"></a>          <span class="kw">else</span></span>
+<span id="cb16-21"><a href="#cb16-21" aria-hidden="true" tabindex="-1"></a>            <span class="kw">raise</span> TypeError (<span class="st">&quot;Body of function has type &quot;</span> ^ typeString tau ^</span>
+<span id="cb16-22"><a href="#cb16-22" aria-hidden="true" tabindex="-1"></a>                             <span class="st">&quot;, which does not match declared result type &quot;</span> ^</span>
+<span id="cb16-23"><a href="#cb16-23" aria-hidden="true" tabindex="-1"></a>                             <span class="st">&quot;of &quot;</span> ^ typeString returns)</span>
+<span id="cb16-24"><a href="#cb16-24" aria-hidden="true" tabindex="-1"></a>      <span class="kw">end</span></span></code></pre></div>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="6.1.html" title="6.1 Typed Impcore：静态类型的命令式核心">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.3.html" title="6.3 用数组扩展 Typed Impcore">下一章 →</a></nav>
+</main></body>
+</html>

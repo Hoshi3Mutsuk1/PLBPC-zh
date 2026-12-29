@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.6.1 具体语法</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="6.6.html" title="6.6 多态类型系统与 Typed µScheme">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.2.html" title="6.6.2 类型形成规则的替代：种类">下一章 →</a></nav>
+<p class="source">原 PDF 第 376-377 页 · 原书第 352、353 页</p>
+<h1 id="p376-concrete-syntax">6.6.1 Typed µScheme 的具体语法</h1>
+<p>Typed µScheme 与 µScheme 十分相似，但有以下区别：</p>
+<ul>
+<li><p>函数定义和 lambda 抽象的参数都需要类型标注。</p></li>
+<li><p>函数定义需要显式给出结果类型。</p></li>
+<li><p>所有 <code>letrec</code>
+表达式都需要为绑定的名字标注类型，而且每个名字只能绑定到一个 lambda
+抽象。</p></li>
+<li><p>µScheme 只有一种 <code>val</code> 形式，而 Typed µScheme
+提供两种形式：<code>val-rec</code>
+具有递归性，只能定义函数；<code>val</code>
+不具有递归性，可以定义任意类型的值。只有 <code>val-rec</code>
+形式需要类型标注。Typed µScheme 的 <code>val</code> 和
+<code>val-rec</code> 形式与 Standard ML 中对应的形式相似。</p></li>
+</ul>
+<p>Typed µScheme 的类型系统比 Typed Impcore 的更强大：</p>
+<ul>
+<li><p>Typed µScheme 增加了用 <code>forall</code>
+书写的量化类型。量化类型的值由一种新的表达式语法形式
+<code>type-lambda</code> 引入，并由新的语法形式 <code>@</code>
+消去。</p></li>
+<li><p>从语法上看，Typed µScheme
+不区分“类型”和“类型构造器”；两者都可以称为“类型”，也都属于语法类别
+<em>type-exp</em>。这个类别称为“类型层表达式”，其中也包含既不是类型也不是类型构造器的、形式不合法的无意义表达式，例如
+<code>(int int)</code>。</p></li>
+<li><p>在 Typed µScheme 中，只有函数的类型构造器需要专用语法；函数由
+<code>lambda</code>
+引入，由函数应用消去。其他类型构造器，如序对和数组，不需要新的语法或新的类型规则。它们被放入初始基，其操作以普通的（原语）函数实现。</p></li>
+</ul>
+<p>Typed µScheme 的语法见原书下一页的图 6.3。</p>
+<p><strong>图 6.3：Typed µScheme 的具体语法</strong></p>
+<pre class="text"><code>def          ::= (val variable-name exp)
+               | (val-rec [variable-name : type-exp] exp)
+               | (define type-exp function-name (formals) exp)
+               | exp
+               | (use file-name)
+               | unit-test
+
+unit-test    ::= (check-expect exp exp)
+               | (check-assert exp)
+               | (check-error exp)
+               | (check-type exp type-exp)
+               | (check-type-error def)
+
+exp          ::= literal
+               | variable-name
+               | (set variable-name exp)
+               | (if exp exp exp)
+               | (while exp exp)
+               | (begin {exp})
+               | (exp {exp})
+               | (let-keyword ({[variable-name exp]}) exp)
+               | (letrec [{([variable-name : type-exp] exp)}] exp)
+               | (lambda (formals) exp)
+               | (type-lambda [type-formals] exp)
+               | [@ exp {type-exp}]
+
+let-keyword  ::= let | let*
+formals      ::= {[variable-name : type-exp]}
+type-formals ::= {&#39;type-variable-name}
+
+type-exp     ::= type-constructor-name
+               | &#39;type-variable-name
+               | (forall ({&#39;type-variable-name}) type-exp)
+               | ({type-exp} -&gt; type-exp)
+               | (type-exp {type-exp})
+
+literal      ::= numeral | #t | #f | &#39;S-exp | (quote S-exp)
+S-exp        ::= literal | symbol-name | ({S-exp})</code></pre>
+<p><code>numeral</code> ::=
+仅由数字组成的词元，前面可以带有加号或减号</p>
+<p><code>*-name</code> ::=
+既不是括号、也不是数码串（<em>numeral</em>）、也不是以等宽字体显示的“保留”字之一的词元</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="6.6.html" title="6.6 多态类型系统与 Typed µScheme">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.2.html" title="6.6.2 类型形成规则的替代：种类">下一章 →</a></nav>
+</main></body>
+</html>

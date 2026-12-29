@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.9 实践 IV：用于多态的高阶函数</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="2.8.html" title="2.8 实践 III：列表上的高阶函数">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.10.html" title="2.10 实践 V：续文传递风格">下一章 →</a></nav>
+<p class="source">原 PDF 第 155-160 页 · 原书第 131、132、133、134、135、136 页</p>
+<h1 id="p155-higher-order-polymorphism">2.9 实践
+IV：用于多态的高阶函数</h1>
+<p>像 <code>filter</code> 这样的函数无需知道谓词 <code>p?</code>
+期待哪一种值。例如，<code>filter</code> 可以配合函数
+<code>even?</code>，从数字列表中选出元素；也可以配合函数
+<code>(o even? alist-pair-attribute)</code>，从含有符号—数字序对的关联列表中选出元素；还可以配合无数其他谓词与列表。能够用于多种不同类型的实参，使
+<code>filter</code>
+成为<em>多态</em>函数（见下一页边栏）。<code>exists?</code>、<code>all?</code>、<code>map</code>、<code>foldl</code>
+和 <code>foldr</code> 也是多态函数。相比之下，像 <code>&lt;</code>
+这样只适用于一种实参类型的函数是<em>单态</em>函数。多态函数特别容易复用。本节以集合操作与排序为例展示多态。</p>
+<p>如前面的代码片段 105a 和 105c
+所示，集合操作可以用递归函数实现。不过，使用高阶函数
+<code>exists?</code>、<code>curry</code> 和
+<code>foldl</code>，实现可以更简洁，也终将更容易理解。</p>
+<p><strong>131c. ⟨transcript
+95a⟩+≡</strong>（前接：131a；后续：133a）</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val emptyset &#39;())</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> member?     </span>(x s) (exists? ((curry <span class="kw">equal?</span>) x) s))</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> add-element </span>(x s) (<span class="kw">if</span> (member? x s) s (<span class="kw">cons</span> x s)))</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> union       </span>(s1 s2) (foldl add-element s1 s2))</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> set-of-list </span>(xs) (foldl add-element &#39;() xs))</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>-&gt; (set-of-list &#39;(a b c x y a))</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>(y x c b a)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>-&gt; (union &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>) &#39;(<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>))</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>(<span class="dv">8</span> <span class="dv">6</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>)</span></code></pre></div>
+<p>这些集合函数适用于原子的集合；由于 <code>member?</code> 调用
+<code>equal?</code>，它们也适用于原子列表的集合。但它们不适用于其他集合，如集合的集合或关联列表的集合；<code>equal?</code>
+对可判为相等的对象过于保守。</p>
+<blockquote>
+<p><strong>三种多态</strong></p>
+<p>程序员若能用一个漂亮的希腊词来表达“代码复用”，听起来会很聪明。不太聪明的是，至少三种不同的编程技术都叫“多态”。</p>
+<ul>
+<li>标准列表函数所体现的是<em>参数多态</em>。<a href="#fn1"
+class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>
+在参数多态中，无论实参类型如何，多态代码总以同样方式执行同一算法。参数多态是最简单的一种多态，虽然它与高阶函数结合时最有用，却不需要特殊的运行时机制也能实现。每一种函数式语言都以某种形式具有参数多态。</li>
+<li>Smalltalk 等面向对象语言（第 10
+章）还具有另一种多态，叫作<em>子类型多态</em>。在子类型多态中，代码处理不同类型的值时可能执行<em>不同</em>算法。例如，在支持子类型多态的语言中，正方形和圆形可以是不同类型的几何形状，但两者都可以实现
+<code>draw</code>
+函数。不过，圆形和正方形的绘制方式不同，使用的代码也不同。子类型多态通常需要某种对象或类系统来建立子类型；第
+10 章会给出例子。</li>
+<li>最后，在某些语言中，同一个符号可以代表互不相关的函数。例如在 Python
+中，符号 <code>+</code>
+既用于数字相加，也用于字符串连接。数字不是一种字符串，字符串也不是一种数字，两种算法也互不相关。尽管如此，<code>+</code>
+仍能处理不止一种实参类型，因此被视为多态。这种多态称为<em>特设多态</em>，不过英语圈的人往往称之为<em>重载</em>。第
+9 章会顺带介绍它。</li>
+</ul>
+<p>在面向对象的圈子里，单说“多态”通常指子类型多态，而参数多态常称为<em>泛型</em>。但对于彻头彻尾的函数式程序员，<em>泛型编程</em>意味着编写以<em>类型</em>为输入的递归函数。<a
+href="#fn2" class="footnote-ref" id="fnref2"
+role="doc-noteref"><sup>2</sup></a>
+如果只待在其中一个圈子，你很快就能掌握当地术语；但如果兴趣广泛，就得留心“泛型”一词。</p>
+</blockquote>
+<p>为解决上述问题，先关注关联列表的集合。若两个关联列表各自有相同的键和属性，<em>不论键—属性对的排列顺序如何</em>，就认为它们相等。换言之，在代码世界中，关联列表<em>表示为</em>键—属性对的<em>序列</em>，而它在概念世界中代表的是键—值对的<em>集合</em>。因此，当且仅当两个关联列表各自都包含对方的全部键—值对时，它们才相等：</p>
+<p><strong>133a. ⟨transcript
+95a⟩+≡</strong>（前接：131c；后续：134c）</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> sub-alist? </span>(al1 al2)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>     <span class="co">; all of al1&#39;s pairs are found in al2</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>     (all? (<span class="kw">lambda</span> (pair)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>             (<span class="kw">equal?</span> (alist-pair-attribute pair)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>                     (<span class="kw">find</span> (alist-pair-key pair) al2)))</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>           al1))</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> =alist? </span>(al1 al2)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">and</span> (sub-alist? al1 al2) (sub-alist? al2 al1)))</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>-&gt; (=alist? &#39;() &#39;())</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>-&gt; (=alist? &#39;((E coli) (I Magnin) (U Thant))</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>             &#39;((E coli) (I Ching)  (U Thant)))</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>-&gt; (=alist? &#39;((U Thant) (I Ching) (E coli))</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>             &#39;((E coli)  (I Ching) (U Thant)))</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span></code></pre></div>
+<p>注释 <code>all of al1's pairs are found in al2</code>
+表示“<code>al1</code> 的所有序对都能在 <code>al2</code>
+中找到”。译注：这里的 <code>find</code> 对缺键返回
+<code>'()</code>，因此当某个键的属性本身为 <code>'()</code>
+时，<code>=alist?</code> 可能把不同键的关联列表误判为相等；§2.10
+开头也明确指出 <code>find</code>
+无法区分这两种情况。此处保留原书代码。</p>
+<p>函数 <code>=alist?</code>
+使我们能够实现关联列表的集合，但没有规定具体怎样实现。错误的做法是另写一个用
+<code>=alist?</code> 代替 <code>equal?</code> 的
+<code>member?</code>，不妨叫它 <code>al-member?</code>。接着，由于
+<code>add-element</code> 调用 <code>member?</code>，还要另写一个用
+<code>al-member?</code> 代替 <code>member?</code> 的
+<code>add-element</code>。如此继续，最终除了 <code>emptyset</code>
+以外，一切都要重新实现。若有人还想要集合的集合，全部操作又得重新实现一遍。这样会把维护者带进地狱：多份集合实现使用几乎相同的代码，也都有相同的缺陷。例如，上面的实现在大集合上性能很差；若要改进性能，就得把同一改进做
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+遍。与其收集多份单态集合实现，不如用高阶函数编写一份多态实现。</p>
+<h2 id="p157-approaches-to-polymorphism">2.9.1 Scheme
+中实现多态的方法</h2>
+<p>在 Scheme
+中，多态集合函数有三种实现方式。三种方式都用到高阶函数：集合函数不直接使用
+<code>equal?</code>，而是使用存放在数据结构里或作为参数传入的相等谓词。三种方式的区别在于谓词存放的位置：</p>
+<ul>
+<li><p>最简单的方式，是给每个函数都增加一个参数，即相等谓词
+<code>my-equal?</code>。修改后的函数如下：</p>
+<p><strong>133b. ⟨polymorphic-set transcript
+133b⟩≡</strong>（S320c；后续：134a）</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> member? </span>(x s my-equal?)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>     (exists? ((curry my-equal?) x) s))</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>member?</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> add-element </span>(x s my-equal?)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (member? x s my-equal?) s (<span class="kw">cons</span> x s)))</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>add-element</span></code></pre></div>
+<p>每项操作都传入相等谓词，例如 <code>(member? x s equal?)</code> 或
+<code>(add-element x s =alist?)</code>，是客户代码的责任。这是沉重的负担。客户代码必须同时追踪集合及其相等谓词，确保每次传入同一个集合时，都始终一致地传入同一个相等谓词。</p></li>
+<li><p>将相等谓词和集合元素存放在一起，可以减轻这个负担。在第二种方式中，集合由含两个字段的记录表示：一个字段存相等谓词，另一个存元素列表。</p>
+<p><strong>134a. ⟨polymorphic-set transcript
+133b⟩+≡</strong>（S320c；前接：133b；后续：134b）</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>-&gt; (record aset <span class="op">[</span><span class="kw">eq?</span> elements<span class="op">]</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>-&gt; (val emptyset (<span class="kw">lambda</span> (my-equal?) (make-aset my-equal? &#39;())))</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> member? </span>(x s)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>     (exists? ((curry (aset-eq? s)) x) (aset-elements s)))</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> add-element </span>(x s)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (member? x s)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>         s</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>         (make-aset (aset-eq? s) (<span class="kw">cons</span> x (aset-elements s)))))</span></code></pre></div>
+<p>对关联列表的集合，可这样使用这些操作：</p>
+<p><strong>134b. ⟨polymorphic-set transcript
+133b⟩+≡</strong>（S320c；前接：134a）</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val alist-empty (emptyset =alist?))</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>-&gt; (val s (add-element &#39;((U Thant) (I Ching) (E coli)) alist-empty))</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>(make-aset &lt;function&gt; (((U Thant) (I Ching) (E coli))))</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>-&gt; (val s (add-element &#39;((Hello Dolly) (Goodnight Irene)) s))</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>(make-aset &lt;function&gt; (((Hello Dolly) (Goodnight Irene)) ((U Thant)<span class="op">...</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>-&gt; (val s (add-element &#39;((E coli) (I Ching) (U Thant)) s))</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>(make-aset &lt;function&gt; (((Hello Dolly) (Goodnight Irene)) ((U Thant)<span class="op">...</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>-&gt; (member? &#39;((Goodnight Irene) (Hello Dolly)) s)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span></code></pre></div>
+<p>这种方式最大的优点是，只有构造空集合时才需提供谓词。</p></li>
+<li><p>第二种方式带来了令人尴尬的运行时开销。每个集合都要包含相等谓词，增加了内存用量；而无论访问谓词还是元素，都要经过一层间接访问。它还给客户代码带来较轻但不容忽视的负担：凡可能建立空集合之处，都得传递相等谓词。</p>
+<p>第三种方式把相等谓词存放在<em>操作</em>中，以解决这些问题。每个操作由一个闭包表示，相等函数放在该闭包的环境中。译注：原文
+“placed the environment of that closure” 疑漏介词
+<code>in</code>，此处按语义译出。这样，集合本身不必额外占用内存，访问集合元素无需间接访问，从闭包获取相等谓词也比从集合获取更便宜。客户代码只需提供一次每种相等谓词，用它建立相应的专用操作。</p>
+<p>在采用第三种方式的集合实现中，函数 <code>set-ops-with</code>
+把相等谓词放入闭包，并返回一条集合操作记录。每项操作都针对给定的相等关系专门化。</p>
+<p><strong>134c. ⟨transcript
+95a⟩+≡</strong>（前接：133a；后续：135a）</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>-&gt; (record set-ops <span class="op">[</span>member? add-element<span class="op">]</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> set-ops-with </span>(my-equal?)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>     (make-set-ops</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">lambda</span> (x s) (exists? ((curry my-equal?) x) s)) <span class="co">; member?</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">lambda</span> (x s) <span class="co">; add-element</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">if</span> (exists? ((curry my-equal?) x) s) s (<span class="kw">cons</span> x s)))))</span></code></pre></div>
+<p>代码中 <code>; member?</code> 与 <code>; add-element</code>
+分别标明两项操作。将谓词 <code>=alist?</code> 传给
+<code>set-ops-with</code>，即可建立用于关联列表集合的专用操作。</p>
+<p><strong>135a. ⟨transcript
+95a⟩+≡</strong>（前接：134c；后续：135b）</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val alist-set-ops (set-ops-with =alist?))</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>-&gt; (val al-member?     (set-ops-member?     alist-set-ops))</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>-&gt; (val al-add-element (set-ops-add-element alist-set-ops))</span></code></pre></div>
+<p>使用这些操作时，无需再提及相等谓词。</p>
+<p><strong>135b. ⟨transcript
+95a⟩+≡</strong>（前接：135a；后续：135c）</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val emptyset &#39;())</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>-&gt; (val s (al-add-element &#39;((U Thant) (I Ching) (E coli)) emptyset))</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>(((U Thant) (I Ching) (E coli)))</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>-&gt; (val s (al-add-element &#39;((Hello Dolly) (Goodnight Irene)) s))</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>(((Hello Dolly) (Goodnight Irene)) ((U Thant) (I Ching) (E coli)))</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>-&gt; (val s (al-add-element &#39;((E coli) (I Ching) (U Thant)) s))</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>(((Hello Dolly) (Goodnight Irene)) ((U Thant) (I Ching) (E coli)))</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>-&gt; (al-member? &#39;((Goodnight Irene) (Hello Dolly)) s)</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span></code></pre></div></li>
+</ul>
+<h2 id="p159-polymorphic-higher-order-sort">2.9.2 多态高阶排序</h2>
+<p>排序是另一种广泛使用的多态算法。好的排序算法经过性能调优，而调优过的代码值得复用。排序函数的复用方式与集合函数相似：集合需要能处理集合元素的相等函数，排序则需要能处理列表元素的比较函数。因此，与集合操作一样，排序函数应当把比较函数作为参数。例如，多态高阶函数
+<code>mk-insertion-sort</code> 接受比较函数
+<code>lt?</code>，返回一个函数；该函数按照 <code>lt?</code>
+指定的顺序，将元素列表排为非降序。算法取自代码片段 101a。</p>
+<p><strong>135c. ⟨transcript
+95a⟩+≡</strong>（前接：135b；后续：135d）</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> mk-insertion-sort </span>(lt?)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">letrec</span> (<span class="op">[</span>insert (<span class="kw">lambda</span> (x xs)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>                        (<span class="kw">if</span> (<span class="kw">null?</span> xs)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>                            (list1 x)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>                            (<span class="kw">if</span> (lt? x (<span class="kw">car</span> xs))</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>                                (<span class="kw">cons</span> x xs)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>                                (<span class="kw">cons</span> (<span class="kw">car</span> xs) (insert x (<span class="kw">cdr</span> xs))))))<span class="op">]</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>              <span class="op">[</span>sort   (<span class="kw">lambda</span> (xs)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>                        (<span class="kw">if</span> (<span class="kw">null?</span> xs)</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>                            &#39;()</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>                            (insert (<span class="kw">car</span> xs) (sort (<span class="kw">cdr</span> xs)))))<span class="op">]</span>)</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>       sort))</span></code></pre></div>
+<p>这个定义是我们第一次见到 <code>letrec</code>。它类似
+<code>let</code>，但每个被绑定的名字都对其他被绑定名字可见。内部函数
+<code>sort</code> 和 <code>insert</code>
+都是递归的；由于两者定义在同一个 <code>letrec</code>
+中，也都可以调用对方。</p>
+<p>函数 <code>mk-insertion-sort</code>
+让排序变得灵活且容易复用。例如，给它适当的比较函数，就可以建立升序和降序排序函数。</p>
+<p><strong>135d. ⟨transcript
+95a⟩+≡</strong>（前接：135c；后续：137a）</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val sort-increasing (mk-insertion-sort <span class="op">&lt;</span>))</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>-&gt; (val sort-decreasing (mk-insertion-sort <span class="op">&gt;</span>))</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>-&gt; (sort-increasing &#39;(<span class="dv">6</span> <span class="dv">9</span> <span class="dv">1</span> <span class="dv">7</span> <span class="dv">4</span> <span class="dv">3</span> <span class="dv">8</span> <span class="dv">5</span> <span class="dv">2</span> <span class="dv">10</span>))</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span> <span class="dv">9</span> <span class="dv">10</span>)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>-&gt; (sort-decreasing &#39;(<span class="dv">6</span> <span class="dv">9</span> <span class="dv">1</span> <span class="dv">7</span> <span class="dv">4</span> <span class="dv">3</span> <span class="dv">8</span> <span class="dv">5</span> <span class="dv">2</span> <span class="dv">10</span>))</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>(<span class="dv">10</span> <span class="dv">9</span> <span class="dv">8</span> <span class="dv">7</span> <span class="dv">6</span> <span class="dv">5</span> <span class="dv">4</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">1</span>)</span></code></pre></div>
+<p>函数 <code>mk-insertion-sort</code> 实现的计算模式与
+<code>mk-rand</code>
+相同，但更实用：“只要告诉我什么情况下一个元素应该排在另一个元素前面，我就能排序元素列表。”它同样可以按长度排序列表、按字典序排序序对，或完成其他需要的排序。这就是多态高阶函数的威力。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"
+role="doc-endnote"><p>“参数”一词看起来可能来自函数的形参，或来自将函数作为形参传递。但这里的多态之所以叫“参数多态”，是因为<em>类型参数</em>；它们会在第
+6 章作为 Typed µScheme 语言的一部分得到正式定义。<a href="#fnref1"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2" role="doc-endnote"><p>这里不要求你理解这句话。<a
+href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="2.8.html" title="2.8 实践 III：列表上的高阶函数">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.10.html" title="2.10 实践 V：续文传递风格">下一章 →</a></nav>
+</main></body>
+</html>

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5.2 抽象语法与值</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="5.1.html" title="5.1 名字与环境，兼作 ML 入门">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="5.3.html" title="5.3 求值">下一章 →</a></nav>
+<p class="source">原 PDF 第 330-333 页 · 原书第 306、307、308、309 页</p>
+<h1 id="p330-abstract-syntax-and-values">5.2 抽象语法与值</h1>
+<p>抽象语法树可以包含字面值。一个值如果是闭包，也可以包含抽象语法树。因此，这两个类型相互递归，必须用
+<code>and</code> 一起定义。</p>
+<p>这里的类型用到了你可能见到的最复杂的定义嵌套。关键字
+<code>datatype</code> 定义一个新的代数数据类型；关键字
+<code>withtype</code> 引入一个与该数据类型相互递归的新类型缩写。前两个
+<code>and</code> 关键字定义另外两个代数数据类型，第三个 <code>and</code>
+关键字定义另一个类型缩写。整个嵌套中的所有定义都相互递归。</p>
+<p><strong>306.</strong> ⟨definitions of exp and value for µScheme 306⟩
+≡ (S380a)</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> exp = LITERAL <span class="kw">of</span> value</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>             | VAR     <span class="kw">of</span> name</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>             | SET     <span class="kw">of</span> name * exp</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>             | IFX     <span class="kw">of</span> exp * exp * exp</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>             | WHILEX  <span class="kw">of</span> exp * exp</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>             | BEGIN   <span class="kw">of</span> exp <span class="dt">list</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>             | APPLY   <span class="kw">of</span> exp * exp <span class="dt">list</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>             | LETX    <span class="kw">of</span> let_flavor * (name * exp) <span class="dt">list</span> * exp</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>             | LAMBDA  <span class="kw">of</span> lambda</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="kw">and</span> let_flavor = LET | LETREC | LETSTAR</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="kw">and</span>      value = SYM       <span class="kw">of</span> name</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>               | NUM       <span class="kw">of</span> <span class="dt">int</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>               | BOOLV     <span class="kw">of</span> <span class="dt">bool</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>               | NIL</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>               | PAIR      <span class="kw">of</span> value * value</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>               | CLOSURE   <span class="kw">of</span> lambda * value <span class="dt">ref</span> env</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>               | PRIMITIVE <span class="kw">of</span> primitive</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="kw">withtype</span> primitive = exp * value <span class="dt">list</span> -&gt; value <span class="co">(* raises RuntimeError *)</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>     <span class="kw">and</span> lambda    = name <span class="dt">list</span> * exp</span></code></pre></div>
+<p>这些表示与 C 中的相同，但有以下例外：</p>
+<ul>
+<li>在 <code>LETX</code>
+表达式中，绑定用序对的列表表示，而不是用两个列表组成的序对表示，和环境一样。</li>
+<li>在原语函数的表示中，不再需要整数标记。如下文第 5.4 节所示，ML
+的高阶函数使我们很容易创建共享代码的原语组。只有在打印时需要区分不同原语，标记才有用。</li>
+<li><code>exp</code>、<code>value</code> 和 <code>lambda</code>
+的字段都没有名字。我们通过模式匹配来引用这些字段，而不是按名字引用。</li>
+</ul>
+<p>原语函数出错时会抛出 <code>RuntimeError</code> 异常，这在 ML
+中相当于调用 <code>runerror</code>。代码中的注释
+<code>raises RuntimeError</code> 正是说原语可能抛出这个异常。</p>
+<p>真正的定义与 C 代码中的相同，不过字段仍然没有名字。</p>
+<p><strong>307a.</strong> ⟨definition of def for µScheme 307a⟩ ≡
+(S380a)</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> def = VAL    <span class="kw">of</span> name * exp</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>             | EXP    <span class="kw">of</span> exp</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>             | DEFINE <span class="kw">of</span> name * lambda</span></code></pre></div>
+<p>单元测试和其他扩展定义放在附录 O 中。</p>
+<p>本节余下部分定义一些作用于值的实用函数。</p>
+<h2 id="p331-string-conversion">字符串转换</h2>
+<p>ML 提供了创建、操作和组合字符串的函数，代替
+<code>printf</code>。因此，本章用字符串转换函数构造字符串，而不采用类似第
+1 章可扩展 <code>print</code> 函数的方式。这里展示一个例子：把 ML
+值转换为字符串的
+<code>valueString</code>。其他字符串转换函数放在补充材料中。</p>
+<p>函数 <code>valueString</code> 主要处理 S
+表达式。原子很容易转换，但对于由 cons
+单元（<code>PAIR</code>）组成的列表，需要小心处理；<code>cdr</code>
+由递归函数 <code>tail</code> 转换，它实现的列表打印算法与 C
+代码相同。（这个算法可追溯到 McCarthy，在第 S332 页由 C 函数
+<code>printtail</code> 实现。）函数 <code>tail</code> 定义在
+<code>valueString</code> 内部，并与它相互递归。</p>
+<p><strong>307b.</strong> ⟨definition of valueString for µScheme, Typed
+µScheme, and nano-ML 307b⟩ ≡ (S380a)</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> valueString (SYM v)         = v</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  | valueString (NUM n)         = intString n</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  | valueString (BOOLV b)       = <span class="kw">if</span> b <span class="kw">then</span> <span class="st">&quot;#t&quot;</span> <span class="kw">else</span> <span class="st">&quot;#f&quot;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  | valueString (NIL)           = <span class="st">&quot;()&quot;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  | valueString (PAIR (car, cdr)) =</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>       <span class="kw">let</span> <span class="kw">fun</span> tail (PAIR (car, cdr)) = <span class="st">&quot; &quot;</span> ^ valueString car ^ tail cdr</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>             | tail NIL = <span class="st">&quot;)&quot;</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>             | tail v = <span class="st">&quot; . &quot;</span> ^ valueString v ^ <span class="st">&quot;)&quot;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>       <span class="kw">in</span>  <span class="st">&quot;(&quot;</span> ^ valueString car ^ tail cdr</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>       <span class="kw">end</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  | valueString (CLOSURE   _) = <span class="st">&quot;&lt;function&gt;&quot;</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  | valueString (PRIMITIVE _) = <span class="st">&quot;&lt;function&gt;&quot;</span></span></code></pre></div>
+<pre class="text"><code>valueString : value -&gt; string</code></pre>
+<p>函数 <code>valueString</code>
+展示了模式匹配。它接收一个实参，并根据实参的形式分类讨论。每一种情况对应
+<code>valueString</code> 定义中的一个分支；<code>value</code>
+类型的每个数据类型构造器都对应一个分支。在 <code>=</code>
+左边，每个分支都包含一个<em>模式</em>，把数据类型构造器应用于一个变量、一对变量或特殊的“通配符”模式
+<code>_</code>（下划线）。每个变量都会被引入环境，可供分支右侧使用，就像通过
+µScheme 的 <code>let</code> 或 ML 的 <code>val</code>
+绑定了一样；通配符则不会。</p>
+<p>从 C 程序员的角度看，模式匹配把 <code>switch</code>
+语句与对局部变量的赋值结合起来。这种记法很讨人喜欢；例如，匹配
+<code>BOOLV</code> 和 <code>PAIR</code> 时，比起 C 中必须写的
+<code>v.u.boolv</code> 和 <code>v.u.pair.car</code>，我更喜欢
+<code>b</code> 和 <code>car</code>。我尤其喜欢的一点是，变量
+<code>b</code> 和 <code>car</code> 只能在有意义的地方使用。在 C 中，只要
+<code>v</code> 的类型为 <code>Value</code>，<code>v.u.pair.car</code>
+就会被接受；但如果 <code>v</code> 不是序对，对其 <code>car</code>
+的引用就没有意义（对它求值会造成不受检查的运行时错误）。在 ML
+中，只有有意义的引用才会被接受。</p>
+<h2 id="p332-embedding-and-projection">嵌入与投影</h2>
+<p>在解释器内部，有时需要在 µScheme 值与其他类型的 ML 值之间转换。</p>
+<ul>
+<li>补充材料中定义的语法分析器看到引号和括号时，会产生一个由
+<code>[]</code> 和 <code>::</code> 组合表示的原生 ML 列表，其中的元素是
+S 表达式。但求值器需要的是由 <code>NIL</code> 和 <code>PAIR</code>
+组合表示的 µScheme 列表。</li>
+<li>对 µScheme <code>if</code> 表达式中的条件求值时，求值器产生一个
+µScheme 值。但要用原生 ML 的 <code>if</code>
+表达式检验该值，求值器需要一个原生 ML 布尔值。</li>
+</ul>
+<p>使用在两种语言之间转换值的函数，就能满足这些需求。只要用一种语言实现或描述另一种语言，就会出现类似需求。为了分清这两种语言，我们通常借助术语：</p>
+<ul>
+<li>被实现或描述的语言，在这里是 µScheme，称为<em>对象语言</em>。</li>
+<li>用来描述或实现的语言，在这里是 ML，称为<em>元语言</em>。（ML
+这个名字其实就是“metalanguage”，即“元语言”的缩写。）</li>
+</ul>
+<p>例如，要在对象语言与元语言之间转换整数，我们使用一对分别称为<em>嵌入</em>和<em>投影</em>的函数。嵌入把元语言的整数放入对象语言，将
+<code>int</code> 转换为
+<code>value</code>。投影从对象语言中提取元语言的整数，将
+<code>value</code> 转换为
+<code>int</code>。如果这个值不能解释为整数，投影就会失败。<a href="#fn1"
+class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>
+整数的嵌入／投影函数对定义如下：</p>
+<p><strong>308a.</strong> ⟨utility functions on values (µScheme, Typed
+µScheme, nano-ML) 308a⟩ ≡ (S379) 308b ▷</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> embedInt n = NUM n</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> projectInt (NUM n) = n</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  | projectInt v =</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        <span class="kw">raise</span> RuntimeError (<span class="st">&quot;value &quot;</span> ^ valueString v ^ <span class="st">&quot; is not an integer&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>embedInt   : int   -&gt; value
+projectInt : value -&gt; int</code></pre>
+<p>布尔值的嵌入与投影略有不同；与某些投影函数不同，<code>projectBool</code>
+是<em>全函数</em>：它总会成功。函数 <code>projectBool</code> 体现了
+µScheme 的操作语义，即把除 <code>#f</code> 以外的任何值都视为真值。<a
+href="#fn2" class="footnote-ref" id="fnref2"
+role="doc-noteref"><sup>2</sup></a></p>
+<p><strong>308b.</strong> ⟨utility functions on values (µScheme, Typed
+µScheme, nano-ML) 308a⟩ +≡ (S379) ◁ 308a 308c ▷</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> embedBool b = BOOLV b</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> projectBool (BOOLV <span class="kw">false</span>) = <span class="kw">false</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  | projectBool _            = <span class="kw">true</span></span></code></pre></div>
+<pre class="text"><code>embedBool   : bool  -&gt; value
+projectBool : value -&gt; bool</code></pre>
+<p>第 2
+章使用了相同的布尔投影函数，只是没有使用这些术语；在那里，投影函数叫作
+<code>istrue</code>。</p>
+<p>把 ML 的 <code>::</code> 和 <code>[]</code> 转换为 µScheme 的
+<code>PAIR</code> 和
+<code>NIL</code>，就能把一个值的列表嵌入为单个值。相应的投影留作练习
+4。</p>
+<p><strong>308c.</strong> ⟨utility functions on values (µScheme, Typed
+µScheme, nano-ML) 308a⟩ +≡ (S379) ◁ 308b</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> embedList []     = NIL</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  | embedList (h::t) = PAIR (h, embedList t)</span></code></pre></div>
+<pre class="text"><code>embedList : value list -&gt; value</code></pre>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"
+role="doc-endnote"><p>一般来说，我们把较小的集合嵌入较大的集合。嵌入不会失败，投影却可能失败。数学家会说，从
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
+到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">S&#39;</annotation></semantics></math>
+的嵌入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+是一个从
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>→</mo><mi>S</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">S \to S&#39;</annotation></semantics></math>
+的单射。相应的投影
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>π</mi><mi>e</mi></msub><annotation encoding="application/x-tex">\pi_e</annotation></semantics></math>
+是该嵌入的左逆；也就是说，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>π</mi><mi>e</mi></msub><mo>∘</mo><mi>e</mi></mrow><annotation encoding="application/x-tex">\pi_e \circ e</annotation></semantics></math>
+是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
+上的恒等函数。对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>∘</mo><msub><mi>π</mi><mi>e</mi></msub></mrow><annotation encoding="application/x-tex">e \circ \pi_e</annotation></semantics></math>
+则没有相应保证；例如，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>π</mi><mi>e</mi></msub><annotation encoding="application/x-tex">\pi_e</annotation></semantics></math>
+在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">S&#39;</annotation></semantics></math>
+的某些元素上可能未定义（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>⊥</mi><annotation encoding="application/x-tex">\bot</annotation></semantics></math>），或者
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>π</mi><mi>e</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">e(\pi_e(x))</annotation></semantics></math>
+可能不等于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>。<a
+href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2" role="doc-endnote"><p>布尔投影函数把 JavaScript
+等语言中的“truthy”（真性）与“falsy”（假性）概念形式化：一个值投影为
+<code>true</code>，就具有真性；投影为 <code>false</code>，就具有假性。<a
+href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="5.1.html" title="5.1 名字与环境，兼作 ML 入门">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="5.3.html" title="5.3 求值">下一章 →</a></nav>
+</main></body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.8 引用计数</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="4.7.html" title="4.7 标记压缩收集">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.9.html" title="4.9 实际的垃圾收集">下一章 →</a></nav>
+<p class="source">原 PDF 第 307-309 页 · 原书第 283、284、285 页</p>
+<h1 id="p307-reference-counting">4.8 引用计数</h1>
+<p>跟踪根似乎需要编译器的支持，或者需要付出一些运行时开销。<a
+href="#fn1" class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a>
+如果得不到编译器的支持，又不想付出运行时开销，就可以另寻思路。如果没有任何引用指向一个对象，那么它一定不可达；因此，一种思路是：一旦不再有任何其他对象引用某个对象，就重用它。</p>
+<p>要让这一思路奏效，系统不仅要跟踪对象<em>是否</em>被引用，还要跟踪它被引用了<em>多少次</em>。例如，求值以下定义后，表示
+<code>'a</code> 的 <code>Value</code> 对象被引用了两次，分别来自
+<code>x</code> 和 <code>y</code>：</p>
+<ol start="283" type="1">
+<li>⟨transcript 258⟩+≡ ◁ 258</li>
+</ol>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>-&gt; (set x &#39;(a b))</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>-&gt; (set y (<span class="kw">car</span> x))</span></code></pre></div>
+<p>这里的 <code>transcript</code>
+是交互记录片段，编号和拼接引用沿用原书。如果给 <code>x</code>
+重新赋值，就会移除对 <code>'a</code> 对象的一个引用。但释放
+<code>'a</code> 对象是不安全的，因为 <code>y</code> 仍然指向它。如果释放
+<code>'a</code> 对象，然后重用它来保存一个新值，例如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，那么
+<code>y</code> 的值就会突然变成
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，而看不出任何明显的原因。</p>
+<p>跟踪引用的方法是：在每个对象中预留一个字段，保存其<em>引用计数</em>。每当建立一个指向对象的新引用，就将它的引用计数加一；每当移除一个引用，就将计数减一。当引用计数变为零时，对象便可以重用，也就可以放入空闲链表。</p>
+<p>维护引用计数可能需要大量工作。例如，一个假想的 µScheme
+解释器会按如下方式维护引用计数：</p>
+<ul>
+<li><p>每当一个对象被绑定到环境中，例如作为参数传递，或通过
+<code>let</code> 绑定到局部变量时，解释器就会将其引用计数加一。</p></li>
+<li><p>当一个 µScheme
+过程退出时，解释器就会将该过程各形式参数的引用计数减一，即使退出是由运行时错误引起的，也必须如此。</p></li>
+<li><p>当解释器离开 <code>let</code> 表达式的主体时，就会将通过
+<code>let</code> 绑定的对象的引用计数减一。</p></li>
+<li><p>当解释器求值一个 <code>set</code>
+时，就会将新赋入的值的引用计数加一，同时将 <code>set</code>
+所赋值变量的原有值的引用计数减一。</p></li>
+<li><p>当解释器分配一个新单元时，就会将 car 和 cdr
+的引用计数加一。</p></li>
+<li><p>当一次减一操作使某个 cons 单元的引用计数变为零时，解释器就会将该
+cons 单元放入空闲链表。</p></li>
+<li><p>当解释器从空闲链表取出一个 cons 单元时，就会将 car 和 cdr
+的计数减一。</p></li>
+</ul>
+<p>总之，只要操作指针，就需要调整引用计数。这些调整使解释器更加复杂，也降低了运行时效率。在采用引用计数的系统中，<em>每次赋值所需的工作</em>可能超过每次分配所需的工作。而且，尽管引用计数在概念上很简单，将它加装到现有代码中却可能代价高昂：<em>任何</em>移动指针的代码都必须修改，以便调整引用计数。</p>
+<p>尽管开销可能很高，引用计数系统却从来不必让赋值器长时间暂停。只要把
+car 和 cdr 的计数减一操作推迟到 cons
+单元被重用时，系统就能保证每次分配和赋值至多只需要常数量的内存管理工作。</p>
+<p>静态分析和其他技巧能够降低引用计数的开销，有时还可以把这些工作转交给一个并行处理器或处理器核。但垃圾收集系统的开销可以通过扩大堆来降低，引用计数的开销却不容易调整：每次赋值和分配的代价都与堆的大小无关。由于缩小堆不会改变这些开销，当堆空间受到严格限制时，引用计数很容易胜过垃圾收集。</p>
+<p>引用计数无法回收“循环垃圾”；在循环数据结构中，任何计数都不会降至零。程序员使用
+<code>set-car!</code> 和 <code>set-cdr!</code>
+可以创建循环结构，但仅仅分配闭包也可能创建循环结构。（在一种朴素的闭包实现中，闭包包含一个环境，环境中有一个绑定指向某个位置，而该位置包含原来的闭包。）各种巧妙的技术能够绕过循环垃圾的问题，但这些技术只在有限的领域中有效。引用计数似乎在不会产生环的语言中最为成功。</p>
+<p>引用计数似乎在“一举两得”时最有效，也就是引用计数不仅用于回收内存，还用于实现某种其他功能。其中一种功能是及时的<em>终结处理</em>，即在对象被回收时执行某项用户级任务。这类任务可能包括关闭已打开的文件描述符，或从图形用户界面中移除窗口。垃圾收集系统也可以提供终结处理，但并不总能保证执行，而且很少能够及时执行：垃圾收集器何时回收一个已死对象，是难以预测的。</p>
+<p>引用计数有助于实现的另一项功能是<em>写时复制</em>优化。这项优化适用于以下计算：修改共享对象是不安全的，因此，为确保安全，程序必须先创建一个私有副本，然后修改副本。但如果引用计数表明只有一个引用指向该对象，那么它就没有被共享，可以直接修改，无须复制。Newsqueak
+语言采用这一技术，使常见情形下的数组更新能够高效完成（Pike 1990）。</p>
+<p>引用计数在分布式系统中也很出色；在这类系统中，本地计算的代价几乎无关紧要，关键是尽量减少机器之间发送的消息数。如果垃圾收集器必须跨越机器边界沿指针追踪，就可能需要大量消息。调整引用计数也需要消息，但这些消息通常可以与引用值或赋值所需的消息合并，因此，从消息流量来看，引用计数基本上没有额外代价。正因如此，Java
+的 Jini 等分布式体系结构采用引用计数。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p>我说“似乎”，是因为 Boehm 和
+Weiser（1988）提出的巧妙的<em>保守式</em>垃圾收集技术，两者都不需要。<a
+href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="4.7.html" title="4.7 标记压缩收集">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.9.html" title="4.9 实际的垃圾收集">下一章 →</a></nav>
+</main></body>
+</html>

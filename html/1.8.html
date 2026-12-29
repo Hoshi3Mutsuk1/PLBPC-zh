@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.8 扩展 Impcore</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="1.7.html" title="1.7 再论操作语义：证明">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.9.html" title="1.9 小结">下一章 →</a></nav>
+<p class="source">原 PDF 第 90-91 页 · 原书第 66、67 页</p>
+<h1 id="p090-extending-impcore">1.8　扩展 Impcore</h1>
+<p>Impcore
+是学习抽象语法、操作语义和解释器的“入门套件”。它还不是一门实用语言：实用语言提供的值不应只有机器整数。（第
+2 章将引入新种类的值。）不过，即使只有整数值，Impcore
+仍可从两个有用方向扩展：局部变量和循环结构。</p>
+<p>任何哪怕只是自称实用的语言，都提供某种局部变量。Impcore
+也可以提供，见原书第 86 页练习 30。局部变量可用于定义图 1.9
+这样的函数，将 1 到 n 的所有奇数相加。</p>
+<p>增加局部变量需要修改 <code>Userfun</code>
+的抽象语法，使它除函数体和形式参数列表外，还包含局部变量列表；还要修改求值器，以体现局部变量的语义。但其他扩展，包括新的循环结构，无需改动抽象语法或求值器。只需增加具体语法，并用已有抽象语法实现它。这种新的具体语法称为语法糖。</p>
+<p>作为语法糖的例子，下面提出几种写循环的新方式。先看普通
+<code>while</code> 循环：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">while</span> (<span class="op">&lt;=</span> i n)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">begin</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>     (set sum (<span class="op">+</span> sum i))</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>     (set i (<span class="op">+</span> i <span class="dv">2</span>))))</span></code></pre></div>
+<p>这里的 <code>begin</code> 可能显得语法负担很重。我设想一种新语法形式
+<code>while*</code>，条件仍是单个表达式，循环体则是一系列表达式。这样就无需
+<code>begin</code>：</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(while* (<span class="op">&lt;=</span> i n)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  (set sum (<span class="op">+</span> sum i))</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  (set i (<span class="op">+</span> i <span class="dv">2</span>)))</span></code></pre></div>
+<p><code>while*</code> 循环可定义为语法糖：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mtext mathvariant="monospace">(𝚠𝚑𝚒𝚕𝚎* </mtext><mspace width="0.333em"></mspace></mrow><mstyle mathvariant="italic"><mi>𝑐</mi><mi>𝑜</mi><mi>𝑛</mi><mi>𝑑</mi><mi>𝑖</mi><mi>𝑡</mi><mi>𝑖</mi><mi>𝑜</mi><mi>𝑛</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>e</mi><mi>n</mi></msub><mtext mathvariant="monospace">)</mtext><mspace width="0.278em"></mspace><mover><mo>=</mo><mo accent="false">△</mo></mover><mspace width="0.278em"></mspace><mrow><mtext mathvariant="monospace">(𝚠𝚑𝚒𝚕𝚎 </mtext><mspace width="0.333em"></mspace></mrow><mstyle mathvariant="italic"><mi>𝑐</mi><mi>𝑜</mi><mi>𝑛</mi><mi>𝑑</mi><mi>𝑖</mi><mi>𝑡</mi><mi>𝑖</mi><mi>𝑜</mi><mi>𝑛</mi></mstyle><mspace width="0.222em"></mspace><mrow><mtext mathvariant="monospace">(𝚋𝚎𝚐𝚒𝚗 </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>e</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>e</mi><mi>n</mi></msub><mtext mathvariant="monospace">))</mtext></mrow><annotation encoding="application/x-tex">\texttt{(while* }\mathit{condition}\ e_1\cdots e_n\texttt{)}\;\overset{\triangle}{=}\;\texttt{(while }\mathit{condition}\ \texttt{(begin }e_1\cdots e_n\texttt{))}</annotation></semantics></math></p>
+<p>另一个例子是 C 的 do…while 循环，它先执行循环体，再计算条件。Impcore
+可以用语法糖定义 <code>do-while</code>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mtext mathvariant="monospace">(𝚍𝚘-𝚠𝚑𝚒𝚕𝚎 </mtext><mspace width="0.333em"></mspace></mrow><mstyle mathvariant="italic"><mi>𝑏</mi><mi>𝑜</mi><mi>𝑑</mi><mi>𝑦</mi></mstyle><mspace width="0.222em"></mspace><mstyle mathvariant="italic"><mi>𝑐</mi><mi>𝑜</mi><mi>𝑛</mi><mi>𝑑</mi><mi>𝑖</mi><mi>𝑡</mi><mi>𝑖</mi><mi>𝑜</mi><mi>𝑛</mi></mstyle><mtext mathvariant="monospace">)</mtext><mspace width="0.278em"></mspace><mover><mo>=</mo><mo accent="false">△</mo></mover><mspace width="0.278em"></mspace><mrow><mtext mathvariant="monospace">(𝚋𝚎𝚐𝚒𝚗 </mtext><mspace width="0.333em"></mspace></mrow><mstyle mathvariant="italic"><mi>𝑏</mi><mi>𝑜</mi><mi>𝑑</mi><mi>𝑦</mi></mstyle><mspace width="0.222em"></mspace><mrow><mtext mathvariant="monospace">(𝚠𝚑𝚒𝚕𝚎 </mtext><mspace width="0.333em"></mspace></mrow><mstyle mathvariant="italic"><mi>𝑐</mi><mi>𝑜</mi><mi>𝑛</mi><mi>𝑑</mi><mi>𝑖</mi><mi>𝑡</mi><mi>𝑖</mi><mi>𝑜</mi><mi>𝑛</mi></mstyle><mspace width="0.222em"></mspace><mstyle mathvariant="italic"><mi>𝑏</mi><mi>𝑜</mi><mi>𝑑</mi><mi>𝑦</mi></mstyle><mtext mathvariant="monospace">))</mtext></mrow><annotation encoding="application/x-tex">\texttt{(do-while }\mathit{body}\ \mathit{condition}\texttt{)}\;\overset{\triangle}{=}\;\texttt{(begin }\mathit{body}\ \texttt{(while }\mathit{condition}\ \mathit{body}\texttt{))}</annotation></semantics></math></p>
+<p>最后，C 中包含四部分的复杂 <code>for</code>
+循环，也可以定义为语法糖：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mtext mathvariant="monospace">(𝚏𝚘𝚛 </mtext><mspace width="0.333em"></mspace></mrow><mstyle mathvariant="italic"><mi>𝑝</mi><mi>𝑟</mi><mi>𝑒</mi></mstyle><mspace width="0.222em"></mspace><mstyle mathvariant="italic"><mi>𝑡</mi><mi>𝑒</mi><mi>𝑠</mi><mi>𝑡</mi></mstyle><mspace width="0.222em"></mspace><mstyle mathvariant="italic"><mi>𝑝</mi><mi>𝑜</mi><mi>𝑠</mi><mi>𝑡</mi></mstyle><mspace width="0.222em"></mspace><mstyle mathvariant="italic"><mi>𝑏</mi><mi>𝑜</mi><mi>𝑑</mi><mi>𝑦</mi></mstyle><mtext mathvariant="monospace">)</mtext><mspace width="0.278em"></mspace><mover><mo>=</mo><mo accent="false">△</mo></mover><mspace width="0.278em"></mspace><mrow><mtext mathvariant="monospace">(𝚋𝚎𝚐𝚒𝚗 </mtext><mspace width="0.333em"></mspace></mrow><mstyle mathvariant="italic"><mi>𝑝</mi><mi>𝑟</mi><mi>𝑒</mi></mstyle><mspace width="0.222em"></mspace><mrow><mtext mathvariant="monospace">(𝚠𝚑𝚒𝚕𝚎 </mtext><mspace width="0.333em"></mspace></mrow><mstyle mathvariant="italic"><mi>𝑡</mi><mi>𝑒</mi><mi>𝑠</mi><mi>𝑡</mi></mstyle><mspace width="0.222em"></mspace><mrow><mtext mathvariant="monospace">(𝚋𝚎𝚐𝚒𝚗 </mtext><mspace width="0.333em"></mspace></mrow><mstyle mathvariant="italic"><mi>𝑏</mi><mi>𝑜</mi><mi>𝑑</mi><mi>𝑦</mi></mstyle><mspace width="0.222em"></mspace><mstyle mathvariant="italic"><mi>𝑝</mi><mi>𝑜</mi><mi>𝑠</mi><mi>𝑡</mi></mstyle><mtext mathvariant="monospace">)))</mtext></mrow><annotation encoding="application/x-tex">\texttt{(for }\mathit{pre}\ \mathit{test}\ \mathit{post}\ \mathit{body}\texttt{)}\;\overset{\triangle}{=}\;\texttt{(begin }\mathit{pre}\ \texttt{(while }\mathit{test}\ \texttt{(begin }\mathit{body}\ \mathit{post}\texttt{)))}</annotation></semantics></math></p>
+<p>上文提到的局部变量示例如下。公式中的 condition、body
+分别表示条件和循环体；pre、test、post
+分别表示循环前执行部分、测试条件、每次迭代后的部分。</p>
+<ol start="67" type="1">
+<li>⟨answer transcript 67⟩ ≡</li>
+</ol>
+<pre class="text"><code>-&gt; (define add-odds-to (n)
+      [locals i sum]
+      (begin
+         (set i 1)
+         (set sum 0)
+         (while (&lt;= i n)
+           (begin
+              (set sum (+ sum i))
+              (set i (+ i 2))))
+         sum))
+-&gt; (add-odds-to 3)
+4
+-&gt; (add-odds-to 5)
+9
+-&gt; (add-odds-to 7)
+16</code></pre>
+<p><strong>图 1.9：使用局部变量编程。</strong>片段名 answer transcript
+表示“答案交互记录”。</p>
+<p>所有这些循环变体，只需修改 Impcore 的语法分析器就能实现，见原书第 87
+页练习 34。补篇 §G.7（第 S209 页）给出了例子。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="1.7.html" title="1.7 再论操作语义：证明">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.9.html" title="1.9 小结">下一章 →</a></nav>
+</main></body>
+</html>

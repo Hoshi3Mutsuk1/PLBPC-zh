@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.4 记录与树（更多数据）</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="2.3.html" title="2.3 实践 I：值列表上的递归函数">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.5.html" title="2.5 结合理论与实践：代数定律">下一章 →</a></nav>
+<p class="source">原 PDF 第 131-134 页 · 原书第 107、108、109、110 页</p>
+<h1 id="p131-records-and-trees">2.4 记录与树（更多数据）</h1>
+<p>S
+表达式可以表示各种列表和树，也就是大量结构化数据。但如果所有数据都是 S
+表达式，那么每种有意思的结构都要用 <code>cons</code>
+单元构成。遍历这些结构需要组合使用 <code>car</code> 和
+<code>cdr</code>；凡事都靠 <code>car</code> 和
+<code>cdr</code>，就太像用汇编语言编程了。</p>
+<p><code>car</code> 和 <code>cdr</code>
+很适合大小或结构可能变化的数据。但许多数据结构会在已知位置保存固定数量的元素，就像
+C 的 <code>struct</code>。在 Scheme
+中，这些结构可以用<em>记录</em>表示。本节先通过例子介绍记录，再用它表示二叉树。</p>
+<h2 id="p131-records">2.4.1 记录</h2>
+<p>以记录为例，一份“冷冻套餐”是容纳下列部分的容器：</p>
+<ul>
+<li>一份蛋白质食物</li>
+<li>一份淀粉类食物</li>
+<li>一份蔬菜</li>
+<li>一份甜点</li>
+</ul>
+<p>在 µScheme 中，这样的记录定义如下：</p>
+<p><strong>107b.</strong> ⟨transcript 95a⟩+≡（承接 107a；续见
+108a；片段名意为“交互记录”）</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>-&gt; (record frozen-dinner <span class="op">[</span>protein starch vegetable dessert<span class="op">]</span>)</span></code></pre></div>
+<p>这类记录很像 C 的 <code>struct</code> 或 Java 对象：</p>
+<ul>
+<li>与 C 的 <code>struct</code> 一样，<code>frozen-dinner</code>
+记录总是恰好保存四个值：蛋白质食物、淀粉类食物、蔬菜和甜点。按照 C
+的说法，这些值是记录的<em>成员</em>或<em>字段</em>。</li>
+<li>与 C 一样，每个字段都通过名字访问。不过，C 使用点号记法，在
+<code>struct</code> 后写 <code>.starch</code>（或更常见地，在指向
+<code>struct</code> 的指针后写 <code>-&gt;starch</code>）；µScheme
+则使用<em>访问函数</em>，把 <code>frozen-dinner-starch</code>
+应用于记录。</li>
+</ul>
+<p>µScheme 记录的分配和初始化方式与 C 的结构体不同。结构体由
+<code>malloc</code>（或 C++ 的
+<code>new</code>）分配，每个字段分别通过赋值初始化。µScheme
+记录由<em>构造函数</em>分配并初始化；构造函数把<em>所有</em>字段的初始值作为实参。它有点像
+C++ 或 Java
+中的构造函数，但其行为由语言决定，程序员无法改变。它按字段出现的顺序，要求每个字段对应一个实参：</p>
+<p><strong>108a.</strong> ⟨transcript 95a⟩+≡（承接 107b；续见 108b）</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>-&gt; (make-frozen-dinner &#39;steak &#39;potato &#39;green-beans &#39;pie)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>(make-frozen-dinner steak potato green-beans pie)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>-&gt; (make-frozen-dinner &#39;beans &#39;rice &#39;tomatillo &#39;flan)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>(make-frozen-dinner beans rice tomatillo flan)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>-&gt; (frozen-dinner-starch it)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>rice</span></code></pre></div>
+<p>访问函数和构造函数由 <code>record</code>
+定义形式自动定义；这个形式还定义一个类型谓词。类型谓词
+<code>frozen-dinner?</code> 可以接收任意值，并且当且仅当该值由构造函数
+<code>make-frozen-dinner</code> 构造时返回 <code>#t</code>：<a
+href="#fn1" class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a></p>
+<p><strong>108b.</strong> ⟨transcript 95a⟩+≡（承接 108a；续见 108c）</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-&gt; (frozen-dinner? (make-frozen-dinner &#39;beans &#39;rice &#39;tomatillo &#39;flan))</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>-&gt; (frozen-dinner? &#39;(beans rice tomatillo flan))</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span></code></pre></div>
+<p>求值一个 <code>record</code>
+形式时，解释器会打印它所定义的函数名：</p>
+<p><strong>108c.</strong> ⟨transcript 95a⟩+≡（承接 108b；续见 108d）</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>-&gt; (record frozen-dinner <span class="op">[</span>protein starch vegetable dessert<span class="op">]</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>make-frozen-dinner</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>frozen-dinner?</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>frozen-dinner-protein</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>frozen-dinner-starch</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>frozen-dinner-vegetable</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>frozen-dinner-dessert</span></code></pre></div>
+<p>像 <code>frozen-dinner-protein</code>
+这样的长名字是必需的，因为其他记录也可能有 <code>protein</code>
+字段：</p>
+<p><strong>108d.</strong> ⟨transcript 95a⟩+≡（承接 108c；续见 109a）</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>-&gt; (record nutrition <span class="op">[</span>protein fat carbs<span class="op">]</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>make-nutrition</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>nutrition?</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>nutrition-protein</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>nutrition-fat</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>nutrition-carbs</span></code></pre></div>
+<p>在 Scheme 中，<code>.protein</code>
+这样的短名字行不通，因为没有类型系统告诉我们所指的是哪一种记录。<code>nutrition-protein</code>
+和 <code>frozen-dinner-protein</code>
+这样的长名字，分别明确指向营养信息记录与冷冻套餐记录。</p>
+<p>由 <code>record</code>
+定义的函数满足以下代数定律，即取出的正是放进去的：</p>
+<pre class="text"><code>(frozen-dinner? (make-frozen-dinner p s v d))          = #t
+(frozen-dinner? v)                                    = #f,
+                  where v is not made by make-frozen-dinner
+(frozen-dinner-protein   (make-frozen-dinner p s v d)) = p
+(frozen-dinner-starch    (make-frozen-dinner p s v d)) = s
+(frozen-dinner-vegetable (make-frozen-dinner p s v d)) = v
+(frozen-dinner-dessert   (make-frozen-dinner p s v d)) = d</code></pre>
+<p>上式的英文侧条件是“<code>v</code> 不是由
+<code>make-frozen-dinner</code> 构造的”。</p>
+<h2 id="p133-binary-trees">2.4.2 二叉树</h2>
+<p>记录与 C
+的结构体一样，特别适合充当树节点。例如，二叉树的一个节点可以包含一个标记和两棵子树。二叉树或者是这样的节点，或者是空的。节点可表示为
+<code>node</code> 记录，空树则可用 <code>#f</code> 表示。</p>
+<p><strong>109a.</strong> ⟨transcript 95a⟩+≡（承接 108d；续见 109b）</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>-&gt; (record node <span class="op">[</span>tag left right<span class="op">]</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>make-node</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>node?</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>node-tag</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>node-left</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>node-right</span></code></pre></div>
+<p>这些节点函数满足以下定律：</p>
+<pre class="text"><code>((node?) (make-node t left right)) = #t
+((node?) atom)                    = #f
+(node-tag   (make-node t left right)) = t
+(node-left  (make-node t left right)) = left
+(node-right (make-node t left right)) = right</code></pre>
+<p>前两行分别表示构造出的节点满足
+<code>node?</code>，而原子不满足；后三行表示三个访问函数分别取出放入的标记、左子树和右子树。</p>
+<p>译注：原书前两行写作
+<code>((node?) …)</code>，按此处定义和同页示例，应为
+<code>(node? …)</code>；双稿保留原页写法。</p>
+<p>可以通过归纳精确定义带标记的二叉树集合。集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>BINTREE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{BINTREE}(T)</annotation></semantics></math>
+包含标记取自集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+的二叉树：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mrow><mstyle mathvariant="monospace"><mi>#</mi><mi>𝚏</mi></mstyle><mo>∈</mo><mo>BINTREE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mo accent="true">¯</mo></mover><annotation encoding="application/x-tex">\overline{\mathtt{\#f}\in\operatorname{BINTREE}(T)}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>l</mi><mo>∈</mo><mi>T</mi><mspace width="2.0em"></mspace><msub><mi>t</mi><mn>1</mn></msub><mo>∈</mo><mo>BINTREE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><msub><mi>t</mi><mn>2</mn></msub><mo>∈</mo><mo>BINTREE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚖</mi><mi>𝚊</mi><mi>𝚔</mi><mi>𝚎</mi><mtext mathvariant="normal">-</mtext><mi>𝚗</mi><mi>𝚘</mi><mi>𝚍</mi><mi>𝚎</mi></mstyle><mspace width="0.222em"></mspace><mi>l</mi><mspace width="0.222em"></mspace><msub><mi>t</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>t</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∈</mo><mo>BINTREE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">\frac{l\in T\qquad t_1\in\operatorname{BINTREE}(T)\qquad t_2\in\operatorname{BINTREE}(T)}{(\mathtt{make\text{-}node}\ l\ t_1\ t_2)\in\operatorname{BINTREE}(T)}.</annotation></semantics></math></p>
+<p>第一条规则说明 <code>#f</code> 是空树；第二条说明，若 <code>l</code>
+是 <code>T</code> 中的标记，<code>t₁</code> 和 <code>t₂</code>
+都是这样的树，那么用三者构造的节点也是树。这类树要么由
+<code>make-node</code> 构造，要么是 <code>#f</code>，例如：</p>
+<p><strong>109b.</strong> ⟨transcript 95a⟩+≡（承接 109a；续见 110a）</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val example-sym-tree</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>     (make-node &#39;A</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>        (make-node &#39;B</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>           (make-node &#39;C <span class="dv">#f</span> <span class="dv">#f</span>)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>           (make-node &#39;D <span class="dv">#f</span> <span class="dv">#f</span>))</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>        (make-node &#39;E</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>           (make-node &#39;F</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>              (make-node &#39;G <span class="dv">#f</span> <span class="dv">#f</span>)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>              (make-node &#39;H <span class="dv">#f</span> <span class="dv">#f</span>))</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>           (make-node &#39;I <span class="dv">#f</span> <span class="dv">#f</span>))))</span></code></pre></div>
+<p>该示例树可以画成这样：</p>
+<pre class="text"><code>A
+├── B
+│   ├── C
+│   └── D
+└── E
+    ├── F
+    │   ├── G
+    │   └── H
+    └── I</code></pre>
+<p><code>A</code> 是根节点；它的左右子节点是 <code>B</code> 和
+<code>E</code>，<code>B</code> 的子节点为
+<code>C</code>、<code>D</code>，<code>E</code> 的子节点为
+<code>F</code>、<code>I</code>，<code>F</code> 的子节点为
+<code>G</code>、<code>H</code>。每条左下或右下的斜线分别表示
+<code>left</code> 或 <code>right</code>
+字段所指向的子树；图中没有画出的空子树对应 <code>#f</code>。</p>
+<p>处理带标记二叉树的函数，其内部结构通常遵循输入树的结构。处理列表的函数必须分别处理
+<code>cons</code> 和 <code>'()</code>
+两种形式；同样，处理树的函数必须处理 <code>make-node</code>
+和空树两种形式。谓词 <code>empty-tree?</code> 可以区分两种形式：</p>
+<p><strong>110a.</strong> ⟨transcript 95a⟩+≡（承接 109b；续见 110b）</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> empty-tree? </span>(tree) (<span class="op">=</span> tree <span class="dv">#f</span>))</span></code></pre></div>
+<p>处理树的函数有一个经典例子：先序遍历。</p>
+<p><strong>110b.</strong> ⟨transcript 95a⟩+≡（承接 110a；续见 118a）</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> preorder </span>(tree)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (empty-tree? tree)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>         &#39;()</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">cons</span> (node-tag tree)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>               (<span class="kw">append</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>                 (preorder (node-left tree))</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>                 (preorder (node-right tree))))))</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>-&gt; (preorder example-sym-tree)</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>(A B C D E F G H I)</span></code></pre></div>
+<p>这里先访问根节点，再依次遍历左、右子树，因此示例输出是
+<code>A B C D E F G H I</code>。中序遍历与后序遍历留待读者实现（练习
+11）。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p>严格说来并非如此：在 µScheme
+中，但在完整 Scheme 中不是这样，用 <code>cons</code>
+伪造的记录可以骗过类型谓词（§2.13.6）。<a href="#fnref1"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="2.3.html" title="2.3 实践 I：值列表上的递归函数">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.5.html" title="2.5 结合理论与实践：代数定律">下一章 →</a></nav>
+</main></body>
+</html>

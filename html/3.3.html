@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3.3 操作语义：使用栈求值</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="3.2.html" title="3.2 使用控制运算符的过程式编程">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.4.html" title="3.4 操作语义：降低到核心语言">下一章 →</a></nav>
+<p class="source">原 PDF 第 234-237 页 · 原书第 210、211、212、213 页</p>
+<h1 id="p234-evaluation-using-a-stack">3.3 操作语义：使用栈求值</h1>
+<p>控制运算符的行为取决于对它求值时有哪些计算处于活动状态。</p>
+<ul>
+<li><code>break</code> 或 <code>continue</code> 必须在一个活动的
+<code>while</code> 循环内求值；控制运算符会终止或继续这个循环。</li>
+<li><code>return</code>
+必须在一个活动的函数应用内求值；<code>return</code>
+会终止这个函数应用。</li>
+<li><code>throw</code> 必须在一个具有相同标号的活动
+<code>try-catch</code> 的求值过程中求值；<code>throw</code>
+会启动对其处理器的求值。</li>
+</ul>
+<p>在第一章和第二章所用的递归 <code>eval</code>
+函数中，很难识别活动的计算：递归 C 函数无法检查调用者的状态，因此
+<code>eval</code> 函数无法判断是否有循环、函数或 <code>try-catch</code>
+正在等待。在 µScheme+ 中，活动的计算并不隐藏在 C
+调用栈中，而是维护在一个显式的<em>求值栈</em>上，解释器可以检查它。本节用一个例子演示求值栈，然后在第
+3.5 节用它来编写 µScheme+ 的操作语义。</p>
+<p>求值栈或者为空，写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">[</mo><mo stretchy="true" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[]</annotation></semantics></math>；或者由一个<em>帧</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>
+压入另一个栈
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
+的栈顶而成，写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>:</mo><mo>:</mo><mi>S</mi></mrow><annotation encoding="application/x-tex">F::S</annotation></semantics></math>。运算符
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>:</mo><mo>:</mo></mrow><annotation encoding="application/x-tex">::</annotation></semantics></math>
+是右结合的，例如，一个恰有四帧的栈可以完整写成
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mn>1</mn></msub><mo>:</mo><mo>:</mo><msub><mi>F</mi><mn>2</mn></msub><mo>:</mo><mo>:</mo><msub><mi>F</mi><mn>3</mn></msub><mo>:</mo><mo>:</mo><msub><mi>F</mi><mn>4</mn></msub><mo>:</mo><mo>:</mo><mrow><mo stretchy="true" form="prefix">[</mo><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">F_1::F_2::F_3::F_4::[]</annotation></semantics></math>。这些帧按照检查栈时看到它们的顺序编号，与它们入栈的顺序相反。</p>
+<p>每个帧
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>
+都是一个带“孔”的表达式。帧在“等待”某个表达式的值；孔用圆点符号 •
+表示，标出预期填入该值的位置。例如，帧 <code>(+ • 1)</code>
+正在等待一个值，准备给这个值加 1。</p>
+<p>计算过程中，求值栈会发生变化，其变化方式通常与第二章解释器运行时 C
+调用栈的变化方式相同。例如，第二章解释器调用
+<code>eval</code>、把一个活动记录压入 C
+调用栈时，本章解释器则把一个帧压入求值栈，这个帧等待 <code>eval</code>
+的结果。第二章解释器从 <code>eval</code>
+返回时，本章解释器则从求值栈弹出一个帧，并用第二章 <code>eval</code>
+本应返回的值填入帧中的孔。<a href="#fn1" class="footnote-ref"
+id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<p>求值栈
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
+只是抽象机的一部分。与第二章的抽象机一样，µScheme+ 的抽象机还包含环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+和存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>。µScheme+
+抽象机在以下两种形式的状态之间转移：</p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>状态</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma,S\rangle</annotation></semantics></math></td>
+<td>抽象机即将对表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值；栈
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
+正在等待结果。抽象机的下一次转移由表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的语法形式决定。</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle v,\rho,\sigma,S\rangle</annotation></semantics></math></td>
+<td>抽象机刚对一个表达式完成求值，得到值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>；接下来将把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+填入栈
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
+栈顶帧的孔中。抽象机的下一次转移由栈
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
+的语法形式决定，通常由栈顶帧的形式决定，也可能取决于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+的某个性质。</td>
+</tr>
+</tbody>
+</table></div>
+<p>状态的第一个元素，也就是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，称为<em>当前项</em>。基于这类状态间转移的操作语义称为<em>抽象机语义</em>。</p>
+<p>下面通过比较两种求值过程来说明抽象机转移：一种是使用这台抽象机的基于栈的求值；另一种是递归求值，它逐步填充一个第一章和第二章风格的推导。两种求值都使用表达式</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="op">*</span> (<span class="op">+</span> <span class="dv">10</span> <span class="dv">1</span>) <span class="dv">9</span>)<span class="op">.</span></span></code></pre></div>
+<p>求值的每一步都用一个分为四部分的模板呈现，编号为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+是从开始至今已经执行的步数：</p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+第二章递归求值的叙述。</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma\rangle\Downarrow\langle v,\sigma&#39;\rangle</annotation></semantics></math>
+的部分遍历推导。</td>
+</tr>
+<tr class="even">
+<td>基于栈的求值的叙述。</td>
+<td>带栈的抽象机状态，为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma,S\rangle</annotation></semantics></math>
+或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle v,\rho,\sigma,S\rangle</annotation></semantics></math>。</td>
+</tr>
+</tbody>
+</table></div>
+<p>第二章的递归 <code>eval</code>
+逐个节点遍历推导树。在模板中，大步判断的颜色表示推导树已经遍历的部分：子推导已完全遍历的判断为黑色，子推导尚未遍历的判断为灰色。第二章
+<code>eval</code>
+正在遍历的判断则一半黑、一半灰，左黑右灰。这些颜色有助于比较两种求值的进度：从正在进行的最上方调用，沿路径向下走到推导树的根，就会发现路径上的每个判断都对应栈中的一个帧。</p>
+<p>在基于栈的求值中，当前项为表达式的状态都标作
+EXP（表达式），当前项为值的状态都标作 VALUE（值，下图简写为
+VAL）。为了更容易区分值和字面量表达式，仅在本例中，值用斜体表示，如
+<em>99</em>。</p>
+<p>递归求值从把表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>=</mo></mrow><annotation encoding="application/x-tex">e=</annotation></semantics></math>
+<code>(* (+ 10 1) 9)</code> 传给 <code>eval</code>
+开始。基于栈的求值则从当前项为表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>、栈为空的状态开始：</p>
+<p><strong>0.</strong> 把表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+传给 <code>eval</code>。</p>
+<p>把表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+设为当前项，并把栈置空。</p>
+<figure>
+<img src="../assets/3.3-step-0.png"
+alt="第 0 步：部分遍历的推导与抽象机状态" />
+<figcaption aria-hidden="true">第 0
+步：部分遍历的推导与抽象机状态</figcaption>
+</figure>
+<p><strong>1.</strong> 通过 <code>evallist</code> 调用
+<code>eval</code>，传入 <code>*</code> 的第一个实参。</p>
+<p>在当前表达式中，用孔替换 <code>*</code>
+的第一个实参，并把所得帧压栈。第一个实参成为当前项。</p>
+<figure>
+<img src="../assets/3.3-step-1.png"
+alt="第 1 步：部分遍历的推导与抽象机状态" />
+<figcaption aria-hidden="true">第 1
+步：部分遍历的推导与抽象机状态</figcaption>
+</figure>
+<p><strong>2.</strong> 通过 <code>evallist</code> 调用
+<code>eval</code>，传入 <code>+</code> 的第一个实参。</p>
+<p>用孔替换 <code>+</code>
+的第一个实参，并把所得帧压栈。第一个实参成为当前项。</p>
+<figure>
+<img src="../assets/3.3-step-2.png"
+alt="第 2 步：部分遍历的推导与抽象机状态" />
+<figcaption aria-hidden="true">第 2
+步：部分遍历的推导与抽象机状态</figcaption>
+</figure>
+<p><strong>3.</strong> 对字面量 <code>10</code> 求值，从
+<code>eval</code> 返回 <em>10</em>。</p>
+<p>对字面量 <code>10</code> 求值，得到 <em>10</em>。值 <em>10</em>
+成为当前项；栈保持不变。</p>
+<figure>
+<img src="../assets/3.3-step-3.png"
+alt="第 3 步：部分遍历的推导与抽象机状态" />
+<figcaption aria-hidden="true">第 3
+步：部分遍历的推导与抽象机状态</figcaption>
+</figure>
+<p><strong>4.</strong> 通过 <code>evallist</code> 调用
+<code>eval</code>，传入 <code>+</code> 的第二个实参。</p>
+<p>弹出栈顶帧；它是一个对 <code>+</code>
+的调用，第一个实参为孔，第二个实参为表达式。用当前值 <em>10</em>
+替换孔，并取出第二个实参，在原处换上一个新孔。把修改后的帧重新压栈。第二个实参成为新的当前项。</p>
+<figure>
+<img src="../assets/3.3-step-4.png"
+alt="第 4 步：部分遍历的推导与抽象机状态" />
+<figcaption aria-hidden="true">第 4
+步：部分遍历的推导与抽象机状态</figcaption>
+</figure>
+<p><strong>5.</strong> 对字面量 <code>1</code> 求值，从
+<code>eval</code> 返回 <em>1</em>。</p>
+<p>表达式 <code>1</code> 求值得到
+<em>1</em>，成为新的当前项。栈保持不变。</p>
+<figure>
+<img src="../assets/3.3-step-5.png"
+alt="第 5 步：部分遍历的推导与抽象机状态" />
+<figcaption aria-hidden="true">第 5
+步：部分遍历的推导与抽象机状态</figcaption>
+</figure>
+<p><strong>6.</strong> 函数 <code>eval</code> 将值 <em>10</em> 和
+<em>1</em> 相加，返回 <em>11</em>。</p>
+<p>弹出栈顶帧，并用当前值 <em>1</em> 填入它的孔。所得表达式是完整的调用
+<code>(+ 10 1)</code>。用结果 <em>11</em>
+替换这个调用，结果成为当前项。</p>
+<figure>
+<img src="../assets/3.3-step-6.png"
+alt="第 6 步：部分遍历的推导与抽象机状态" />
+<figcaption aria-hidden="true">第 6
+步：部分遍历的推导与抽象机状态</figcaption>
+</figure>
+<p><strong>7.</strong> 通过 <code>evallist</code> 调用
+<code>eval</code>，对 <code>*</code> 的第二个实参求值。</p>
+<p>弹出栈顶帧；它是一个调用，第一个实参为孔，第二个实参为表达式。用当前值
+<em>11</em>
+替换孔，并取出第二个实参，在原处换上一个新孔。把修改后的帧重新压栈，让第二个实参成为新的当前项。</p>
+<figure>
+<img src="../assets/3.3-step-7.png"
+alt="第 7 步：部分遍历的推导与抽象机状态" />
+<figcaption aria-hidden="true">第 7
+步：部分遍历的推导与抽象机状态</figcaption>
+</figure>
+<p><strong>8.</strong> 对 <code>9</code> 求值，返回 <em>9</em>。</p>
+<p>表达式 <code>9</code> 求值得到
+<em>9</em>，成为新的当前项。栈保持不变。</p>
+<figure>
+<img src="../assets/3.3-step-8.png"
+alt="第 8 步：部分遍历的推导与抽象机状态" />
+<figcaption aria-hidden="true">第 8
+步：部分遍历的推导与抽象机状态</figcaption>
+</figure>
+<p><strong>9.</strong> 函数 <code>eval</code> 将 <em>11</em> 乘以
+<em>9</em>，返回 <em>99</em>。</p>
+<p>弹出栈顶帧，并用当前项 <em>9</em> 填入孔。所得表达式是对原语
+<code>*</code> 的一个完整调用。乘法结果为 <em>99</em>，成为当前项。</p>
+<figure>
+<img src="../assets/3.3-step-9.png"
+alt="第 9 步：部分遍历的推导与抽象机状态" />
+<figcaption aria-hidden="true">第 9
+步：部分遍历的推导与抽象机状态</figcaption>
+</figure>
+<p>经过 9 步，当前项是一个值，栈为空，因此
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mn>99</mn><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle99,\rho,\sigma,[]\rangle</annotation></semantics></math>
+是一个有效状态，对该表达式求值的结果为 <em>99</em>。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p><code>eval</code>
+函数并没有特殊之处：<em>任何</em>递归函数都能转化成使用显式栈的循环。如果你以前见过这项技术，本节有些内容就是旧知识，可以把注意力放在不同种类的语义各自发生了什么上。如果你以前没有见过，要知道它的用途不限于语义：凡是需要很深递归的递归算法都适用。我最喜欢的例子之一，就是对一个有数百万节点的图进行深度优先搜索。<a
+href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="3.2.html" title="3.2 使用控制运算符的过程式编程">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.4.html" title="3.4 操作语义：降低到核心语言">下一章 →</a></nav>
+</main></body>
+</html>

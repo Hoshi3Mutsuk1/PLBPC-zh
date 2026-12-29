@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1 第 1 章 命令式核心</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><span class="nav-button" aria-disabled="true">← 上一章</span><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.1.html" title="1.1 考察编程语言">下一章 →</a></nav>
+<p class="source">原 PDF 第 33-37 页 · 原书第 9、10、11、12、13 页</p>
+<h1 id="p033-foundations">第一部分　基础</h1>
+<h1 id="p034-contents">第一章目录</h1>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>小节</th>
+<th>原书页码</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1.1 考察编程语言</td>
+<td>13</td>
+</tr>
+<tr class="even">
+<td>1.2 Impcore 语言</td>
+<td>17</td>
+</tr>
+<tr class="odd">
+<td>1.2.1 词法结构与具体语法</td>
+<td>17</td>
+</tr>
+<tr class="even">
+<td>1.2.2 谈论语法：元变量</td>
+<td>19</td>
+</tr>
+<tr class="odd">
+<td>1.2.3 各种语法形式的作用</td>
+<td>20</td>
+</tr>
+<tr class="even">
+<td>1.2.4 各个原语函数的作用</td>
+<td>23</td>
+</tr>
+<tr class="odd">
+<td>1.2.5 扩展定义：超越交互式计算</td>
+<td>24</td>
+</tr>
+<tr class="even">
+<td>1.2.6 原语、预定义与基；初始基</td>
+<td>26</td>
+</tr>
+<tr class="odd">
+<td>1.3 抽象语法</td>
+<td>27</td>
+</tr>
+<tr class="even">
+<td>1.4 环境与名字的含义</td>
+<td>28</td>
+</tr>
+<tr class="odd">
+<td>1.5 操作语义</td>
+<td>29</td>
+</tr>
+<tr class="even">
+<td>1.5.1 判断与推导规则</td>
+<td>30</td>
+</tr>
+<tr class="odd">
+<td>1.5.2 字面值</td>
+<td>32</td>
+</tr>
+<tr class="even">
+<td>1.5.3 变量</td>
+<td>32</td>
+</tr>
+<tr class="odd">
+<td>1.5.4 赋值</td>
+<td>34</td>
+</tr>
+<tr class="even">
+<td>1.5.5 控制流</td>
+<td>34</td>
+</tr>
+<tr class="odd">
+<td>1.5.6 函数应用</td>
+<td>36</td>
+</tr>
+<tr class="even">
+<td>1.5.7 定义的求值规则</td>
+<td>37</td>
+</tr>
+<tr class="odd">
+<td>1.6 解释器</td>
+<td>38</td>
+</tr>
+<tr class="even">
+<td>1.6.1 接口</td>
+<td>41</td>
+</tr>
+<tr class="odd">
+<td>1.6.2 求值器的实现</td>
+<td>48</td>
+</tr>
+<tr class="even">
+<td>1.6.3 环境的实现</td>
+<td>54</td>
+</tr>
+<tr class="odd">
+<td>1.7 再论操作语义：证明</td>
+<td>55</td>
+</tr>
+<tr class="even">
+<td>1.7.1 关于求值的证明：理论</td>
+<td>56</td>
+</tr>
+<tr class="odd">
+<td>1.7.2 关于推导的证明：元理论</td>
+<td>59</td>
+</tr>
+<tr class="even">
+<td>1.7.3 如何尝试元理论证明</td>
+<td>61</td>
+</tr>
+<tr class="odd">
+<td>1.7.4 为什么要研究语义、证明、理论和元理论？</td>
+<td>65</td>
+</tr>
+<tr class="even">
+<td>1.8 扩展 Impcore</td>
+<td>66</td>
+</tr>
+<tr class="odd">
+<td>1.9 小结</td>
+<td>67</td>
+</tr>
+<tr class="even">
+<td>1.9.1 关键词与短语</td>
+<td>67</td>
+</tr>
+<tr class="odd">
+<td>1.9.2 延伸阅读</td>
+<td>71</td>
+</tr>
+<tr class="even">
+<td>1.10 练习</td>
+<td>72</td>
+</tr>
+<tr class="odd">
+<td>1.10.1 提取练习与其他简答题</td>
+<td>73</td>
+</tr>
+<tr class="even">
+<td>1.10.2 使用循环或递归的简单函数</td>
+<td>73</td>
+</tr>
+<tr class="odd">
+<td>1.10.3 一个简单的递归函数</td>
+<td>75</td>
+</tr>
+<tr class="even">
+<td>1.10.4 处理十进制和二进制表示</td>
+<td>75</td>
+</tr>
+<tr class="odd">
+<td>1.10.5 理解语法结构</td>
+<td>76</td>
+</tr>
+<tr class="even">
+<td>1.10.6 操作语义的语言</td>
+<td>77</td>
+</tr>
+<tr class="odd">
+<td>1.10.7 操作语义：关于特定表达式的事实</td>
+<td>77</td>
+</tr>
+<tr class="even">
+<td>1.10.8 操作语义：编写新规则</td>
+<td>80</td>
+</tr>
+<tr class="odd">
+<td>1.10.9 操作语义：新的证明系统</td>
+<td>81</td>
+</tr>
+<tr class="even">
+<td>1.10.10 元理论：关于推导的事实</td>
+<td>83</td>
+</tr>
+<tr class="odd">
+<td>1.10.11 进阶元理论：关于实现的事实</td>
+<td>84</td>
+</tr>
+<tr class="even">
+<td>1.10.12 实现：变量的新语义</td>
+<td>86</td>
+</tr>
+<tr class="odd">
+<td>1.10.13 扩展解释器</td>
+<td>87</td>
+</tr>
+<tr class="even">
+<td>1.10.14 解释器性能</td>
+<td>87</td>
+</tr>
+</tbody>
+</table></div>
+<h1 id="p035-imperative-core">1　命令式核心</h1>
+<blockquote>
+<p>冯·诺依曼式编程语言用变量模仿计算机的存储单元；控制语句展开其跳转与测试指令；赋值语句则模仿其取数、存数与算术运算……每条赋值语句产生一个字的结果。为了让存储中的整体变化达到预期，程序必须使这些语句执行许多次，因为每次只能处理一个字。</p>
+<p>John Backus，《编程能否摆脱冯·诺依曼风格？》</p>
+</blockquote>
+<p>在以往的编程经历中，你可能用过 Ada 83、Algol
+60、C、Cobol、Fortran、Modula-2 或 Pascal
+这样的过程式语言，也可能用过加入了面向对象特性的过程式语言，例如 Ada
+95、C#、C++、Eiffel、Java、Modula-3、Objective C 或
+Python。这些混合语言虽然支持面向对象风格，却常常被用于过程式编程。过程式编程是一种发展成熟、特征鲜明的风格：</p>
+<ul>
+<li><p>代码组织成过程；过程是一系列命令，每条命令都告诉计算机：“做某件事！”（20
+世纪 60
+年代我们称之为“命令”，如今则称为“语句”。）执行命令是为了影响机器的状态；过程通过赋值，不断改变机器的“可变状态”，也就是各个机器字中保存的值。</p>
+<p>过程中的每条命令本身又可以由另一个过程实现，如此继续。可以采用逐步求精的方法，自顶向下地设计过程（Wirth
+1971）。</p></li>
+<li><p>每次处理一个字的数据；这些字通常组织成数组或记录。数组通常通过循环处理，记录通常通过一系列命令处理；这些控制结构体现了逐元素处理数据的方法。循环通常使用
+<code>for</code> 和 <code>while</code>
+等“结构化”循环结构编写，递归过程则不常使用。</p></li>
+<li><p>控制和数据都模仿机器体系结构。<code>if</code> 和
+<code>while</code>
+控制结构以简单的方式组合条件跳转与无条件跳转指令；如果语言提供
+<code>goto</code>，它就直接暴露了机器的无条件跳转。数组和记录通过连续的内存块实现。指针就是地址；赋值往往局限于单条装入或存储指令所能完成的操作。</p>
+<p>模仿机器有其好处：成本容易预测，也可以通过改造机器级调试器来构建调试器。</p></li>
+</ul>
+<p>过程式风格可以体现于一种语言之中。在本章，这种语言就是
+Impcore。Impcore
+得名于几乎所有编程语言都具备的标准命令式核心：赋值、循环、条件和过程。这些语言不仅包括“命令式”或“过程式”语言，也包括许多“函数式”和“面向对象”语言。解释
+Impcore 最好的办法是举例，因此我们先定义一个全局变量
+<code>n</code>，将它初始化为 3：</p>
+<p>12a. ⟨transcript 12a⟩ ≡ · 后续片段 12b</p>
+<pre class="text"><code>-&gt; (val n 3)
+3</code></pre>
+<p>箭头“<code>-&gt;</code>”是解释器的提示符；提示符后面是我的输入；下一行则是解释器的响应。<a
+href="#fn1" class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a></p>
+<p>接下来定义一个函数，命名为 <code>x-3-plus-1</code>。它将数
+<code>k</code> 乘以 3，再给乘积加 1：</p>
+<p>12b. ⟨transcript 12a⟩ +≡ · 前一片段 12a · 后续片段 12c</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> x-3-plus-1 </span>(k)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>         (<span class="op">+</span> (<span class="op">*</span> <span class="dv">3</span> k) <span class="dv">1</span>))        <span class="co">;; returns 3 * k + 1</span></span></code></pre></div>
+<p>注释 <code>returns 3 * k + 1</code> 的意思是“返回 3 * k + 1”。</p>
+<p>这种语法可能与你习惯的语法不同，函数名中的连字符也是如此。但在深入了解这些差异之前，先用刚定义的变量
+<code>n</code> 和函数 <code>x-3-plus-1</code>
+做些计算。我把它们用在一个循环里，尝试将 <code>n</code> 缩减为 1：当
+<code>n</code> 为偶数时将它减半，为奇数时将它替换为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mi>n</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">3n+1</annotation></semantics></math>。（人们相信这个循环对于任意正数
+<code>n</code> 都会终止，但本书付印时还没有已知的证明。）循环中每行
+Impcore 代码的右侧，都用注释给出了相应的 C 代码；如果你懂
+C、C++、Java、JavaScript 或类似语言，这些注释应当能帮助你理解 Impcore
+的语法。</p>
+<p>12c. ⟨transcript 12a⟩ +≡ · 前一片段 12b · 后续片段 21a</p>
+<pre class="text"><code>-&gt; (begin                                      ;; {
+       (while (&gt; n 1)                          ;;     while (n &gt; 1)
+           (begin                              ;;       {
+             (println n)                       ;;           printf(&quot;%d\n&quot;, n);
+             (if (= (mod n 2) 0)                ;;           if (n % 2 == 0)
+                 (set n (/ n 2))               ;;               n = n / 2;
+                 (set n (x-3-plus-1 n)))))      ;;           else n = x_3_plus_1(n); }
+       n)                                      ;;     return n; }
+3
+10
+5
+16
+8
+4
+2
+1</code></pre>
+<p>这些例子中，你可能注意到：</p>
+<ul>
+<li>C 使用花括号的地方，Impcore 使用 <code>begin</code>。</li>
+<li>Impcore 不使用 <code>else</code> 或 <code>return</code>
+关键字。</li>
+<li>Impcore 使用大量难看的圆括号，却不使用逗号。</li>
+<li>Impcore 将
+<code>+</code>、<code>*</code>、<code>&gt;</code>、<code>=</code>、<code>/</code>
+等运算符放在看起来可能有些奇怪的位置。</li>
+</ul>
+<p>与本书中的其他所有语言一样，Impcore
+使用完全加括号的前缀语法，每个运算符都位于其实参之前。C
+使用中缀语法，每个二元运算符都位于两个实参之间。在 C
+的中缀语法中，求值顺序由“运算符优先级”决定。对于每天使用的那些运算符，这没什么问题；但如果你得弄清
+<code>&amp;</code> 和 <code>&amp;&amp;</code>
+的优先级是否相同，以及两者与 <code>|</code>
+的优先级关系，就不那么方便了。在 Impcore
+的前缀语法中，求值顺序由括号决定；它或许难看，却免去了记忆运算符优先级的负担。Scheme、Common
+Lisp、Emacs Lisp、Racket、Clojure 以及 Lisp
+家族的许多其他语言都使用带括号的前缀语法。这种语法让所有运算符、所有程序员都处于同等地位：括号消除了一切可能的歧义。</p>
+<p>译注：上一段沿用原文的“求值顺序”说法。严格说，运算符优先级和括号决定表达式的语法分组，不能据此推断
+C 中各操作数在运行时的求值先后。</p>
+<p>这些例子展示了
+Impcore，它将帮助我们深入、系统地考察编程语言。不过，首先还是来总览一下我们将考察哪些方面。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p>本书的大多数例子使用 Noweb
+文学编程系统编写。<strong>12a</strong>
+这样的粗体标签标识示例片段或代码片段，“12b
+▷”这样的指针指向后续片段。原书第 39 页的 §1.6 会更详细地介绍
+Noweb。片段名 <code>transcript</code> 表示交互记录；<code>+≡</code>
+表示继续补充同名片段。<a href="#fnref1" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><span class="nav-button" aria-disabled="true">← 上一章</span><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.1.html" title="1.1 考察编程语言">下一章 →</a></nav>
+</main></body>
+</html>

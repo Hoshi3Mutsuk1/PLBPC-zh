@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3.9 练习</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="3.8.html" title="3.8 小结">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.html" title="4 第 4 章 自动内存管理">下一章 →</a></nav>
+<p class="source">原 PDF 第 271-279 页 · 原书第 247、248、249、250、251、252、253、254、255 页</p>
+<h1 id="p272-exercises">3.9 练习</h1>
+<p>练习主要按所需技能编排（表
+3.5）。其中最值得做的是实现控制运算符和对尾调用进行推理的题目。</p>
+<ul>
+<li>练习 13、14 和 16
+要求用操作语义论证尾调用优化的合理性，并解释如何优化求值栈。</li>
+<li>练习 20 和 21 要求实现 <code>return</code>，并为 µScheme+ 加入
+<code>unwind-protect</code>。</li>
+</ul>
+<div class="table-scroll"><table>
+<caption><strong>表 3.5　练习总览及最相关的各节</strong></caption>
+<colgroup>
+<col style="width: 14%" />
+<col style="width: 22%" />
+<col style="width: 62%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>练习</th>
+<th>节</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1 至 4</td>
+<td>3.2</td>
+<td>使用和不使用控制运算符编程，以及控制运算符之间的相互作用。</td>
+</tr>
+<tr class="even">
+<td>5 至 7</td>
+<td>3.4</td>
+<td>分析和变换含控制运算符的代码。</td>
+</tr>
+<tr class="odd">
+<td>8 至 10</td>
+<td>3.3、3.6.1、3.6.11</td>
+<td>栈空间的消耗。</td>
+</tr>
+<tr class="even">
+<td>11 至 14</td>
+<td>3.5、3.6.11</td>
+<td>语义中的求值栈与经过优化的尾调用。</td>
+</tr>
+<tr class="odd">
+<td>15</td>
+<td>3.5、3.7.3</td>
+<td>求值栈与求值上下文。</td>
+</tr>
+<tr class="even">
+<td>16 至 19</td>
+<td>3.5</td>
+<td>源代码告诉我们的求值栈信息。</td>
+</tr>
+<tr class="odd">
+<td>20 至 23</td>
+<td>3.6</td>
+<td>在解释器中实现控制运算符。</td>
+</tr>
+<tr class="even">
+<td>24 和 25</td>
+<td>3.6</td>
+<td>实现调试辅助设施。</td>
+</tr>
+<tr class="odd">
+<td>26 和 27</td>
+<td>3.7.4</td>
+<td>用当前续文调用（<code>call/cc</code>）。</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="p272-retrieval-practice">3.9.1 提取练习及其他简答题</h2>
+<p><strong>A.</strong> 在 C 中，可以写一条没有 <code>else</code> 的
+<code>if</code> 语句。要在 µScheme+
+中写同样的控制结构，应使用哪种表达式形式？</p>
+<p><strong>B.</strong> 如果在 <code>try-catch</code> 内求值
+<code>throw</code>，且标号匹配，会发生什么？</p>
+<p><strong>C.</strong> 如果在一个没有 <code>try-catch</code>
+的函数中求值 <code>throw</code>，会发生什么？</p>
+<p><strong>D.</strong> 如果在 <code>try-catch</code> 内求值
+<code>throw</code>，但标号不匹配，会发生什么？</p>
+<p><strong>E.</strong>
+大步语义的一个判断对应小步语义中的哪个或哪些判断？</p>
+<p><strong>F.</strong> 要规定 <code>set</code>
+表达式的行为，需要几条小步语义规则？各条规则分别做什么？</p>
+<p><strong>G.</strong>
+当抽象机的当前项是值时，大多数规则只检查求值栈最上面（最新压入）的帧。栈顶帧是什么形式时，规则会继续检查较早压入的帧？</p>
+<p><strong>H.</strong> <code>pushenv_opt</code>
+实现的优化叫什么？它起什么作用？</p>
+<p><strong>I.</strong>
+当求值栈上的某一帧保存着一个带孔的表达式时，<code>struct Exp</code>
+所占的内存在哪里分配？</p>
+<p><strong>J.</strong>
+要让解释器显示求值一个表达式时栈如何变化，应怎么做？</p>
+<h2 id="p272-programming-with-control-operators">3.9.2
+使用和不使用控制运算符编程</h2>
+<h3 id="p272-exercise-1">1. 遍历列表并提前退出</h3>
+<p>许多处理列表的递归函数也可以用循环和控制运算符实现。用循环和控制运算符实现第
+2 章的 <code>exists?</code>、<code>all?</code> 和
+<code>member?</code>，不得使用递归。</p>
+<h3 id="p272-exercise-2">2. 不借助控制运算符提前退出</h3>
+<p>过程式代码可以按“结构化编程”的风格来写，也就是使用循环，省去控制运算符。</p>
+<p><strong>(a)</strong> 用过程式编程重新实现 <code>rainfall</code>
+函数，且不得使用 <code>break</code>、<code>continue</code> 或
+<code>return</code>。</p>
+<p><strong>(b)</strong> 同样，用 <code>while</code> 循环重新实现
+<code>all?</code> 和 <code>member?</code>。不得使用递归，也不得使用
+<code>break</code>、<code>continue</code> 或 <code>return</code>。</p>
+<p><strong>(c)</strong> 将你的结果与片段 207a 的 <code>rainfall-p</code>
+及练习 1 的结果比较。没有 <code>break</code> 或 <code>continue</code>
+会在哪些方面限制你？怎样弥补？</p>
+<h3 id="p273-exercise-3">3. 嵌套的控制运算符</h3>
+<p>控制运算符是一项命令式特性，求值顺序会影响结果。控制运算符的许多组合都可以简化。分析下面这些组合。</p>
+<p><strong>(a)</strong>
+有没有一个更简单的表达式，在任何上下文中的行为都与
+<code>(return (return 1))</code> 相同？</p>
+<p><strong>(b)</strong>
+有没有一个更简单的表达式，在任何上下文中的行为都与
+<code>(return (continue))</code> 相同？</p>
+<p><strong>(c)</strong>
+有没有一个更简单的表达式，在任何上下文中的行为都与
+<code>(return (break))</code> 相同？</p>
+<p><strong>(d)</strong>
+有没有一个更简单的表达式，在任何上下文中的行为都与
+<code>(throw :L (return 3))</code> 相同？</p>
+<p><strong>(e)</strong>
+有没有一个更简单的表达式，在任何上下文中的行为都与
+<code>(return (throw :L 4))</code> 相同？</p>
+<p><strong>(f)</strong> 能否用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚎</mi><mi>𝚐</mi><mi>𝚒</mi><mi>𝚗</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚝</mi><mi>𝚑</mi><mi>𝚛</mi><mi>𝚘</mi><mi>𝚠</mi></mstyle><mspace width="0.222em"></mspace><mi>L</mi><mspace width="0.222em"></mspace><mi>e</mi><mi>x</mi><mi>n</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{begin}\ e_1\ e_2\ \cdots\ (\mathtt{throw}\ L\ exn))</annotation></semantics></math>
+取代表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚎</mi><mi>𝚐</mi><mi>𝚒</mi><mi>𝚗</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚝</mi><mi>𝚑</mi><mi>𝚛</mi><mi>𝚘</mi><mi>𝚠</mi></mstyle><mspace width="0.222em"></mspace><mi>L</mi><mspace width="0.222em"></mspace><mi>e</mi><mi>x</mi><mi>n</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{begin}\ e_1\ e_2\ \cdots\ (\mathtt{throw}\ L\ exn)\ \cdots\ e_n)</annotation></semantics></math>，而不改变程序的行为？</p>
+<p><strong>(g)</strong> 能否在不改变程序行为的情况下简化函数应用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚝</mi><mi>𝚑</mi><mi>𝚛</mi><mi>𝚘</mi><mi>𝚠</mi></mstyle><mspace width="0.222em"></mspace><mi>L</mi><mspace width="0.222em"></mspace><mi>e</mi><mi>x</mi><mi>n</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(e\ e_1\ e_2\ \cdots\ (\mathtt{throw}\ L\ exn)\ \cdots\ e_n)</annotation></semantics></math>？如果能，简化后的版本是什么？如果不能，原因是什么？</p>
+<h3 id="p273-exercise-4">4. 嵌套的 <code>try-catch</code> 处理器</h3>
+<p><code>try-catch</code> 与 <code>throw</code>
+的组合比较容易分析。你预期下列表达式分别有什么结果？为什么？</p>
+<p><strong>(a)</strong></p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(try-catch</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    (try-catch (throw :h &#39;inner)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>               :h</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>               (<span class="kw">lambda</span> (exn) (list2 &#39;caught exn)))</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    :h</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">lambda</span> (exn) (list2 &#39;outer-caught exn)))</span></code></pre></div>
+<p><strong>(b)</strong></p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(try-catch</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    (throw :h (try-catch &#39;terminated :h</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>                         (<span class="kw">lambda</span> (exn) (list2 &#39;inner exn))))</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    :h</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">lambda</span> (exn) (list2 &#39;outer exn)))</span></code></pre></div>
+<h2 id="p273-analysis-and-transformation">3.9.3
+循环与控制运算符的分析和变换</h2>
+<h3 id="p273-exercise-5">5. 从 µScheme 代码中消除
+<code>break</code></h3>
+<p>像 <code>break</code> 这样的控制运算符可以通过程序变换消除。（在 20
+世纪 60 年代，技术爱好者的一项消遣就是把不受欢迎的控制构造翻译成
+<code>while</code> 循环和条件判断，借此消除这些构造。）把练习 2
+学到的方法推广一下，定义一种程序变换。它以使用 <code>break</code> 的
+µScheme 程序为输入，输出一个等价且不使用 <code>break</code> 的 µScheme
+程序。</p>
+<p>把程序变换定义成一个接受两个输入的 µScheme 函数。第一个输入是以 S
+表达式表示的待变换 µScheme
+表达式，第二个输入是一列有保证不会出现在待变换程序中的名字，因此可安全地用作变量。在
+µScheme 表达式的源代码前加上一个引用符，就可以用 S 表达式表示它。</p>
+<h3 id="p274-exercise-6">6. 降低 <code>break</code> 和
+<code>continue</code> 时的上下文</h3>
+<p>如果 <code>break</code> 或 <code>continue</code>
+出现在所有循环之外，我的解释器会报告“降低错误”。</p>
+<p><strong>(a)</strong>
+为“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+位于循环内部”这一判断写出一个证明系统。即使 <code>lambda</code>
+表达式本身位于循环内部，也不把它的主体视为位于循环内部。</p>
+<p><strong>(b)</strong> 如上所述，在 µScheme+
+表达式的源代码前加上引用符，就可以用 S 表达式表示它。用 (a)
+的证明系统定义一个函数 <code>loops-ok?</code>，检查任意 µScheme+
+定义。如果有 <code>break</code> 或 <code>continue</code>
+出现在循环外部，就返回 <code>#f</code>，其余情况也返回
+<code>#f</code>。</p>
+<p>译注：原书把条件写成了 “if and”，两种情况均写作 <code>#f</code>。</p>
+<h3 id="p274-exercise-7">7. 将条件置于循环之外的降低</h3>
+<p>按表 3.4 定义的降低变换处理 <code>break</code>，求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚠</mi><mi>𝚑</mi><mi>𝚒</mi><mi>𝚕</mi><mi>𝚎</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{while}\ e_1\ e_2)</annotation></semantics></math>
+时，在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+中执行 <code>break</code> 会终止该循环。换句话说，降低规则把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+当作位于循环<em>内部</em>。</p>
+<p>我不喜欢这套规则。我认为，如果还有一层<em>外部</em>循环，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+中的 <code>break</code>
+应该终止那层循环。定义一种新的降低变换来解决这个问题。建议给这种变换传入一个足够长的标号列表。列表中的标号两两不同，并且都不同于
+<code>:continue</code> 和 <code>:return</code>。</p>
+<p>你可以用 µScheme 实现该变换，或修改 §M.3 的 C
+代码，借此测试你的变换。</p>
+<h2 id="p274-stack-consumption">3.9.4 理解栈的消耗</h2>
+<h3 id="p274-exercise-8">8. <code>foldl</code> 和 <code>foldr</code>
+所需的栈空间</h3>
+<p>一个包含 10 个数的列表，既可以用 <code>foldl</code> 求和，也可以用
+<code>foldr</code> 求和。</p>
+<p><strong>(a)</strong> 用选项 <code>&amp;show-high-stack-mark</code>
+测量 <code>foldl</code> 和 <code>foldr</code> 各自消耗的栈空间。</p>
+<p><strong>(b)</strong> 阅读 <code>foldl</code> 和 <code>foldr</code>
+的源代码。根据图 3.6 的定义，准确指出哪些调用出现在尾位置。</p>
+<p><strong>(c)</strong> 用 <code>&amp;trace-stack</code> 观察
+<code>foldl</code> 和 <code>foldr</code>
+执行时栈的确切样子。根据观察结果完成下列各项。</p>
+<ul>
+<li>写一个关于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+的公式，准确预测用 <code>foldl</code> 对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+个数求和时栈的峰值帧数。</li>
+<li>写一个关于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+的公式，准确预测用 <code>foldr</code> 对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+个数求和时栈的峰值帧数。</li>
+</ul>
+<p><strong>(d)</strong> 根据观察结果和对
+<code>foldl</code>、<code>foldr</code>
+源代码的分析，说明公式为何成立。</p>
+<h3 id="p274-exercise-9">9. 用常量栈空间实现 <code>map</code></h3>
+<p>实现一个具有下述性质的新版 <code>map</code>。</p>
+<blockquote>
+<p>如果对任何
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mspace width="0.222em"></mspace><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(f\ x)</annotation></semantics></math>
+都只使用常量栈空间，那么无论
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">xs</annotation></semantics></math>
+有多少个元素，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚖</mi><mi>𝚊</mi><mi>𝚙</mi></mstyle><mspace width="0.222em"></mspace><mi>f</mi><mspace width="0.222em"></mspace><mi>x</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{map}\ f\ xs)</annotation></semantics></math>
+也只使用常量栈空间。</p>
+</blockquote>
+<p>你必须保证每次<em>递归</em>调用都处于尾位置，可能还需要使用累加参数。</p>
+<h3 id="p274-exercise-10">10. 比较 µScheme 与 µScheme+ 的栈空间消耗</h3>
+<p>写一个 µScheme 函数及对它的调用，使 µScheme
+解释器报出“递归太深”错误并停止，而 µScheme+ 解释器可以正常运行。</p>
+<h2 id="p275-evaluation-stack-in-semantics">3.9.5 语义中的求值栈</h2>
+<h3 id="p275-exercise-11">11. 区分保存环境的帧</h3>
+<p>由
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><annotation encoding="application/x-tex">\mathsf{ENV}</annotation></semantics></math>
+构成的帧总会恢复环境，与它的标签是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><annotation encoding="application/x-tex">\mathsf{CALL}</annotation></semantics></math>
+还是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖭</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><annotation encoding="application/x-tex">\mathsf{NONCALL}</annotation></semantics></math>
+无关。那么，这个标签起什么作用？在哪些状态下可以区分不同的标签？考虑求值栈顶部有这样一个帧的机器状态，回答两个问题。</p>
+<p><strong>(a)</strong> 能否选取环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>、存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>、栈
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>、值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+和保存的环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>，使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖭</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle v,\rho,\sigma,\mathsf{ENV}(\rho&#39;,\mathsf{NONCALL})::S\rangle</annotation></semantics></math>
+与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle v,\rho,\sigma,\mathsf{ENV}(\rho&#39;,\mathsf{CALL})::S\rangle</annotation></semantics></math>
+归约到不同的最终状态？</p>
+<p><strong>(b)</strong> 能否选取环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>、存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>、栈
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>、表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+和保存的环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>，使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖭</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma,\mathsf{ENV}(\rho&#39;,\mathsf{NONCALL})::S\rangle</annotation></semantics></math>
+与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma,\mathsf{ENV}(\rho&#39;,\mathsf{CALL})::S\rangle</annotation></semantics></math>
+归约到不同的最终状态？</p>
+<h3 id="p275-exercise-12">12. <code>long-goto</code> 的替代语义</h3>
+<p>如果不用把 <code>long-goto</code>
+的帧压入栈中，它的语义就会简洁得多。下面是一种可能的替代语义。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mfrac><mrow><mi>F</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is not </mtext><mspace width="0.333em"></mspace></mrow><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖫</mi><mi>𝖠</mi><mi>𝖡</mi><mi>𝖤</mi><mi>𝖫</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mo>,</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖦</mi><mi>𝖮</mi><mi>𝖳</mi><mi>𝖮</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>F</mi><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖦</mi><mi>𝖮</mi><mi>𝖳</mi><mi>𝖮</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mo>,</mo></mtd><mtd columnalign="left"></mtd></mtr><mtr><mtd columnalign="right"><mtext mathvariant="normal">(ALTERNATIVE-GOTO-UNWIND)</mtext></mtd><mtd columnalign="left"></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\frac{F\text{ is not }\mathsf{LONG\text{-}LABEL}(L,\bullet)}
+{\langle\mathsf{LONG\text{-}GOTO}(L,e),\rho,\sigma,F::S\rangle \to
+ \langle\mathsf{LONG\text{-}GOTO}(L,e),\rho,\sigma,S\rangle}, &amp;{}\\
+\text{(ALTERNATIVE-GOTO-UNWIND)} &amp;{}
+\end{aligned}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mfrac><mrow><mi>F</mi><mo>=</mo><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖫</mi><mi>𝖠</mi><mi>𝖡</mi><mi>𝖤</mi><mi>𝖫</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mo>,</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖦</mi><mi>𝖮</mi><mi>𝖳</mi><mi>𝖮</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>F</mi><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mi>.</mi></mtd><mtd columnalign="left"></mtd></mtr><mtr><mtd columnalign="right"><mtext mathvariant="normal">(ALTERNATIVE-GOTO-TRANSFER)</mtext></mtd><mtd columnalign="left"></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\frac{F=\mathsf{LONG\text{-}LABEL}(L,\bullet)}
+{\langle\mathsf{LONG\text{-}GOTO}(L,e),\rho,\sigma,F::S\rangle \to
+ \langle e,\rho,\sigma,S\rangle}. &amp;{}\\
+\text{(ALTERNATIVE-GOTO-TRANSFER)} &amp;{}
+\end{aligned}
+</annotation></semantics></math></p>
+<p>第一条规则是替代跳转展开。在栈顶帧不是带匹配标号的 LONG-LABEL
+帧时，规则弹出这一帧。第二条规则是替代跳转转移。找到匹配帧后，规则弹出该帧并转而求值跳转携带的表达式。</p>
+<p>写一个核心 µScheme+ 表达式，使它按替代语义求值得到
+<code>#t</code>，按原语义求值得到
+<code>#f</code>。解释它如何做到这一点。</p>
+<h3 id="p275-exercise-13">13. 证明优化尾调用是安全的</h3>
+<p>尾调用优化要成立，必须满足下述条件。任取
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\rho_1</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\rho_2</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>，任何形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho_2,\mathsf{CALL})::\mathsf{ENV}(\rho_1,\mathsf{CALL})::S</annotation></semantics></math>
+的未优化栈都可以用优化后的形式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho_1,\mathsf{CALL})::S</annotation></semantics></math>
+代替。</p>
+<p><strong>(a)</strong>
+证明当两种栈顶分别采用优化前和优化后的形式，且当前项是值时，这两个栈无法区分。为此，证明</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mover><mo>→</mo><mo accent="false">*</mo></mover><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">
+\langle v,\rho,\sigma,\mathsf{ENV}(\rho_2,\mathsf{CALL})::\mathsf{ENV}(\rho_1,\mathsf{CALL})::S\rangle
+\to^*\langle v,\rho_1,\sigma,S\rangle
+</annotation></semantics></math></p>
+<p>以及</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mover><mo>→</mo><mo accent="false">*</mo></mover><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">
+\langle v,\rho,\sigma,\mathsf{ENV}(\rho_1,\mathsf{CALL})::S\rangle
+\to^*\langle v,\rho_1,\sigma,S\rangle
+</annotation></semantics></math></p>
+<p><strong>(b)</strong> 若求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+无须用到控制运算符，因而存在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma\rangle\Downarrow\langle v,\sigma&#39;\rangle</annotation></semantics></math>，我们可以假定（练习
+26）存在一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>，使得对任意栈
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">S&#39;</annotation></semantics></math>，都有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><msup><mo>→</mo><mo>*</mo></msup><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo>,</mo><mi>S</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma,S&#39;\rangle\to^*\langle v,\rho&#39;,\sigma&#39;,S&#39;\rangle</annotation></semantics></math>。利用这个假定，证明当前项为这样的表达式时，优化前后的两种形式无法区分。也就是证明</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mover><mo>→</mo><mo accent="false">*</mo></mover><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mi>σ</mi><mi>′</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">
+\langle e,\rho,\sigma,\mathsf{ENV}(\rho_2,\mathsf{CALL})::\mathsf{ENV}(\rho_1,\mathsf{CALL})::S\rangle
+\to^*\langle v,\rho_1,\sigma&#39;,S\rangle
+</annotation></semantics></math></p>
+<p>以及</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mover><mo>→</mo><mo accent="false">*</mo></mover><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mi>σ</mi><mi>′</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\langle e,\rho,\sigma,\mathsf{ENV}(\rho_1,\mathsf{CALL})::S\rangle
+\to^*\langle v,\rho_1,\sigma&#39;,S\rangle.
+</annotation></semantics></math></p>
+<p>译注：此处原书引用练习 26，本节的练习 26 题为“捕获续文”。</p>
+<p><strong>(c)</strong>
+为了分析优化前后的两个栈上还压有其他帧的情形，先证明：如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma,S\rangle</annotation></semantics></math>
+的求值既不卡住也不无限循环，下面恰有一项成立。</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><msup><mo>→</mo><mo>*</mo></msup><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma,S\rangle\to^*\langle v,\rho&#39;,\sigma&#39;,S\rangle</annotation></semantics></math></li>
+<li>对某个可能为空的帧序列
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mn>1</mn></msub><mo>:</mo><mo>:</mo><msub><mi>F</mi><mn>2</mn></msub><mo>:</mo><mo>:</mo><mi>⋯</mi><mo>:</mo><mo>:</mo><msub><mi>F</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">F_1::F_2::\cdots::F_n</annotation></semantics></math>，有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><msup><mo>→</mo><mo>*</mo></msup><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖱</mi><mi>𝖤</mi><mi>𝖳</mi><mi>𝖴</mi><mi>𝖱</mi><mi>𝖭</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><msub><mi>F</mi><mn>1</mn></msub><mo>:</mo><mo>:</mo><msub><mi>F</mi><mn>2</mn></msub><mo>:</mo><mo>:</mo><mi>⋯</mi><mo>:</mo><mo>:</mo><msub><mi>F</mi><mi>n</mi></msub><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma,S\rangle\to^*\langle v,\rho&#39;,\sigma&#39;,\mathsf{RETURN}(\bullet)::F_1::F_2::\cdots::F_n::S\rangle</annotation></semantics></math>。</li>
+<li>对某个可能为空的帧序列
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mn>1</mn></msub><mo>:</mo><mo>:</mo><msub><mi>F</mi><mn>2</mn></msub><mo>:</mo><mo>:</mo><mi>⋯</mi><mo>:</mo><mo>:</mo><msub><mi>F</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">F_1::F_2::\cdots::F_n</annotation></semantics></math>，有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><msup><mo>→</mo><mo>*</mo></msup><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖦</mi><mi>𝖮</mi><mi>𝖳</mi><mi>𝖮</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mo>,</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><msub><mi>F</mi><mn>1</mn></msub><mo>:</mo><mo>:</mo><msub><mi>F</mi><mn>2</mn></msub><mo>:</mo><mo>:</mo><mi>⋯</mi><mo>:</mo><mo>:</mo><msub><mi>F</mi><mi>n</mi></msub><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma,S\rangle\to^*\langle v,\rho&#39;,\sigma&#39;,\mathsf{LONG\text{-}GOTO}(L,\bullet)::F_1::F_2::\cdots::F_n::S\rangle</annotation></semantics></math>。</li>
+</ul>
+<p><strong>(d)</strong> 证明如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mn>1</mn></msub><mo>:</mo><mo>:</mo><msub><mi>F</mi><mn>2</mn></msub><mo>:</mo><mo>:</mo><mi>⋯</mi><mo>:</mo><mo>:</mo><msub><mi>F</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">F_1::F_2::\cdots::F_n</annotation></semantics></math>
+中没有形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho&#39;,\mathsf{CALL})</annotation></semantics></math>
+的帧，那么</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖱</mi><mi>𝖤</mi><mi>𝖳</mi><mi>𝖴</mi><mi>𝖱</mi><mi>𝖭</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><msub><mi>F</mi><mn>1</mn></msub><mo>:</mo><mo>:</mo><msub><mi>F</mi><mn>2</mn></msub><mo>:</mo><mo>:</mo><mi>⋯</mi><mo>:</mo><mo>:</mo><msub><mi>F</mi><mi>n</mi></msub><mo>:</mo><mo>:</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mtd><mtd columnalign="left"></mtd></mtr><mtr><mtd columnalign="right"><mover><mo>→</mo><mo accent="false">*</mo></mover><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mtd><mtd columnalign="left"></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\langle v,\rho,\sigma,\mathsf{RETURN}(\bullet)::F_1::F_2::\cdots::F_n::\mathsf{ENV}(\rho_2,\mathsf{CALL})::\mathsf{ENV}(\rho_1,\mathsf{CALL})::S\rangle
+&amp;{}\\
+\to^*\langle v,\rho_1,\sigma,S\rangle&amp;{}
+\end{aligned}
+</annotation></semantics></math></p>
+<p>以及</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖱</mi><mi>𝖤</mi><mi>𝖳</mi><mi>𝖴</mi><mi>𝖱</mi><mi>𝖭</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><msub><mi>F</mi><mn>1</mn></msub><mo>:</mo><mo>:</mo><msub><mi>F</mi><mn>2</mn></msub><mo>:</mo><mo>:</mo><mi>⋯</mi><mo>:</mo><mo>:</mo><msub><mi>F</mi><mi>n</mi></msub><mo>:</mo><mo>:</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mover><mo>→</mo><mo accent="false">*</mo></mover><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\langle v,\rho,\sigma,\mathsf{RETURN}(\bullet)::F_1::F_2::\cdots::F_n::\mathsf{ENV}(\rho_1,\mathsf{CALL})::S\rangle
+\to^*\langle v,\rho_1,\sigma,S\rangle.
+</annotation></semantics></math></p>
+<h3 id="p276-exercise-14">14. 尾调用优化的更多情形</h3>
+<p>要真正实现正确尾调用，解释器必须简化每个含有相邻
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><annotation encoding="application/x-tex">\mathsf{ENV}</annotation></semantics></math>
+帧的求值栈，无论帧的标签如何组合。</p>
+<p><strong>(a)</strong> 在状态
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mi>/</mi><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖭</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e/v,\rho,\sigma,\mathsf{ENV}(\rho_2,\mathsf{NONCALL})::\mathsf{ENV}(\rho_1,\mathsf{CALL})::S\rangle</annotation></semantics></math>
+中，怎样简化栈？</p>
+<p><strong>(b)</strong> 在状态
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mi>/</mi><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖭</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e/v,\rho,\sigma,\mathsf{ENV}(\rho_2,\mathsf{CALL})::\mathsf{ENV}(\rho_1,\mathsf{NONCALL})::S\rangle</annotation></semantics></math>
+中，怎样简化栈？</p>
+<p><strong>(c)</strong> 在状态
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mi>/</mi><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖭</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖭</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e/v,\rho,\sigma,\mathsf{ENV}(\rho_2,\mathsf{NONCALL})::\mathsf{ENV}(\rho_1,\mathsf{NONCALL})::S\rangle</annotation></semantics></math>
+中，怎样简化栈？</p>
+<p><strong>(d)</strong> 检查求值栈上
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><annotation encoding="application/x-tex">\mathsf{ENV}</annotation></semantics></math>
+帧的规则有
+SMALL-STEP-RESTORE-ENVIRONMENT（小步恢复环境）、GOTO-UNWIND（跳转展开）、GOTO-TRANSFER（跳转转移）、RETURN-UNWIND（返回展开）和
+RETURN-TRANSFER（返回转移）。为本题前面每一问的答案给出理由，并列出所依据的规则。</p>
+<h3 id="p276-exercise-15">15. 作为求值上下文的求值栈</h3>
+<p>求值上下文和栈帧的文法见 §3.7.3。如果用 µScheme 符号
+<code>&lt;*&gt;</code> 表示孔，求值上下文和栈帧就都可以用 S
+表达式表示。</p>
+<p><strong>(a)</strong> 写一个 µScheme
+函数，把一个求值上下文转换成帧列表。</p>
+<p>我会写一个递归辅助函数，它接受一个可能是求值上下文的表达式，以及成功续文和失败续文。如果表达式确实是上下文，函数就把得到的帧列表传给成功续文，否则调用失败续文。递归的基本情形是遇到一个孔（成功），或遇到其他名字或字面量（失败）。在归纳步骤中，可能需要检查几个子表达式，看看哪一个表示求值上下文。</p>
+<p><strong>(b)</strong> 写一个 µScheme
+函数，把帧列表转换成求值上下文。</p>
+<p>这一问较容易。我会先定义一个辅助函数，用来填补帧中的孔。</p>
+<div role="figure" aria-labelledby="p277-figure-3-6-caption">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚊</mi><mi>𝚖</mi><mi>𝚋</mi><mi>𝚍</mi><mi>𝚊</mi></mstyle><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is in the code</mtext></mrow></mrow><mrow><mi>e</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is in tail position</mtext></mrow></mrow></mfrac><annotation encoding="application/x-tex">
+\frac{(\mathtt{lambda}\ (x_1,\ldots,x_n)\ e)\text{ is in the code}}
+{e\text{ is in tail position}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚏</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is in tail position</mtext></mrow></mrow><mrow><msub><mi>e</mi><mn>2</mn></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is in tail position</mtext></mrow></mrow></mfrac><mspace width="2.0em"></mspace><mfrac><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚏</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is in tail position</mtext></mrow></mrow><mrow><msub><mi>e</mi><mn>3</mn></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is in tail position</mtext></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\frac{(\mathtt{if}\ e_1\ e_2\ e_3)\text{ is in tail position}}{e_2\text{ is in tail position}}
+\qquad
+\frac{(\mathtt{if}\ e_1\ e_2\ e_3)\text{ is in tail position}}{e_3\text{ is in tail position}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚎</mi><mi>𝚝</mi></mstyle><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is in tail position</mtext></mrow></mrow><mrow><mi>e</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is in tail position</mtext></mrow></mrow></mfrac><annotation encoding="application/x-tex">
+\frac{(\mathtt{let}\ ([x_1\ e_1]\ \cdots\ [x_n\ e_n])\ e)\text{ is in tail position}}
+{e\text{ is in tail position}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚎</mi><mi>𝚝</mi><mi>𝚛</mi><mi>𝚎</mi><mi>𝚌</mi></mstyle><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is in tail position</mtext></mrow></mrow><mrow><mi>e</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is in tail position</mtext></mrow></mrow></mfrac><annotation encoding="application/x-tex">
+\frac{(\mathtt{letrec}\ ([x_1\ e_1]\ \cdots\ [x_n\ e_n])\ e)\text{ is in tail position}}
+{e\text{ is in tail position}}
+</annotation></semantics></math></p>
+<div id="p277-figure-3-6-caption" class="figure-caption">
+<p><strong>图 3.6　判定尾位置的部分证明系统（核心
+µScheme+）</strong></p>
+</div>
+</div>
+<p>第一条规则说，代码中出现的 <code>lambda</code>
+表达式，其主体处于尾位置。中间两条规则说，若 <code>if</code>
+表达式处于尾位置，则其两个分支分别处于尾位置。最后两条规则分别说明，若
+<code>let</code> 或 <code>letrec</code>
+表达式处于尾位置，则其主体处于尾位置。</p>
+<h2 id="p277-source-code-and-evaluation-stack">3.9.6
+源代码告诉我们的求值栈信息</h2>
+<h3 id="p277-exercise-16">16. 尾位置表达式的动态上下文</h3>
+<p>图 3.6
+展示了一个简单的证明系统，用来说明表达式何时“处于尾位置”。用关于这个证明系统的元理论推理来证明：如果一个表达式处于尾位置，那么求值该表达式时，从栈顶向下，先是零个或多个形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖭</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho,\mathsf{NONCALL})</annotation></semantics></math>
+的帧，接着是一个形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho,\mathsf{CALL})</annotation></semantics></math>
+的帧。试着对使用图 3.6 中规则的推导作归纳证明。</p>
+<h3 id="p277-exercise-17">17. 被返回的表达式与尾位置</h3>
+<p>人们很容易认为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚛</mi><mi>𝚎</mi><mi>𝚝</mi><mi>𝚞</mi><mi>𝚛</mi><mi>𝚗</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{return}\ e)</annotation></semantics></math>
+中的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+处于尾位置。但求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+时，栈顶未必具有以下结构：零个或多个形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖭</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho,\mathsf{NONCALL})</annotation></semantics></math>
+的帧，接着是一个形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho,\mathsf{CALL})</annotation></semantics></math>
+的帧。下面的规则可以使栈顶满足这个条件。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mfrac><mrow><mi>F</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> does not have the form </mtext><mspace width="0.333em"></mspace></mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mstyle mathvariant="sans-serif"><mi>𝖱</mi><mi>𝖤</mi><mi>𝖳</mi><mi>𝖴</mi><mi>𝖱</mi><mi>𝖭</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>F</mi><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mstyle mathvariant="sans-serif"><mi>𝖱</mi><mi>𝖤</mi><mi>𝖳</mi><mi>𝖴</mi><mi>𝖱</mi><mi>𝖭</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mo>,</mo></mtd><mtd columnalign="left"></mtd></mtr><mtr><mtd columnalign="right"><mtext mathvariant="normal">(ALTERNATIVE-RETURN-UNWIND)</mtext></mtd><mtd columnalign="left"></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\frac{F\text{ does not have the form }\mathsf{ENV}(\rho,\mathsf{CALL})}
+{\langle\mathsf{RETURN}(e),\rho,\sigma,F::S\rangle \to
+ \langle\mathsf{RETURN}(e),\rho,\sigma,S\rangle}, &amp;{}\\
+\text{(ALTERNATIVE-RETURN-UNWIND)} &amp;{}
+\end{aligned}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mstyle mathvariant="sans-serif"><mi>𝖱</mi><mi>𝖤</mi><mi>𝖳</mi><mi>𝖴</mi><mi>𝖱</mi><mi>𝖭</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mi>.</mi></mtd><mtd columnalign="left"></mtd></mtr><mtr><mtd columnalign="right"><mtext mathvariant="normal">(ALTERNATIVE-RETURN)</mtext></mtd><mtd columnalign="left"></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\frac{}{\langle\mathsf{RETURN}(e),\rho,\sigma,\mathsf{ENV}(\rho&#39;,\mathsf{CALL})::S\rangle \to
+ \langle e,\rho,\sigma,\mathsf{ENV}(\rho&#39;,\mathsf{CALL})::S\rangle}. &amp;{}\\
+\text{(ALTERNATIVE-RETURN)} &amp;{}
+\end{aligned}
+</annotation></semantics></math></p>
+<p>替代返回展开规则弹出栈顶的非调用环境帧或其他类型的帧。遇到调用环境帧时，替代返回规则保留该帧，转而求值要返回的表达式。</p>
+<p>下面两题只选一题作答。</p>
+<p><strong>(a)</strong> 证明替代
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖱</mi><mi>𝖤</mi><mi>𝖳</mi><mi>𝖴</mi><mi>𝖱</mi><mi>𝖭</mi></mstyle><annotation encoding="application/x-tex">\mathsf{RETURN}</annotation></semantics></math>
+规则与原规则产生相同的结果。</p>
+<p><strong>(b)</strong> 定义一个使用 <code>return</code>
+的函数，使原规则和替代规则分别产生不同的结果。</p>
+<h3 id="p277-exercise-18">18. 表达式出现在 <code>long-label</code>
+内部</h3>
+<p>请看图
+3.6，其中用一个小型证明系统精确说明表达式何时“处于尾位置”。建立一个类似的证明系统，精确说明表达式何时“位于长标号
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+内部”。从以下规则开始。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚘</mi><mi>𝚗</mi><mi>𝚐</mi><mtext mathvariant="normal">-</mtext><mi>𝚕</mi><mi>𝚊</mi><mi>𝚋</mi><mi>𝚎</mi><mi>𝚕</mi></mstyle><mspace width="0.222em"></mspace><mi>L</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is in the code</mtext></mrow></mrow><mrow><mi>e</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is inside long label </mtext><mspace width="0.333em"></mspace></mrow><mi>L</mi></mrow></mfrac><mspace width="2.0em"></mspace><mfrac><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚏</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is inside long label </mtext><mspace width="0.333em"></mspace></mrow><mi>L</mi></mrow><mrow><msub><mi>e</mi><mn>1</mn></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is inside long label </mtext><mspace width="0.333em"></mspace></mrow><mi>L</mi></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\frac{(\mathtt{long\text{-}label}\ L\ e)\text{ is in the code}}
+{e\text{ is inside long label }L}
+\qquad
+\frac{(\mathtt{if}\ e_1\ e_2\ e_3)\text{ is inside long label }L}
+{e_1\text{ is inside long label }L}.
+</annotation></semantics></math></p>
+<p>第一条规则说，代码中出现的 <code>long-label</code>
+形式，其主体位于该长标号内部。第二条规则说，如果 <code>if</code>
+表达式位于某个长标号内部，其条件表达式也位于同一标号内部。</p>
+<h3 id="p278-exercise-19">19. 带标号表达式的动态上下文</h3>
+<p>在练习 18
+中，你建立了一个简单的证明系统，说明表达式何时位于长标号内部。</p>
+<p><strong>(a)</strong> 用关于这个证明系统的元理论推理来证明：如果表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+位于长标号
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+内部，那么求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+时，从栈顶向下，先是零个或多个帧，其中没有形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho,\mathsf{CALL})</annotation></semantics></math>
+的帧，接着是一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖫</mi><mi>𝖠</mi><mi>𝖡</mi><mi>𝖤</mi><mi>𝖫</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mo>,</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{LONG\text{-}LABEL}(L,\bullet)</annotation></semantics></math>
+帧。试着对使用你的证明系统规则的推导作归纳证明。</p>
+<p><strong>(b)</strong> 证明：如果表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚘</mi><mi>𝚗</mi><mi>𝚐</mi><mtext mathvariant="normal">-</mtext><mi>𝚐</mi><mi>𝚘</mi><mi>𝚝</mi><mi>𝚘</mi></mstyle><mspace width="0.222em"></mspace><mi>L</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{long\text{-}goto}\ L\ e)</annotation></semantics></math>
+位于标号为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+的 <code>long-label</code> 内部，且表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+无错误地求值得到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，那么这个
+<code>long-goto</code> 的求值也不会出错。也就是说，从形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖦</mi><mi>𝖮</mi><mi>𝖳</mi><mi>𝖮</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mo>,</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle v,\rho,\sigma,\mathsf{LONG\text{-}GOTO}(L,\bullet)::S\rangle</annotation></semantics></math>
+的状态开始，抽象机将连续成功地转换状态，直到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖦</mi><mi>𝖮</mi><mi>𝖳</mi><mi>𝖮</mi></mstyle><annotation encoding="application/x-tex">\mathsf{LONG\text{-}GOTO}</annotation></semantics></math>
+帧被其他内容取代。</p>
+<ol start="2" type="a">
+<li>的证明保证了 <code>break</code> 和 <code>continue</code> 降低为
+<code>long-goto</code> 表达式后，这些表达式的求值不会出错。</li>
+</ol>
+<h2 id="p278-implementing-control-operators">3.9.7 实现控制运算符</h2>
+<h3 id="p278-exercise-20">20. 实现 <code>return</code></h3>
+<p>我的解释器实现了 <code>long-goto</code>，还没有实现
+<code>return</code>。请实现 <code>return</code>。</p>
+<h3 id="p278-exercise-21">21. 终结处理</h3>
+<p>写过程式代码时，有时需要定义无论发生什么都要执行的清理代码。一个典型例子是打开文件后，必须确保把它关闭。许多语言用关键字
+<code>finally</code> 将清理代码附加到 <code>try-catch</code>
+上。这里把清理代码放入一个叫 <code>unwind-protect</code>
+的形式中，它来自 Common Lisp。</p>
+<blockquote>
+<p>求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚞</mi><mi>𝚗</mi><mi>𝚠</mi><mi>𝚒</mi><mi>𝚗</mi><mi>𝚍</mi><mtext mathvariant="normal">-</mtext><mi>𝚙</mi><mi>𝚛</mi><mi>𝚘</mi><mi>𝚝</mi><mi>𝚎</mi><mi>𝚌</mi><mi>𝚝</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>b</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>f</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{unwind\text{-}protect}\ e_b\ e_f)</annotation></semantics></math>
+时，先求值主体
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>b</mi></msub><annotation encoding="application/x-tex">e_b</annotation></semantics></math>。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>b</mi></msub><annotation encoding="application/x-tex">e_b</annotation></semantics></math>
+求值完毕后，无论结果是值还是控制操作，机器都先求值<em>终结器</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>f</mi></msub><annotation encoding="application/x-tex">e_f</annotation></semantics></math>，再按
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+本来的方式继续执行。</p>
+</blockquote>
+<p>译注：原书此处写的是未加下标的“e”。</p>
+<p>只需几条规则就能表达这套语义。规则合成一个简短的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖡</mi><mi>𝖤</mi><mi>𝖦</mi><mi>𝖨</mi><mi>𝖭</mi></mstyle><annotation encoding="application/x-tex">\mathsf{BEGIN}</annotation></semantics></math>
+表达式，将“求值终结器
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>f</mi></msub><annotation encoding="application/x-tex">e_f</annotation></semantics></math>，然后照常继续”编码进去。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mfrac><mrow></mrow><mtable><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><mstyle mathvariant="sans-serif"><mi>𝖴</mi><mi>𝖭</mi><mi>𝖶</mi><mi>𝖨</mi><mi>𝖭</mi><mi>𝖣</mi><mtext mathvariant="normal">-</mtext><mi>𝖯</mi><mi>𝖱</mi><mi>𝖮</mi><mi>𝖳</mi><mi>𝖤</mi><mi>𝖢</mi><mi>𝖳</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mi>b</mi></msub><mo>,</mo><msub><mi>e</mi><mi>f</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mrow></mrow></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mi>b</mi></msub><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖴</mi><mi>𝖭</mi><mi>𝖶</mi><mi>𝖨</mi><mi>𝖭</mi><mi>𝖣</mi><mtext mathvariant="normal">-</mtext><mi>𝖯</mi><mi>𝖱</mi><mi>𝖮</mi><mi>𝖳</mi><mi>𝖤</mi><mi>𝖢</mi><mi>𝖳</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mo>•</mo><mo>,</mo><msub><mi>e</mi><mi>f</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr></mtable></mfrac></mtd><mtd columnalign="left"></mtd></mtr><mtr><mtd columnalign="right"><mtext mathvariant="normal">(UNWIND-PROTECT)</mtext></mtd><mtd columnalign="left"></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\frac{}{\begin{gathered}
+\langle\mathsf{UNWIND\text{-}PROTECT}(e_b,e_f),\rho,\sigma,S\rangle \to {}\\
+\langle e_b,\rho,\sigma,\mathsf{UNWIND\text{-}PROTECT}(\bullet,e_f)::S\rangle
+\end{gathered}} &amp;{}\\
+\text{(UNWIND-PROTECT)} &amp;{}
+\end{aligned}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖴</mi><mi>𝖭</mi><mi>𝖶</mi><mi>𝖨</mi><mi>𝖭</mi><mi>𝖣</mi><mtext mathvariant="normal">-</mtext><mi>𝖯</mi><mi>𝖱</mi><mi>𝖮</mi><mi>𝖳</mi><mi>𝖤</mi><mi>𝖢</mi><mi>𝖳</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mo>•</mo><mo>,</mo><msub><mi>e</mi><mi>f</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mstyle mathvariant="sans-serif"><mi>𝖡</mi><mi>𝖤</mi><mi>𝖦</mi><mi>𝖨</mi><mi>𝖭</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mi>f</mi></msub><mo>,</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac></mtd><mtd columnalign="left"></mtd></mtr><mtr><mtd columnalign="right"><mtext mathvariant="normal">(UNWIND-PROTECT-VALUE)</mtext></mtd><mtd columnalign="left"></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\frac{}{\langle v,\rho,\sigma,\mathsf{UNWIND\text{-}PROTECT}(\bullet,e_f)\rangle \to
+\langle\mathsf{BEGIN}(e_f,v),\rho,\sigma,S\rangle} &amp;{}\\
+\text{(UNWIND-PROTECT-VALUE)} &amp;{}
+\end{aligned}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mfrac><mrow></mrow><mtable><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖱</mi><mi>𝖤</mi><mi>𝖳</mi><mi>𝖴</mi><mi>𝖱</mi><mi>𝖭</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mstyle mathvariant="sans-serif"><mi>𝖴</mi><mi>𝖭</mi><mi>𝖶</mi><mi>𝖨</mi><mi>𝖭</mi><mi>𝖣</mi><mtext mathvariant="normal">-</mtext><mi>𝖯</mi><mi>𝖱</mi><mi>𝖮</mi><mi>𝖳</mi><mi>𝖤</mi><mi>𝖢</mi><mi>𝖳</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mo>•</mo><mo>,</mo><msub><mi>e</mi><mi>f</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mrow></mrow></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><mstyle mathvariant="sans-serif"><mi>𝖡</mi><mi>𝖤</mi><mi>𝖦</mi><mi>𝖨</mi><mi>𝖭</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mi>f</mi></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖱</mi><mi>𝖤</mi><mi>𝖳</mi><mi>𝖴</mi><mi>𝖱</mi><mi>𝖭</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr></mtable></mfrac></mtd><mtd columnalign="left"></mtd></mtr><mtr><mtd columnalign="right"><mtext mathvariant="normal">(UNWIND-PROTECT-RETURN)</mtext></mtd><mtd columnalign="left"></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\frac{}{\begin{gathered}
+\langle v,\rho,\sigma,\mathsf{RETURN}(\bullet)::\mathsf{UNWIND\text{-}PROTECT}(\bullet,e_f)::S\rangle \to {}\\
+\langle\mathsf{BEGIN}(e_f,\mathsf{RETURN}(v)),\rho,\sigma,S\rangle
+\end{gathered}} &amp;{}\\
+\text{(UNWIND-PROTECT-RETURN)} &amp;{}
+\end{aligned}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mfrac><mrow></mrow><mtable><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖦</mi><mi>𝖮</mi><mi>𝖳</mi><mi>𝖮</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mo>,</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mstyle mathvariant="sans-serif"><mi>𝖴</mi><mi>𝖭</mi><mi>𝖶</mi><mi>𝖨</mi><mi>𝖭</mi><mi>𝖣</mi><mtext mathvariant="normal">-</mtext><mi>𝖯</mi><mi>𝖱</mi><mi>𝖮</mi><mi>𝖳</mi><mi>𝖤</mi><mi>𝖢</mi><mi>𝖳</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mo>•</mo><mo>,</mo><msub><mi>e</mi><mi>f</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mrow></mrow></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><mstyle mathvariant="sans-serif"><mi>𝖡</mi><mi>𝖤</mi><mi>𝖦</mi><mi>𝖨</mi><mi>𝖭</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mi>f</mi></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖦</mi><mi>𝖮</mi><mi>𝖳</mi><mi>𝖮</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mo>,</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr></mtable></mfrac></mtd><mtd columnalign="left"></mtd></mtr><mtr><mtd columnalign="right"><mtext mathvariant="normal">(UNWIND-PROTECT-GOTO)</mtext></mtd><mtd columnalign="left"></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\frac{}{\begin{gathered}
+\langle v,\rho,\sigma,\mathsf{LONG\text{-}GOTO}(L,\bullet)::\mathsf{UNWIND\text{-}PROTECT}(\bullet,e_f)::S\rangle \to {}\\
+\langle\mathsf{BEGIN}(e_f,\mathsf{LONG\text{-}GOTO}(L,v)),\rho,\sigma,S\rangle
+\end{gathered}} &amp;{}\\
+\text{(UNWIND-PROTECT-GOTO)} &amp;{}
+\end{aligned}
+</annotation></semantics></math></p>
+<p>第一条规则把带孔的保护帧压栈，再求值主体。其余三条规则分别处理主体产生值、返回和长跳转的情形，都先安排求值终结器，再继续原先的动作。</p>
+<p>译注：原书的 UNWIND-PROTECT-VALUE
+规则在箭头左侧没有写剩余的栈，右侧则写有该栈。</p>
+<p>实现 <code>unwind-protect</code>。核心 µScheme+ 中没有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖡</mi><mi>𝖤</mi><mi>𝖦</mi><mi>𝖨</mi><mi>𝖭</mi></mstyle><annotation encoding="application/x-tex">\mathsf{BEGIN}</annotation></semantics></math>，因此需要用附录
+M 的函数 <code>lowerSequence</code> 来降低它。</p>
+<h3 id="p279-exercise-22">22. 一次展开多个帧</h3>
+<p>按操作语义的规则，<code>break</code>、<code>continue</code>、<code>return</code>
+和 <code>throw</code>
+都逐个从栈中移除帧。每一步，抽象机都要重新检查当前项或栈顶帧，即使它们并未变化。写一个展开栈的内层循环来实现这些运算符，从而加快处理速度。</p>
+<p><strong>(a)</strong> 能否找到一个 µScheme+
+程序，使这种改动带来的性能差异可以测量出来？</p>
+<p><strong>(b)</strong> 新代码比原代码更简单，还是更复杂？</p>
+<p><strong>(c)</strong> 你更喜欢哪一版？为什么？</p>
+<h3 id="p279-exercise-23">23. 降低 <code>return</code>
+后的尾调用优化</h3>
+<p>控制运算符 <code>break</code> 和 <code>continue</code> 通过降低为
+<code>long-goto</code> 来实现，<code>return</code>
+则未经降低。<code>return</code> 也可以降低（表
+3.4），但这会使尾调用优化更复杂。请验证这一判断。通过降低来实现
+<code>return</code>，<em>同时</em>保证正确尾调用。</p>
+<p><strong>(a)</strong> 启用 <code>return</code> 的降低（在文件
+<code>lower.c</code> 中将 <code>LOWER_RETURN</code> 定义为
+<code>true</code>）。</p>
+<p><strong>(b)</strong> 按练习 8、9 或 10
+的方法，确认尾调用未得到优化。</p>
+<p><strong>(c)</strong> 修改
+<code>pushenv_opt</code>。如果从栈顶向下跳过零个或多个标号帧后，遇到的是另一个环境帧，就不压入新帧。用函数
+<code>topnonlabel</code> 检查栈。</p>
+<p><strong>(d)</strong> 修改 <code>eval</code> 中处理
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚘</mi><mi>𝚗</mi><mi>𝚐</mi><mtext mathvariant="normal">-</mtext><mi>𝚕</mi><mi>𝚊</mi><mi>𝚋</mi><mi>𝚎</mi><mi>𝚕</mi></mstyle><mspace width="0.222em"></mspace><mi>L</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{long\text{-}label}\ L\ e)</annotation></semantics></math>
+的分支。如果从栈顶向下跳过零个或多个标号帧后，遇到的是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖫</mi><mi>𝖠</mi><mi>𝖡</mi><mi>𝖤</mi><mi>𝖫</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mo>,</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{LONG\text{-}LABEL}(L,\bullet)</annotation></semantics></math>
+帧（具有相同的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>），就不压入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖫</mi><mi>𝖠</mi><mi>𝖡</mi><mi>𝖤</mi><mi>𝖫</mi></mstyle><annotation encoding="application/x-tex">\mathsf{LONG\text{-}LABEL}</annotation></semantics></math>
+帧。</p>
+<p><strong>(e)</strong> 确认尾调用再次得到优化。</p>
+<p>练习 22 和 23 的优化，都可以用练习 13 中的方法来证明其正确性。</p>
+<h2 id="p279-debugging-aids">3.9.8 调试辅助设施</h2>
+<h3 id="p279-exercise-24">24. 只显示调用栈</h3>
+<p>排查故障时，把栈显示出来（即“栈跟踪”）会很有帮助。但求值栈包含的信息很多，全部显示出来可能难以阅读。实现一种只显示尚未返回的函数调用的视图。</p>
+<ul>
+<li>修改 SMALL-STEP-APPLY-LAST-ARG（小步应用最后一个实参）规则的实现，将
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖠</mi><mi>𝖯</mi><mi>𝖯</mi><mi>𝖫</mi><mi>𝖸</mi></mstyle><annotation encoding="application/x-tex">\mathsf{APPLY}</annotation></semantics></math>
+帧中的 <code>syntax</code> 字段复制到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><annotation encoding="application/x-tex">\mathsf{ENV}</annotation></semantics></math>
+帧的 <code>syntax</code> 字段。</li>
+<li>写一个 C 函数，接受一个 <code>Stack</code>，显示带有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><annotation encoding="application/x-tex">\mathsf{CALL}</annotation></semantics></math>
+标签的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><annotation encoding="application/x-tex">\mathsf{ENV}</annotation></semantics></math>
+帧的 <code>syntax</code> 字段。让 µScheme 的原语 <code>error</code>
+调用这个函数。</li>
+</ul>
+<h3 id="p279-exercise-25">25. 诊断没有目标的 <code>long-goto</code></h3>
+<p>如果求值 <code>long-goto</code> 时没有对应的
+<code>long-label</code>，解释器要等到上下文已经丢失才会发现错误。还可以做得更好。修改解释器，使它在求值
+<code>long-goto</code> 时先检查栈中是否存在标号匹配的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖫</mi><mi>𝖠</mi><mi>𝖡</mi><mi>𝖤</mi><mi>𝖫</mi></mstyle><annotation encoding="application/x-tex">\mathsf{LONG\text{-}LABEL}</annotation></semantics></math>
+帧。如果没有，<code>long-goto</code> 应显示栈上的内容，最好使用练习 24
+编写的函数。</p>
+<h2 id="p279-continuations">3.9.9 续文</h2>
+<h3 id="p279-exercise-26">26. 捕获续文</h3>
+<p>用 §3.7.4 的规则实现 <code>call/cc</code>。</p>
+<h3 id="p279-exercise-27">27. 使用捕获的续文</h3>
+<p>用 <code>call/cc</code> 实现 <code>try-catch</code> 和
+<code>throw</code>，也可按需要增设一种数据结构。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="3.8.html" title="3.8 小结">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.html" title="4 第 4 章 自动内存管理">下一章 →</a></nav>
+</main></body>
+</html>

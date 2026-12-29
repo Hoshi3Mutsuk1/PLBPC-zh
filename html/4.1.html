@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.1 什么是垃圾，垃圾从何而来</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="4.html" title="4 第 4 章 自动内存管理">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.2.html" title="4.2 垃圾收集基础">下一章 →</a></nav>
+<p class="source">原 PDF 第 282-283 页 · 原书第 258、259 页</p>
+<h1 id="p282-what-garbage-is">4.1 什么是垃圾，垃圾从何而来</h1>
+<p>µScheme 解释器以两种方式使用 <code>Value</code>
+对象。临时值存放在局部变量中，也就是 C 栈上的位置中，例如第 161c 页
+<code>cons</code> 实现所计算的值 <code>v</code> 和 <code>w</code>。以
+<code>cons</code> 为例，局部变量 <code>v</code> 和 <code>w</code>
+保存这些值，直到它们被传给
+<code>allocate</code>，此后就不再使用这两个变量。但有些
+<code>Value</code> 对象存放在用 <code>malloc</code> 从 C
+堆上分配的位置中，因为我们无法预测它们会存活多久。特别是，每个 cons
+单元的 <code>car</code> 和 <code>cdr</code> 都用函数
+<code>allocate</code> 分配在 C 堆上。为什么？因为如果 µScheme
+函数返回一个 cons 单元，就没有通用的方法能判定以后的计算是否还会用到它的
+<code>car</code> 或
+<code>cdr</code>。出于同样的原因，每个闭包中的每个环境中的每个位置都分配在
+C 堆上。当然，在 C 中，程序员必须在合适的时刻调用
+<code>free</code>；而在 Scheme 中，内存由系统释放并重新使用。</p>
+<p>系统怎样才能知道一个对象是否可以重新使用呢？在任何给定时刻，一个
+<code>Value</code>
+对象都可能已经变得<em>不可达</em>，也就是说，没有任何途径可以访问它。指针改变时，对象就可能变得不可达，以下是两个例子：</p>
+<ul>
+<li><p>对定义 <code>(val x '(a b))</code> 求值，会让 <code>x</code>
+指向一个新分配的位置。实际上，系统会分配多个位置：五个保存
+<code>Value</code> 对象，<a href="#fn1" class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a>一个保存顶层环境的 <code>Env</code>
+链接。下图中，<code>Env</code> 对象标为
+<code>env</code>；没有标注类型的对象都是 <code>Value</code>。</p>
+<figure>
+<img src="../assets/4.1-initial.png" alt="将 x 定义为 (a b) 后的内存" />
+<figcaption aria-hidden="true">将 x 定义为 (a b) 后的内存</figcaption>
+</figure>
+<p>图中 <code>env</code> 表示环境对象，<code>tl</code>
+表示环境链表的尾部链接；<code>x</code> 所关联的位置保存第一个 cons
+单元，其 <code>car</code> 指向原子 <code>a</code>，<code>cdr</code>
+指向保存第二个 cons 单元的位置。第二个 cons 单元分别指向原子
+<code>b</code> 和空列表 <code>NIL</code>。</p>
+<p>如果接下来求值的定义是
+<code>(set x '())</code>，内存就变成下面这样：</p>
+<figure>
+<img src="../assets/4.1-cleared.png" alt="将 x 设为空列表后的内存" />
+<figcaption aria-hidden="true">将 x 设为空列表后的内存</figcaption>
+</figure>
+<p>图中 <code>x</code> 所关联的位置现在保存 <code>NIL</code>，原来指向
+<code>a</code> 和第二个 cons 单元的指针已被覆盖。</p>
+<p>与 <code>x</code> 关联的位置被覆盖了，所以保存原子
+<code>a</code>、cons 单元 <code>(b)</code>、原子 <code>b</code> 和
+<code>NIL</code>
+的四个位置现在都不可达，也无法影响以后的任何计算。它们可以重新使用，以满足以后的分配请求。</p></li>
+<li><p>假设接下来的定义改为把 <code>x</code> 设为
+<code>(cdr x)</code>。</p>
+<p><strong>258. ⟨transcript 258⟩≡</strong>（后续：283）</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val x &#39;(a b))</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>-&gt; (set x (<span class="kw">cdr</span> x))</span></code></pre></div>
+<p>片段名 <code>transcript</code> 表示交互记录。第二个 cons
+单元被复制到保存第一个 cons 单元的位置，覆盖原内容。现在的情形是：</p>
+<figure>
+<img src="../assets/4.1-cdr.png" alt="将 x 设为 (cdr x) 后的内存" />
+<figcaption aria-hidden="true">将 x 设为 (cdr x) 后的内存</figcaption>
+</figure>
+<p>图中 <code>x</code> 所关联的位置直接保存了第二个 cons
+单元的副本，指向 <code>b</code> 和 <code>NIL</code>；原来的第二个 cons
+单元仍指向同样的两个位置。</p>
+<p>保存原子 <code>a</code> 的位置以及保存 <code>(a b)</code>
+的第二个单元原副本的位置，现在都不可达了。</p></li>
+</ul>
+<p>保存不可达对象的位置就是<em>垃圾</em>。在采用垃圾收集的系统中，对象从<em>托管堆</em>中分配：托管堆是一组内存块和元数据结构，任务是满足分配请求。当堆耗尽内存、无法再满足分配请求时，计算就会暂停，由<em>垃圾收集器</em>回收不可达对象，使其能够用于满足以后的请求。</p>
+<p>与所有内存管理方式一样，垃圾收集也有额外开销。分配时的开销呈突发性：大多数分配很快，但触发垃圾收集器的分配会使程序暂停，哪怕只是短暂地暂停。为了缩短停顿，先进的收集器会频繁运行，每次只运行一小段时间，甚至与正在分配对象的程序并发运行。增大堆还可以减少总开销：每次收集所做的工作与原来大致相同，但收集器运行的次数减少了。</p>
+<p>垃圾收集也会带来内存开销，不过这里的情况更加复杂。收集器需要足够的内存来保存所有<em>可达</em>对象，还需要额外留出一定比例的“余量”，以免运行得过于频繁。这种需求与手动内存管理相比如何，取决于手动管理者在释放不再需要的对象方面做得有多好，而这一点因程序而异。</p>
+<p>垃圾收集还有一个可喜的性质：正如本章将展示的，采用垃圾收集的堆很容易整合到现有代码中；只要用新的分配器替换
+<code>malloc</code>，再把 <code>free</code> 实现为空操作即可。</p>
+<p>垃圾收集器扫描系统的<em>根</em>，并利用这些根找到可达对象。垃圾收集的变体很多，但都源于本章介绍的两种方法：<em>标记清扫</em>和<em>复制收集</em>。</p>
+<p>一种不以可达性为依据的替代方法是<em>引用计数</em>。在引用计数中，每个对象保存一个计数，记录指向该对象的指针数量；当计数降为零时，就可以把该对象放入可用对象链表。引用计数难以回收循环垃圾：不可达的循环链表中没有任何对象的计数为零，因此它永远不会被回收。由于这个原因以及其他原因，垃圾收集通常优于引用计数（第
+4.8 节）。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p>按分配顺序，它们分别是
+<code>'b</code>、<code>'()</code>、<code>'a</code>、一个 cons
+单元，以及与 <code>x</code>
+关联的一个未指定的值；最后这个值稍后会被覆盖，以保存第二个 cons 单元。<a
+href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="4.html" title="4 第 4 章 自动内存管理">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.2.html" title="4.2 垃圾收集基础">下一章 →</a></nav>
+</main></body>
+</html>

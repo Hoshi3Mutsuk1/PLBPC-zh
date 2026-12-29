@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3.7 真实世界中的栈、控制与语义</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="3.6.html" title="3.6 解释器">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.8.html" title="3.8 小结">下一章 →</a></nav>
+<p class="source">原 PDF 第 263-267 页 · 原书第 239、240、241、242、243 页</p>
+<h1 id="p263-stacks-control-semantics">3.7
+真实世界中的栈、控制与语义</h1>
+<h2 id="p263-stacks">3.7.1 编程语言中的栈</h2>
+<p>µScheme+
+的语义和解释器中使用的求值栈，与真实语言使用的栈密切相关。关键区别在于过程内部控制的表示方式。在真实语言中，控制信息存放在真实机器或虚拟机的一串指令中，控制转移由条件分支指令或无条件分支指令实现。在
+µScheme+
+中，控制信息则存放在求值栈上，控制转移通过从栈上弹出一帧实现。例如，真实的
+<code>if</code>
+表达式通过检查条件寄存器，并根据其状态使用条件分支指令，将控制转移到表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math>
+所对应的带标号指令序列来实现。在 µScheme+
+中，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+起着类似条件寄存器的作用，但控制转移的目标（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math>）是从求值栈上取出的。</p>
+<p>虽然真实语言处理过程内部控制的方式与 µScheme+
+不同，但真实实现所用的栈可以看作我们的求值栈的特例。例如，支持递归过程的语言使用<em>调用栈</em>。调用栈保存局部变量的位置和／或值，就像我们求值栈中的
+<code>ENV</code>
+帧一样。调用栈还保存过程<em>之间</em>的控制信息。编译时，过程不知道自己的调用者是谁，因此无法把这项信息编译进去。调用栈上的控制信息通常采用<em>返回地址</em>的形式，指向调用者的指令序列中的一处位置。</p>
+<p>实际实现中的尾调用优化和我们的模型一样。当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+调用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>，而
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>
+进行一次经过优化的尾调用时，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+不会向调用栈压入新帧。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+会让
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>
+看到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+的帧，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>
+返回时，控制直接交回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>。</p>
+<p>一些真实实现使用栈来求值函数应用及类似表达式。这类实现包含类似“求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>，并把它的值压栈”的操作。使用这种操作，应用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mo>+</mo><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(+\ e_1\ e_2)</annotation></semantics></math>
+会先把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+的值压栈，再把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+的值压栈，然后将栈顶的两个值相加。Java
+虚拟机以及常见的微控制器硬件都使用这种技术。有些语言还把这种基于栈的计算直接暴露给程序员；其中我最喜欢的是
+PostScript 和 Forth。</p>
+<h2 id="p263-control-operators">3.7.2 控制运算符</h2>
+<p>许多语言都提供本章所描述的控制运算符
+<code>break</code>、<code>continue</code> 和 <code>return</code>。有时
+<code>break</code> 经过扩展，可以一次退出多层嵌套循环。例如，在 POSIX
+shell 语言中，<code>break</code>
+可以接受一个数值实参，说明要退出几层嵌套循环。在 Ada
+中，可以用标号给循环命名，<code>break</code>
+语句则可以使用这个标号。（Ada 的实际语法是可带循环名的 <code>exit</code>
+语句。）</p>
+<p>虽然 <code>break</code>、<code>continue</code> 和 <code>return</code>
+的使用方式往往与 µScheme+
+相同，但实现方式不同。任何编译器以及大多数解释器都会使用<em>静态分析</em>，也就是“查看代码”；其依据是类似你可以在练习
+18
+中构造的证明系统。静态分析跟踪源代码每个位置上可能出现的求值上下文，并利用这些信息，将
+<code>break</code>、<code>continue</code> 和 <code>return</code>
+降低为简单的“短” <code>goto</code>
+指令，而不是我们使用的“长”跳转指令。这类指令不会在运行时检查栈。</p>
+<p>几十种真实语言中都有类似 <code>try-catch</code> 和 <code>throw</code>
+的形式，通常称为<em>异常</em>。它们有许多细化设计。</p>
+<ul>
+<li><p><code>try-catch</code>
+可以关联“清理”代码。无论是否引发异常，一旦主体和／或处理器执行完毕，清理代码就会执行。清理代码通常用
+<code>finally</code> 关键字标记，但并不总是如此：Common Lisp 提供独立的
+<code>unwind-protect</code> 形式（练习 21）。</p></li>
+<li><p>在 JavaScript 中，<code>try</code>、<code>catch</code> 和
+<code>throw</code> 的工作方式与 µScheme+
+大体相同，但控制运算符没有标号，因此 <code>throw</code>
+总是把控制转移到最近激活、仍然有效的 <code>catch</code>。</p></li>
+<li><p>在 Java 中，异常通过 Java 的类系统规定；这个系统与 µSmalltalk
+的类系统（第 10 章）有些相似。Java 异常是特殊类 <code>Throwable</code>
+或其派生类的对象。<code>catch</code>
+处理器指定其中一个类，而不是标号；它捕获该类以及继承该类的各个类的对象。</p></li>
+<li><p>在 Modula-3
+中，异常不同于值、变量和函数；新的异常由一种特殊的定义形式定义。每个异常都有名字，<code>throw</code>（在
+Modula-3 中称为
+<code>RAISE</code>）指定所抛出的异常名。异常的定义还规定可以随异常抛出的值的类型（如果允许携带值）。处理器可以指定自己处理哪些异常，也可以表示愿意处理所有异常。</p>
+<p>异常可以与其他控制运算符交互。Modula-3
+对这类交互的解释格外优雅。<code>break</code> 和 <code>return</code>
+都被降低为使用特殊异常的 <code>throw</code>／<code>RAISE</code>
+运算符，任何程序都无法引用这些特殊异常的名字。这种解释与 µScheme+
+使用的降低变换一致。</p></li>
+</ul>
+<p>本章使用的 <code>long-goto</code>
+实现会检查栈，并逐层展开栈以找到处理器；它模拟了广泛使用的“零开销”异常实现技术。“零开销”技术在编译时关联处理器与返回地址，因此运行时进入
+<code>try-catch</code> 不产生任何运行时成本。全部开销都由
+<code>throw</code>（以 <code>long-goto</code>
+建模）承担：它遍历调用栈上的每一帧，逐一查找返回地址，看它是否位于某个处理器的作用域之内。因此，<code>try-catch</code>
+是“免费”的，但 <code>throw</code> 可能比较昂贵。</p>
+<p>另一种常见技术在进入 <code>try-catch</code>
+时付出少量成本，通常只需几条指令，把处理器的地址压入栈中，却使
+<code>throw</code>
+可以在常数时间内实现。如果处理器栈与调用栈共用内存，这种技术就能高效实现；唯一需要增加的数据是指向处理器栈顶的指针，可以保存在全局变量或机器寄存器中。例如，函数式语言
+OCaml 就使用这种技术。</p>
+<h2 id="p264-small-step-semantics">3.7.3 小步语义</h2>
+<p>小步语义应用广泛，原因之一是它支持一种强有力的证明技术：如果一个性质在所有初始状态中都成立，而且语义允许的每次状态转移都保持这个性质，那么它在所有可达状态中都成立。这种证明技术很适合证明<em>安全性质</em>，也就是说明好程序不会做坏事的性质。内存安全就是一个例子：在内存安全的程序中，条件
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ℓ</mo><mo>∈</mo><mo>dom</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">\ell\in\operatorname{dom}\sigma</annotation></semantics></math>
+始终满足。完整 Scheme 和 Standard ML 都是内存安全的语言。C 和 C++
+则不是内存安全的语言。不安全的内存访问可能导致程序错误、蓝屏崩溃以及安全漏洞利用。</p>
+<p>小步语义应用广泛的另一个原因是，它很容易扩展，用于描述程序执行的<em>动作</em>，例如
+I/O 和通信。比如，可以给状态转移箭头加上标记。标记可以表达以下内容：</p>
+<ul>
+<li><p>这次转移使抽象机向标准输出写一个字符。</p></li>
+<li><p>这次转移使抽象机发送一条消息。</p></li>
+<li><p>这次转移使抽象机从标准输入取走一个字符，并把字符的值绑定到名字
+<code>c</code>。</p></li>
+<li><p>只有抽象机收到一条消息时才发生这次转移，消息的内容绑定到名字
+<code>m</code>。</p></li>
+</ul>
+<p>小步语义有许多形式，并非所有状态机都把语义对象用作状态的一部分。如果状态机的组成部分完全是语法性的，它的语义就是<em>归约语义</em>。在最极端的形式中，整个状态就是某种编程语言中的一个表达式或其他语法项；这种语义所描述的语言通常称为一种<em>演算</em>。在演算中，每次转移把一种语法形式重写为另一种语法形式；这种转移通常称为<em>归约</em>。值得了解的演算包括
+Church 的 λ 演算，它为函数式编程建模；以及 Milner 的 π
+演算，它为移动性和通信建模（Rojas 2015；Milner 1999）。</p>
+<p>演算的语义往往是<em>非确定性</em>的：机器可能可以选择转移到哪个状态。例如，在
+Church 的 λ 演算中，应用 lambda
+抽象时存在一个重要选择：抽象机可以尝试归约函数的实参，也可以把实参代换进函数体。Church
+和 Rosser
+证明，这两种选择都可以导向同一个最终结果：无论机器选择哪种归约，它都可以通过后续归约的选择，使得从任意可达状态出发，都存在最终抵达同一个状态的归约序列。但选择会极大影响实现的性能和行为：先归约函数实参的机器对应于
+ML 或 Scheme
+那样的<em>严格</em>或<em>急切</em>求值策略；先把实参代换进函数体的机器则对应于
+Haskell 那样的<em>惰性</em>求值策略。</p>
+<p>核心 µScheme+
+的语义设计为<em>确定性</em>的。对于任何给定状态，除非抽象机卡住了或已经处于最终状态，否则它恰好有一个下一状态。确定性语义决定求值策略。在演算中，可以用<em>求值上下文</em>规定这种策略。求值上下文是一种数据结构或一段语法，用于在更大的语法上下文中定位当前正在求值的表达式。以下是不完整的核心
+µScheme+ 求值上下文文法，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+表示上下文，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+表示值，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+表示表达式，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+表示名字。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mi>C</mi><mo>:</mo><mo>:=</mo><mrow></mrow></mtd><mtd columnalign="left"><mo>•</mo></mtd></mtr><mtr><mtd columnalign="right"><mo>∣</mo><mrow></mrow></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚜</mi><mi>𝚎</mi><mi>𝚝</mi></mstyle><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><mi>C</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>∣</mo><mrow></mrow></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚏</mi></mstyle><mspace width="0.222em"></mspace><mi>C</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>∣</mo><mrow></mrow></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mi>C</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>∣</mo><mrow></mrow></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mspace width="0.222em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>v</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mspace width="0.222em"></mspace><mi>C</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mi>⋯</mi><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>∣</mo><mrow></mrow></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚎</mi><mi>𝚝</mi></mstyle><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mi>⋯</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mspace width="0.222em"></mspace><msub><mi>v</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mi>i</mi></msub><mspace width="0.222em"></mspace><mi>C</mi><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">]</mo></mrow><mi>⋯</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>∣</mo><mrow></mrow></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚛</mi><mi>𝚎</mi><mi>𝚝</mi><mi>𝚞</mi><mi>𝚛</mi><mi>𝚗</mi></mstyle><mspace width="0.222em"></mspace><mi>C</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>∣</mo><mrow></mrow></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚘</mi><mi>𝚗</mi><mi>𝚐</mi><mtext mathvariant="normal">-</mtext><mi>𝚕</mi><mi>𝚊</mi><mi>𝚋</mi><mi>𝚎</mi><mi>𝚕</mi></mstyle><mspace width="0.222em"></mspace><mi>L</mi><mspace width="0.222em"></mspace><mi>C</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>∣</mo><mrow></mrow></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚘</mi><mi>𝚗</mi><mi>𝚐</mi><mtext mathvariant="normal">-</mtext><mi>𝚐</mi><mi>𝚘</mi><mi>𝚝</mi><mi>𝚘</mi></mstyle><mspace width="0.222em"></mspace><mi>L</mi><mspace width="0.222em"></mspace><mi>C</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+C ::= {}&amp; \bullet\\
+\mid {}&amp; (\mathtt{set}\ x\ C)\\
+\mid {}&amp; (\mathtt{if}\ C\ e_2\ e_3)\\
+\mid {}&amp; (C\ e_1\cdots e_n)\\
+\mid {}&amp; (v\ v_1\cdots v_{i-1}\ C\ e_{i+1}\cdots e_n)\\
+\mid {}&amp; (\mathtt{let}\ ([x_1\ v_1]\cdots[x_{i-1}\ v_{i-1}]\ [x_i\ C]\ [x_{i+1}\ e_{i+1}]\cdots[x_n\ e_n])\ e)\\
+\mid {}&amp; (\mathtt{return}\ C)\\
+\mid {}&amp; (\mathtt{long\text{-}label}\ L\ C)\\
+\mid {}&amp; (\mathtt{long\text{-}goto}\ L\ C)
+\end{aligned}
+</annotation></semantics></math></p>
+<p>这个文法规定的求值上下文不仅强制采用急切求值策略，还强制规定<em>求值顺序</em>：在函数应用的求值上下文中，孔左边的所有内容都保证是值；只有孔右边的内容才可能是表达式。<code>let</code>
+的上下文也类似。这些求值上下文保证实际参数以及绑定右侧的表达式从左向右求值。</p>
+<p>求值上下文与求值栈密切相关。上下文的文法可以转换为<em>帧</em>的文法，只需将每个嵌套上下文替换为一个孔：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mi>F</mi><mo>:</mo><mo>:=</mo><mrow></mrow></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚜</mi><mi>𝚎</mi><mi>𝚝</mi></mstyle><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>∣</mo><mrow></mrow></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚏</mi></mstyle><mspace width="0.222em"></mspace><mo>•</mo><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>∣</mo><mrow></mrow></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mo>•</mo><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>∣</mo><mrow></mrow></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mspace width="0.222em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>v</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mspace width="0.222em"></mspace><mo>•</mo><mspace width="0.222em"></mspace><msub><mi>e</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mi>⋯</mi><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>∣</mo><mrow></mrow></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚎</mi><mi>𝚝</mi></mstyle><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mi>⋯</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mspace width="0.222em"></mspace><msub><mi>v</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mi>i</mi></msub><mspace width="0.222em"></mspace><mo>•</mo><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">]</mo></mrow><mi>⋯</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>∣</mo><mrow></mrow></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚛</mi><mi>𝚎</mi><mi>𝚝</mi><mi>𝚞</mi><mi>𝚛</mi><mi>𝚗</mi></mstyle><mspace width="0.222em"></mspace><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>∣</mo><mrow></mrow></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚘</mi><mi>𝚗</mi><mi>𝚐</mi><mtext mathvariant="normal">-</mtext><mi>𝚕</mi><mi>𝚊</mi><mi>𝚋</mi><mi>𝚎</mi><mi>𝚕</mi></mstyle><mspace width="0.222em"></mspace><mi>L</mi><mspace width="0.222em"></mspace><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>∣</mo><mrow></mrow></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚘</mi><mi>𝚗</mi><mi>𝚐</mi><mtext mathvariant="normal">-</mtext><mi>𝚐</mi><mi>𝚘</mi><mi>𝚝</mi><mi>𝚘</mi></mstyle><mspace width="0.222em"></mspace><mi>L</mi><mspace width="0.222em"></mspace><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+F ::= {}&amp; (\mathtt{set}\ x\ \bullet)\\
+\mid {}&amp; (\mathtt{if}\ \bullet\ e_2\ e_3)\\
+\mid {}&amp; (\bullet\ e_1\cdots e_n)\\
+\mid {}&amp; (v\ v_1\cdots v_{i-1}\ \bullet\ e_{i+1}\cdots e_n)\\
+\mid {}&amp; (\mathtt{let}\ ([x_1\ v_1]\cdots[x_{i-1}\ v_{i-1}]\ [x_i\ \bullet]\ [x_{i+1}\ e_{i+1}]\cdots[x_n\ e_n])\ e)\\
+\mid {}&amp; (\mathtt{return}\ \bullet)\\
+\mid {}&amp; (\mathtt{long\text{-}label}\ L\ \bullet)\\
+\mid {}&amp; (\mathtt{long\text{-}goto}\ L\ \bullet)
+\end{aligned}
+</annotation></semantics></math></p>
+<p>每个帧栈都对应唯一的求值上下文，反之亦然。如练习 15
+所述，这两个对应关系可以实现为一对函数。</p>
+<h2 id="p266-continuations">3.7.4 续文</h2>
+<p>求值上下文
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>（或者等价地，栈
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>）可以表示一个函数：它接受一个实参
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+填入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+中的孔，然后求值所得表达式。这个函数所完成的计算，与从状态
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle v,\rho,\sigma,S\rangle</annotation></semantics></math>
+开始执行抽象机所得到的计算相同，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
+是与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+对应的栈。在一些语言中，表达式求值时所在的栈或上下文可以被捕获成一个函数，称为该表达式的<em>续文</em>。我们说这种语言提供了<em>一等续文</em>：代码既能把求值上下文捕获为值，也能把这样的值用作求值上下文。</p>
+<p>续文的思想与第 2
+章成功续文和失败续文所体现的思想相同；要使续文成为一等值，语言需要一种机制，将程序中的一个点变成续文。最著名的机制大概是
+<em>call with current continuation</em>（用当前续文调用），通常缩写为
+<code>call/cc</code>，它是完整 Scheme 的一部分。它的工作方式如下：</p>
+<ul>
+<li><p>为语言增加一种新的值形式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>CONTINUATION</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>S</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{CONTINUATION}(S)</annotation></semantics></math>。与闭包
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>λ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><mi>x</mi><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle\lambda(\langle x\rangle,e),\rho\rangle</annotation></semantics></math>
+或 <code>PRIMITIVE</code>
+值一样，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>CONTINUATION</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>S</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{CONTINUATION}(S)</annotation></semantics></math>
+表示一个函数，这里的函数接受一个实参。</p></li>
+<li><p>调用续文
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>CONTINUATION</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>S</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{CONTINUATION}(S&#39;)</annotation></semantics></math>
+时，保存的上下文
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">S&#39;</annotation></semantics></math>
+会<em>替换</em>当前求值上下文。这项操作有时称为<em>进入</em>续文，由下面的规则描述。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="center"><mfrac><mrow><msub><mi>v</mi><mi>f</mi></msub><mo>=</mo><mo>CONTINUATION</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>S</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mi>f</mi></msub><mo>,</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mi>.</mi></mtd></mtr><mtr><mtd columnalign="center"><mtext mathvariant="normal">(APPLY-UNDELIMITED-CONTINUATION)</mtext></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{gathered}
+\frac{v_f=\operatorname{CONTINUATION}(S&#39;)}{\langle v_1,\rho,\sigma,\operatorname{APPLY}(v_f,\bullet)::S\rangle\to\langle v_1,\rho,\sigma,S&#39;\rangle}.\\
+\text{(APPLY-UNDELIMITED-CONTINUATION)}
+\end{gathered}
+</annotation></semantics></math></p>
+<p>规则名 APPLY-UNDELIMITED-CONTINUATION
+表示“应用无界续文”。本节末尾会解释“无界”的含义。</p></li>
+<li><p>一个新的原语 <code>call/cc</code>
+<em>捕获</em>当前续文。“捕获”就是“复制一份”的意思。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="center"><mfrac><mrow></mrow><mtable><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>PRIMITIVE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚊</mi><mi>𝚕</mi><mi>𝚕</mi><mi>/</mi><mi>𝚌</mi><mi>𝚌</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mo>CONTINUATION</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>S</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr></mtable></mfrac></mtd></mtr><mtr><mtd columnalign="center"><mtext mathvariant="normal">(CALL-WITH-CURRENT-CONTINUATION)</mtext></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{gathered}
+\frac{}{\begin{gathered}\langle v_1,\rho,\sigma,\operatorname{APPLY}(\operatorname{PRIMITIVE}(\mathtt{call/cc}),\bullet)::S\rangle\to\\
+\langle\operatorname{APPLY}(v_1,\operatorname{CONTINUATION}(S)),\rho,\sigma,S\rangle\end{gathered}}\\
+\text{(CALL-WITH-CURRENT-CONTINUATION)}
+\end{gathered}
+</annotation></semantics></math></p>
+<p>规则名 CALL-WITH-CURRENT-CONTINUATION 表示“用当前续文调用”。</p></li>
+</ul>
+<p>例如，假设 <code>f</code> 是函数
+<code>(lambda (k) (k 5))</code>。那么表达式
+<code>(+ (call/cc f) 4)</code> 求值得到 9。这是因为 <code>call/cc</code>
+捕获的续文大致是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>PRIMITIVE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>+</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mo>•</mo><mo>,</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>4</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{APPLY}(\operatorname{PRIMITIVE}(+),\bullet,\operatorname{LITERAL}(4))</annotation></semantics></math>，其行为类似函数
+<code>(lambda (x) (+ x 4))</code>。因此，在这里 <code>(call/cc f)</code>
+的行为类似表达式 <code>(f (lambda (x) (+ x 4)))</code>，求值得到 9。</p>
+<p>从理论上说，<code>call/cc</code>
+是一个了不起的操作，因为它可以实现种类惊人的控制运算符：协程、回溯、Icon
+风格的生成器、非确定性选择、<code>setjmp/longjmp</code>，等等。（可以把
+<code>call/cc</code> 想成拥有变异超能力的
+<code>setjmp</code>。）只举一个我个人最喜欢的例子：<code>call/cc</code>
+可以用来实现带消息传递的并发进程（Haynes, Friedman, and Wand
+1984；Ramsey 1990）。<code>call/cc</code>
+吸引理论研究者和其他极简主义者，因为有它就够了；大量其他语言特性和控制运算符都可以直接降低为
+<code>call/cc</code>。用 <code>call/cc</code>
+编程也可能很有趣。但在实践中，<code>call/cc</code>
+没有那么出色。它的实现并不普遍：复制整个栈代价高昂，只有实现得十分巧妙，才能避免这项开销。而且，许多可以降低为
+<code>call/cc</code>
+的特性实际上并不使用它的全部能力，其中就包括多次进入同一个续文的能力。</p>
+<p>与模块化问题相比，实现问题又显得微不足道：续文可能<em>看起来</em>像函数，<em>行为</em>却不像函数。尤其是，它不能与其他函数<em>复合</em>：复合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>∘</mo><mi>g</mi></mrow><annotation encoding="application/x-tex">f\circ g</annotation></semantics></math>
+看起来意味着，无论
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+返回什么结果，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+都会应用于这个结果；但如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+是捕获的续文，那么对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+的应用属于上下文
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
+的一部分，而应用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+时，这个上下文会被销毁。</p>
+<p>使用 <code>call/cc</code> 捕获的续文称为<em>无界续文</em>。一次
+<code>call/cc</code>
+可以抓取数量无界的上下文，进入所得续文时，也可以丢弃数量无界的上下文。一种有趣的替代方案是<em>有界续文</em>，它解决了一些模块化问题。例如，有界续文可以只捕获求值栈的一部分，截到一个类似
+<code>long-label</code>
+的定界符为止，再把这一部分变成函数。下文会在推荐阅读中提到有界续文。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="3.6.html" title="3.6 解释器">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.8.html" title="3.8 小结">下一章 →</a></nav>
+</main></body>
+</html>

@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7.4 nano-ML 的类型系统</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="7.3.html" title="7.3 操作语义">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="7.5.html" title="7.5 从类型规则到类型推断">下一章 →</a></nav>
+<p class="source">原 PDF 第 431-441 页 · 原书第 407、408、409、410、411、412、413、414、415、416、417 页</p>
+<h1 id="p431-type-system">7.4 nano-ML 的类型系统</h1>
+<p>与其他类型系统一样，nano-ML
+的类型系统决定哪些项具有类型，进而决定解释器接受哪些定义。与之前一样，项的类型由一个形式证明系统规定。这个系统采用的要素与
+Typed µScheme 的类型系统相同。</p>
+<h2 id="p431-types-and-schemes">7.4.1 类型、类型方案与类型环境</h2>
+<p>与 Typed µScheme 一样，类型由四种要素构成：</p>
+<ul>
+<li>类型变量，用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+表示；</li>
+<li>类型构造器，泛指时用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
+表示，特指时用 <code>int</code>、<code>list</code> 这样的名字表示；</li>
+<li>构造器应用，用 ML 记法
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>τ</mi></mrow><annotation encoding="application/x-tex">(\tau_1,\ldots,\tau_n)\;\tau</annotation></semantics></math>
+表示；</li>
+<li>量化，用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+表示。</li>
+</ul>
+<p>与 Typed µScheme 不同，nano-ML 对量化类型有所限制：由
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+量化的类型只能出现在最外层，绝不能充当类型构造器的实参。在 nano-ML
+中，这个限制内建于类型的语法之中：</p>
+<ul>
+<li>用类型变量、类型构造器和构造器应用构成的类型，用元变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+表示。</li>
+</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>:</mo><mo>:=</mo><mi>α</mi><mo>∣</mo><mi>μ</mi><mo>∣</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau ::= \alpha \mid \mu \mid (\tau_1,\ldots,\tau_n)\;\tau</annotation></semantics></math></p>
+<p>这样的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+称为<strong>类型</strong>。</p>
+<ul>
+<li>量化类型用元变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+表示。</li>
+</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>:</mo><mo>:=</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi></mrow><annotation encoding="application/x-tex">\sigma ::= \forall\alpha_1,\ldots,\alpha_n\, .\,\tau</annotation></semantics></math></p>
+<p>这样的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+称为<strong>类型方案</strong>。</p>
+<p>在代码中，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+由 <code>ty</code>
+表示，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+由 <code>type_scheme</code> 表示：<a href="#fn1" class="footnote-ref"
+id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<ol start="408" type="1">
+<li>⟨representation of Hindley-Milner types 408⟩ ≡ (S420a)</li>
+</ol>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">type</span> tyvar = name</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> ty = TYVAR  <span class="kw">of</span> tyvar         <span class="co">(* type variable alpha *)</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>            | TYCON  <span class="kw">of</span> tycon         <span class="co">(* type constructor mu *)</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>            | CONAPP <span class="kw">of</span> ty * ty <span class="dt">list</span>  <span class="co">(* type-level application *)</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> type_scheme = FORALL <span class="kw">of</span> tyvar <span class="dt">list</span> * ty</span></code></pre></div>
+<p>上述代码的注释分别说明类型变量、类型构造器与类型层面的应用。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_1,\ldots,\alpha_n</annotation></semantics></math>
+为空的类型方案
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+所构成的集合，与类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的集合是同构的。这个同构把每个类型 <code>tau</code> 与类型方案
+<code>FORALL([], tau)</code> 对应起来。不含
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+的类型，或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_1,\ldots,\alpha_n</annotation></semantics></math>
+为空的类型方案，有时称为<strong>单型</strong>（monotype）或<strong>基类型</strong>（ground
+type）。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_1,\ldots,\alpha_n</annotation></semantics></math>
+非空的类型方案有时称为<strong>多型</strong>（polytype）。</p>
+<p>类型应用出现在代码中时，类型构造器位于实参之前，例如</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>CONAPP(TYCON <span class="st">&quot;list&quot;</span>, [TYCON <span class="st">&quot;int&quot;</span>]).</span></code></pre></div>
+<p>但在正文中，类型构造器位于实参之后，例如 <code>int list</code>。ML
+源代码就是这样书写类型的。</p>
+<p>在 nano-ML
+中，所有类型构造器都是预定义的，程序无法添加新的构造器。在更高级的桥梁语言
+µML（第 8 章）和 Molecule（第 9 章）中，则可以添加新的类型构造器。在
+nano-ML 中，预定义构造器 <code>arguments</code> 和 <code>function</code>
+出现在函数的类型规则中。<code>bool</code>、<code>int</code>、<code>sym</code>
+等其他构造器为字面量或原语提供类型。</p>
+<p>对于由 <code>arguments</code> 和 <code>function</code>
+构成的类型，我采用 ML 的缩写。</p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>类型</th>
+<th>缩写</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><msub><mi>τ</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚏</mi><mi>𝚞</mi><mi>𝚗</mi><mi>𝚌</mi><mi>𝚝</mi><mi>𝚒</mi><mi>𝚘</mi><mi>𝚗</mi></mstyle></mrow><annotation encoding="application/x-tex">(\tau_1,\tau_2)\;\mathtt{function}</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>1</mn></msub><mo>→</mo><msub><mi>τ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\tau_1\to\tau_2</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚊</mi><mi>𝚛</mi><mi>𝚐</mi><mi>𝚞</mi><mi>𝚖</mi><mi>𝚎</mi><mi>𝚗</mi><mi>𝚝</mi><mi>𝚜</mi></mstyle></mrow><annotation encoding="application/x-tex">(\tau_1,\ldots,\tau_n)\;\mathtt{arguments}</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><msub><mi>τ</mi><mn>2</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\tau_1\times\tau_2\times\cdots\times\tau_n</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table></div>
+<p>与 Typed µScheme 一样，nano-ML 用希腊字母
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+表示类型环境。在 nano-ML 中，类型环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+把项变量<a href="#fn2" class="footnote-ref" id="fnref2"
+role="doc-noteref"><sup>2</sup></a>映射到类型方案。类型环境仅在类型推断期间使用，运行时并不使用。</p>
+<p>与 Typed µScheme 不同，nano-ML
+的代码中不出现类型。而且，系统推断出的类型保证是良构的，因此类型系统不需要形成规则或种类。（单元测试中可能出现不良构的类型，但这种情况下测试直接失败即可，无须另作检查。）µML（第
+8 章）和完整的 ML 中还会再次用到种类。</p>
+<h2 id="p433-simple-type-constructors">7.4.2 简单类型构造器</h2>
+<p>由于所有类型构造器都是预定义的，只用名字就能表示一个类型构造器。由于类型名不能重定义，<code>int</code>
+这样的名字始终表示“整数”，而两个类型构造器相同，当且仅当它们的名字相同。</p>
+<p>409a. ⟨tycon, eqTycon, and tyconString for named type constructors
+409a⟩ ≡ (S420a)</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">type</span> tycon = name</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> eqTycon (mu, mu&#39;) = mu = mu&#39;</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> tyconString mu = mu</span></code></pre></div>
+<pre class="text"><code>type tycon
+eqTycon : tycon * tycon -&gt; bool
+tyconString : tycon -&gt; string</code></pre>
+<h2 id="p433-substitution">7.4.3 代换、实例与实例化</h2>
+<p>nano-ML
+的系统自动实例化多态值。为了说明这一特性的工作方式，我定义类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>α</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>α</mi><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle></mrow><annotation encoding="application/x-tex">\forall\alpha\, .\,\alpha\;\mathtt{list}</annotation></semantics></math>
+的 <code>empty-list</code>，然后让系统分别以 <code>int</code> 和
+<code>sym list</code> 类型将其实例化：</p>
+<p>409b. ⟨transcript 402⟩ +≡ ◁402 414▷</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val empty-list &#39;())</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>() : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (<span class="kw">list</span> &#39;a))</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>-&gt; (val p (pair (<span class="kw">cons</span> <span class="dv">1</span> empty-list) (<span class="kw">cons</span> &#39;(a b c) empty-list)))</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>(PAIR (<span class="dv">1</span>) ((a b c))) : (pair (<span class="kw">list</span> int) (<span class="kw">list</span> (<span class="kw">list</span> sym)))</span></code></pre></div>
+<p>在 Typed µScheme 中，必须使用表达式 <code>(@ empty-list int)</code>
+和 <code>(@ empty-list (list sym))</code> 显式实例化
+<code>empty-list</code>。同样，原语 <code>pair</code> 和
+<code>cons</code> 也必须显式实例化。Milner
+教授无法忍受的正是这些实例化。在 ML 中，不需要 <code>@</code>
+形式；每个多态名字都由 Milner
+的推断算法自动实例化。这个算法通过计算合适的<strong>代换</strong>来工作。</p>
+<p>代换是从类型变量到类型的有限映射，用希腊字母
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+表示（发音为“THAYT-uh”）。一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+有许多种解释：</p>
+<ul>
+<li>从类型变量到类型的函数；</li>
+<li>从类型到类型的函数；</li>
+<li>从类型方案到类型方案的函数；</li>
+<li>从类型环境到类型环境的函数；</li>
+<li>从类型相等约束到类型相等约束的函数；</li>
+<li>从类型判断到类型判断的函数；</li>
+<li>从类型推导到类型推导的函数。</li>
+</ul>
+<p>这些解释彼此相关，而且相互一致。它们都会出现在数学论述中，其中一些也出现在代码中。我最常用的解释是从类型到类型的函数。这样的函数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+若保持类型构造器和构造器应用，就构成代换：</p>
+<ul>
+<li>对任意类型构造器
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>，有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mi>μ</mi><mo>=</mo><mi>μ</mi></mrow><annotation encoding="application/x-tex">\theta\mu=\mu</annotation></semantics></math>。</li>
+<li>对任意构造器应用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>CONAPP</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{CONAPP}(\tau,\langle\tau_1,\ldots,\tau_n\rangle)</annotation></semantics></math>，有</li>
+</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mo>CONAPP</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>CONAPP</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mi>τ</mi><mo>,</mo><mo stretchy="false" form="prefix">⟨</mo><mi>θ</mi><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><mi>θ</mi><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">\theta(\operatorname{CONAPP}(\tau,\langle\tau_1,\ldots,\tau_n\rangle))=\operatorname{CONAPP}(\theta\tau,\langle\theta\tau_1,\ldots,\theta\tau_n\rangle).</annotation></semantics></math></p>
+<p>或者，用类似 ML 的非正式记法表示，</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><mi>θ</mi><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">\theta((\tau_1,\ldots,\tau_n)\;\tau)=(\theta\tau_1,\ldots,\theta\tau_n)\;(\theta\tau).</annotation></semantics></math></p>
+<p>在通常情况下，被应用的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+是简单构造器
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>，此时
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mi>μ</mi><mo>=</mo><mi>μ</mi></mrow><annotation encoding="application/x-tex">\theta\mu=\mu</annotation></semantics></math>，并且</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>μ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><mi>θ</mi><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>μ</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">\theta((\tau_1,\ldots,\tau_n)\;\mu)=(\theta\tau_1,\ldots,\theta\tau_n)\;\mu.</annotation></semantics></math></p>
+<p>从类型到类型的函数要成为代换，还必须满足另一个条件：</p>
+<ul>
+<li>集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mi>α</mi><mo>∣</mo><mi>θ</mi><mi>α</mi><mo>≠</mo><mi>α</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{\alpha\mid\theta\alpha\ne\alpha\}</annotation></semantics></math>
+必须<strong>有限</strong>。这个集合包含所有被代换的变量，称为代换的<strong>定义域</strong>，记作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>dom</mo><mi>θ</mi></mrow><annotation encoding="application/x-tex">\operatorname{dom}\theta</annotation></semantics></math>。</li>
+</ul>
+<p>第 6 章第 371 页的 <code>tysubst</code>
+定义了这样的函数；它的内部函数 <code>subst</code> 具有上述全部性质（练习
+3）。</p>
+<p>代换决定了
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau&#39;</annotation></semantics></math>
+何时是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的<strong>实例</strong>：与 Milner（1978）一样，当且仅当存在代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+使得
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi><mo>=</mo><mi>θ</mi><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau&#39;=\theta\tau</annotation></semantics></math>
+时，我们写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi><mo>≤</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau&#39;\leqslant\tau</annotation></semantics></math>。实例关系
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi><mo>≤</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau&#39;\leqslant\tau</annotation></semantics></math>
+有两种读法：既可读作“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau&#39;</annotation></semantics></math>
+是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的实例”，也可读作“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+至少与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau&#39;</annotation></semantics></math>
+一样一般”。</p>
+<p>实例关系可扩展到类型方案：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi><mo>≤</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau&#39;\leqslant\forall\alpha_1,\ldots,\alpha_n\, .\,\tau</annotation></semantics></math>
+当且仅当存在代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>，满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>dom</mo><mi>θ</mi><mo>⊆</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\operatorname{dom}\theta\subseteq\{\alpha_1,\ldots,\alpha_n\}</annotation></semantics></math>
+且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mi>τ</mi><mo>=</mo><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\theta\tau=\tau&#39;</annotation></semantics></math>。第一个条件说明，执行实例化的代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+只能代换被
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+绑定的类型变量。</p>
+<p><strong>实例化</strong>类型方案
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi></mrow><annotation encoding="application/x-tex">\sigma=\forall\alpha_1,\ldots,\alpha_n\, .\,\tau</annotation></semantics></math>，就是选择一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi><mo>≤</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">\tau&#39;\leqslant\sigma</annotation></semantics></math>。通过代换类型变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_1,\ldots,\alpha_n</annotation></semantics></math>，而且<strong>仅仅</strong>代换这些变量，就得到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+的一个实例。这与 Typed µScheme 的实例化类似，区别在于 ML
+系统自动实例化每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>。</p>
+<p>在我的代码中，代换表示为从类型变量到类型的有限映射，也就是
+<code>ty env</code> 类型的环境。代换的定义域由函数 <code>dom</code>
+计算。下面从片段 410a 开始的片段名意为“Hindley-Milner
+类型的共享工具函数”。</p>
+<p>410a. ⟨shared utility functions on Hindley-Milner types 410a⟩ ≡
+(S420a) 410b▷</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">type</span> subst = ty env</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> dom theta = map (<span class="kw">fn</span> (a, _) =&gt; a) theta</span></code></pre></div>
+<pre class="text"><code>type subst
+dom : subst -&gt; name set</code></pre>
+<p>要把代换解释为从类型变量到类型的函数，就对它应用
+<code>varsubst</code>：</p>
+<p>410b. ⟨shared utility functions on Hindley-Milner types 410a⟩ +≡
+(S420a) ◁410a 410c▷</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> varsubst theta =</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">fn</span> a =&gt; find (a, theta) <span class="kw">handle</span> NotFound _ =&gt; TYVAR a)</span></code></pre></div>
+<pre class="text"><code>varsubst : subst -&gt; (name -&gt; ty)</code></pre>
+<p>如代码所示，代换定义的函数是<strong>全函数</strong>。如果类型变量
+<code>a</code> 不在 <code>theta</code>
+的定义域中，<code>varsubst theta</code> 就保持 <code>a</code> 不变。</p>
+<p>代换最常被解释为从类型到类型的函数。这一解释由函数
+<code>tysubst</code> 提供。它与 Typed µScheme 解释器中的
+<code>tysubst</code> 函数（第 374
+页）几乎相同，但由于无须处理量化类型，因此更为简单。</p>
+<p>410c. ⟨shared utility functions on Hindley-Milner types 410a⟩ +≡
+(S420a) ◁410b 411a▷</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> tysubst theta =</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> <span class="kw">fun</span> subst (TYVAR a) = varsubst theta a</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>        | subst (TYCON c) = TYCON c</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>        | subst (CONAPP (tau, taus)) = CONAPP (subst tau, map subst taus)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">in</span>  subst</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">end</span></span></code></pre></div>
+<pre class="text"><code>tysubst : subst -&gt; (ty -&gt; ty)
+subst : ty -&gt; ty</code></pre>
+<p><code>tysubst</code> 产生的函数具有类型
+<code>ty -&gt; ty</code>，因此可以与任何同类型函数复合，包括所有与代换对应的函数。确切地说，如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\theta_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\theta_2</annotation></semantics></math>
+是代换，那么复合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚝</mi><mi>𝚢</mi><mi>𝚜</mi><mi>𝚞</mi><mi>𝚋</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mspace width="0.278em"></mspace><msub><mi>θ</mi><mn>2</mn></msub><mo>∘</mo><mstyle mathvariant="monospace"><mi>𝚝</mi><mi>𝚢</mi><mi>𝚜</mi><mi>𝚞</mi><mi>𝚋</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mspace width="0.278em"></mspace><msub><mi>θ</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">\mathtt{tysubst}\;\theta_2\circ\mathtt{tysubst}\;\theta_1</annotation></semantics></math>
+就是从类型到类型的函数（而且也对应于一个代换）。复合很有用，但代换<strong>数据结构</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+比对应的<strong>函数</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚝</mi><mi>𝚢</mi><mi>𝚜</mi><mi>𝚞</mi><mi>𝚋</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mspace width="0.278em"></mspace><mi>θ</mi></mrow><annotation encoding="application/x-tex">\mathtt{tysubst}\;\theta</annotation></semantics></math>
+严格地更有用。例如，可以查询
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+的定义域。为了复合代换并且仍能查询复合结果的定义域，我定义函数
+<code>compose</code>，它遵守以下代数定律：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚝</mi><mi>𝚢</mi><mi>𝚜</mi><mi>𝚞</mi><mi>𝚋</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚘</mi><mi>𝚖</mi><mi>𝚙</mi><mi>𝚘</mi><mi>𝚜</mi><mi>𝚎</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mn>2</mn></msub><mo>,</mo><msub><mi>θ</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mstyle mathvariant="monospace"><mi>𝚝</mi><mi>𝚢</mi><mi>𝚜</mi><mi>𝚞</mi><mi>𝚋</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mspace width="0.278em"></mspace><msub><mi>θ</mi><mn>2</mn></msub><mo>∘</mo><mstyle mathvariant="monospace"><mi>𝚝</mi><mi>𝚢</mi><mi>𝚜</mi><mi>𝚞</mi><mi>𝚋</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mspace width="0.278em"></mspace><msub><mi>θ</mi><mn>1</mn></msub><mo>,</mo></mrow><annotation encoding="application/x-tex">\mathtt{tysubst}(\mathtt{compose}(\theta_2,\theta_1))=\mathtt{tysubst}\;\theta_2\circ\mathtt{tysubst}\;\theta_1,</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>dom</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚘</mi><mi>𝚖</mi><mi>𝚙</mi><mi>𝚘</mi><mi>𝚜</mi><mi>𝚎</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mn>2</mn></msub><mo>,</mo><msub><mi>θ</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>dom</mo><msub><mi>θ</mi><mn>1</mn></msub><mo>∪</mo><mo>dom</mo><msub><mi>θ</mi><mn>2</mn></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">\operatorname{dom}(\mathtt{compose}(\theta_2,\theta_1))=\operatorname{dom}\theta_1\cup\operatorname{dom}\theta_2.</annotation></semantics></math></p>
+<p>411a. ⟨shared utility functions on Hindley-Milner types 410a⟩ +≡
+(S420a) ◁410c 411b▷</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> compose (theta2, theta1) =</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> <span class="kw">val</span> domain  = union (dom theta2, dom theta1)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>      <span class="kw">val</span> replace = tysubst theta2 o varsubst theta1</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">in</span>  mkEnv (domain, map replace domain)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">end</span></span></code></pre></div>
+<pre class="text"><code>compose : subst * subst -&gt; subst</code></pre>
+<p>实例化与第 6
+章相同，只是不需要种类环境。由于实例化由系统计算，用错误数量的实参实例化类型方案就意味着内部错误。这类错误通过抛出异常
+<code>BugInTypeInference</code>
+来报告；只有解释器本身出错时才会抛出这个异常，有缺陷的 nano-ML
+程序绝不应该触发它。</p>
+<p>411b. ⟨shared utility functions on Hindley-Milner types 410a⟩ +≡
+(S420a) ◁411a 411c▷</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> instantiate (FORALL (formals, tau), actuals) =</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  tysubst (mkEnv (formals, actuals)) tau</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">handle</span> BindListLength =&gt;</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">raise</span> BugInTypeInference <span class="st">&quot;number of types in instantiation&quot;</span></span></code></pre></div>
+<pre class="text"><code>instantiate : type_scheme * ty list -&gt; ty</code></pre>
+<p>所有代换都可以用 <code>mkEnv</code> 构造，但 Milner
+算法并不这样创建代换。Milner
+算法每次只代换一个类型变量，然后将这些代换复合。为了创建只代换一个变量的代换，我定义中缀函数
+<code>|--&gt;</code>。表达式 <code>alpha |--&gt; tau</code> 是用
+<code>tau</code> 代换 <code>alpha</code> 的代换。在数学中，这个代换记作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\alpha\mapsto\tau)</annotation></semantics></math>。</p>
+<p>411c. ⟨shared utility functions on Hindley-Milner types 410a⟩ +≡
+(S420a) ◁411b 411d▷</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">infix</span> <span class="dv">7</span> |--&gt;</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> a |--&gt; (TYVAR a&#39;) = <span class="kw">if</span> a = a&#39; <span class="kw">then</span> emptyEnv</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>                       <span class="kw">else</span> bind (a, TYVAR a&#39;, emptyEnv)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  | a |--&gt; tau        = bind (a, tau, emptyEnv)</span></code></pre></div>
+<pre class="text"><code>|--&gt; : name * ty -&gt; subst</code></pre>
+<p><code>|--&gt;</code> 函数接受
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的任意组合。但如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+中自由出现（例如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mi>α</mi><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle></mrow><annotation encoding="application/x-tex">\tau=\alpha\;\mathtt{list}</annotation></semantics></math>），得到的代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+就不具有<strong>幂等性</strong>。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+不幂等，则
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>∘</mo><mi>θ</mi><mo>≠</mo><mi>θ</mi></mrow><annotation encoding="application/x-tex">\theta\circ\theta\ne\theta</annotation></semantics></math>，而且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mi>α</mi><mo>≠</mo><mi>θ</mi><mi>τ</mi></mrow><annotation encoding="application/x-tex">\theta\alpha\ne\theta\tau</annotation></semantics></math>。然而，类型推断的要义就是用代换保证类型相等，因此我们必须确保创建的每个代换都是幂等的，使得当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\theta=(\alpha\mapsto\tau)</annotation></semantics></math>
+时有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mi>α</mi><mo>=</mo><mi>θ</mi><mi>τ</mi></mrow><annotation encoding="application/x-tex">\theta\alpha=\theta\tau</annotation></semantics></math>。若这一等式不成立，类型推断就有错误（练习
+2）。</p>
+<p>最后一种有用的代换是恒等代换，它由空环境表示。</p>
+<p>411d. ⟨shared utility functions on Hindley-Milner types 410a⟩ +≡
+(S420a) ◁411c 412a▷</p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> idsubst = emptyEnv</span></code></pre></div>
+<pre class="text"><code>idsubst : subst</code></pre>
+<p>在数学中，恒等代换记作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>I</mi></msub><annotation encoding="application/x-tex">\theta_I</annotation></semantics></math>，它是复合运算的左、右单位元：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mi>I</mi></msub><mo>∘</mo><mi>θ</mi><mo>=</mo><mi>θ</mi><mo>∘</mo><msub><mi>θ</mi><mi>I</mi></msub><mo>=</mo><mi>θ</mi></mrow><annotation encoding="application/x-tex">\theta_I\circ\theta=\theta\circ\theta_I=\theta</annotation></semantics></math>。</p>
+<p>我的代换表示简单，但效率不高。高效的类型推断实现把每个类型变量表示成可变单元，通过修改这些单元来应用和复合代换。</p>
+<h2 id="p436-type-functions">7.4.4 比较、创建和打印类型的函数</h2>
+<p>由于 Hindley-Milner 类型不含量词，类型等价比在 Typed µScheme
+中更容易定义（代码片段 370a）。</p>
+<p>412a. ⟨shared utility functions on Hindley-Milner types 410a⟩ +≡
+(S420a) ◁411d 433b▷</p>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> eqType (TYVAR a, TYVAR a&#39;) = a = a&#39;</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  | eqType (TYCON c, TYCON c&#39;) = eqTycon (c, c&#39;)</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  | eqType (CONAPP (tau, taus), CONAPP (tau&#39;, taus&#39;)) =</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>      eqType (tau, tau&#39;) <span class="kw">andalso</span> eqTypes (taus, taus&#39;)</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>  | eqType _ = <span class="kw">false</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="kw">and</span> eqTypes (taus, taus&#39;) = ListPair.allEq eqType (taus, taus&#39;)</span></code></pre></div>
+<pre class="text"><code>eqType : ty * ty -&gt; bool</code></pre>
+<p>原语操作的类型用一些便利函数来书写，这些函数与第 6
+章中的非常相似。片段 412b 汇集了“使用具名类型构造器创建和比较
+Hindley-Milner 类型”的函数。</p>
+<p>412b. ⟨creation and comparison of Hindley-Milner types with named
+type constructors 412b⟩ ≡</p>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> inttype  = TYCON <span class="st">&quot;int&quot;</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> booltype = TYCON <span class="st">&quot;bool&quot;</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> symtype  = TYCON <span class="st">&quot;sym&quot;</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> alpha    = TYVAR <span class="st">&quot;a&quot;</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> beta     = TYVAR <span class="st">&quot;b&quot;</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> unittype = TYCON <span class="st">&quot;unit&quot;</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> listtype ty =</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>  CONAPP (TYCON <span class="st">&quot;list&quot;</span>, [ty])</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> pairtype (x, y) =</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>  CONAPP (TYCON <span class="st">&quot;pair&quot;</span>, [x, y])</span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> funtype (args, result) =</span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>  CONAPP (TYCON <span class="st">&quot;function&quot;</span>, [CONAPP (TYCON <span class="st">&quot;arguments&quot;</span>, args), result])</span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> asFuntype (CONAPP (TYCON <span class="st">&quot;function&quot;</span>,</span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>                      [CONAPP (TYCON <span class="st">&quot;arguments&quot;</span>, args), result])) =</span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>      SOME (args, result)</span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a>  | asFuntype _ = NONE</span></code></pre></div>
+<pre class="text"><code>inttype   : ty
+booltype  : ty
+symtype   : ty
+alpha     : ty
+beta      : ty
+unittype  : ty
+listtype  : ty -&gt; ty
+pairtype  : ty * ty -&gt; ty
+funtype   : ty list * ty -&gt; ty
+asFuntype : ty -&gt; (ty list * ty) option</code></pre>
+<p>为了能够打印类型和代换，附录 R 定义了函数
+<code>typeString</code>、<code>typeSchemeString</code> 和
+<code>substString</code>。</p>
+<h2 id="p436-typing-rules">7.4.5 nano-ML 的类型规则</h2>
+<p>在 Typed µScheme
+中，可以在任何位置定义和使用量化类型，但到处都必须写出
+<code>type-lambda</code> 和 <code>@</code>。如第 6
+章所示，显式书写这些类型抽象和类型应用很烦琐。在 ML
+中，类型抽象和类型应用由系统代劳；唯一的不足是 ML 能表达的类型比 Typed
+µScheme 少。在 ML
+中，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+量词只出现在类型方案中，绝不出现在类型中，函数也不能要求实参具有量化类型。</p>
+<p>为了补上缺失的类型抽象与实例化，nano-ML 的类型系统比 Typed µScheme
+的类型检查器做了更多工作：</p>
+<ul>
+<li>值具有多态性时，代码不说明怎样实例化它；类型系统必须确定该用什么类型实例化这个值。</li>
+<li>定义函数时，代码不声明其参数的类型；类型系统必须为每个参数确定一个类型。</li>
+</ul>
+<figure>
+<img src="../assets/7.4-figure-7.2.png"
+alt="图 7.2：类型方案与类型之间的关系" />
+<figcaption aria-hidden="true">图
+7.2：类型方案与类型之间的关系</figcaption>
+</figure>
+<p>图
+7.2：类型方案与类型之间的关系。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+中的名字具有类型方案
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>；表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>（或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>）具有类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>。向右的箭头表示实例化（使用名字），从类型方案走向类型；向左的箭头表示泛化（用
+<code>val</code> 或 <code>let</code>
+绑定名字），从类型走回类型方案。</p>
+<p>之所以能够确定这些类型，是因为在 Hindley-Milner
+类型系统中，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+不能任意出现。特别是，它不能出现在表达式的类型中：<strong>每个类型正确的表达式都具有单型</strong>，尽管这个单型可能含有自由类型变量。<strong>只有环境中绑定的名字才可能具有多型。</strong>
+当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+中的名字被用作表达式时，它的类型方案会被<strong>实例化</strong>，从而得到一个单型。这种实例化相当于隐式的
+<code>@</code> 操作。当名字由 <code>val</code> 或 <code>let</code>
+绑定时，右侧表达式的类型会被<strong>泛化</strong>成类型方案，再放入环境。这种泛化相当于隐式的
+<code>type-lambda</code> 操作。图 7.2 描绘了实例化与泛化。（第 435
+页还有一个边栏。）</p>
+<p>实例化类型时，应当用什么类型代换类型变量？确定函数的类型时，参数应当具有什么类型？幸运的是，无须立即回答这些问题。nano-ML
+的类型系统可以用<strong>非确定性</strong>规则描述；这些规则给出类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>，却不说明如何计算
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>。本节余下部分介绍这些规则。在第
+7.5.1、7.5.2
+节中，这些非确定性规则将被细化为规定确定性类型推断算法的新规则。</p>
+<h3 id="p437-expression-rules">表达式的非确定性类型规则</h3>
+<p>表达式的类型判断形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma\vdash e:\tau</annotation></semantics></math>，意思是在给定的类型环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+中，表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+具有类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>。表达式可能不止有一个类型；例如，空表具有许多类型，判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>⊢</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>NIL</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle></mrow><annotation encoding="application/x-tex">\Gamma\vdash\operatorname{LITERAL}(\operatorname{NIL}):\mathtt{int}\;\mathtt{list}</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>⊢</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>NIL</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle></mrow><annotation encoding="application/x-tex">\Gamma\vdash\operatorname{LITERAL}(\operatorname{NIL}):\mathtt{bool}\;\mathtt{list}</annotation></semantics></math>
+都成立。</p>
+<p>只要变量在环境中有绑定，对它的使用就是类型正确的。变量的类型并未完全确定；它可以具有其类型方案的任意实例类型。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>σ</mi><mspace width="2.0em"></mspace><mi>τ</mi><mo>≤</mo><mi>σ</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mi>x</mi><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">Var</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{\Gamma(x)=\sigma\qquad\tau\leqslant\sigma}{\Gamma\vdash x:\tau}\quad(\text{Var})</annotation></semantics></math></p>
+<p>与前面的操作语义规则不同，这条规则不规定确定性算法。只要
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+的实例就可以，规则没有说明怎样找到“正确”的那个。第 7.5.2
+节的算法会确定一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>，它找出的是<strong>最一般的</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>（练习
+5）。</p>
+<p>如果条件具有布尔类型，而且两个分支具有相同类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>，那么条件表达式就是类型正确的。整个条件表达式也具有类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle><mspace width="2.0em"></mspace><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mn>2</mn></msub><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mn>3</mn></msub><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">If</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{\Gamma\vdash e_1:\mathtt{bool}\qquad\Gamma\vdash e_2:\tau\qquad\Gamma\vdash e_3:\tau}{\Gamma\vdash\operatorname{IF}(e_1,e_2,e_3):\tau}\quad(\text{If})</annotation></semantics></math></p>
+<p>如果各个子表达式都类型正确，序列表达式就是类型正确的。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mo>BEGIN</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">Begin</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{\Gamma\vdash e_i:\tau_i,\quad1\leq i\leq n}{\Gamma\vdash\operatorname{BEGIN}(e_1,\ldots,e_n):\tau_n}\quad(\text{Begin})</annotation></semantics></math></p>
+<p>空的 <code>BEGIN</code> 总是类型正确的，其类型为
+<code>unit</code>。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mo>BEGIN</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mstyle mathvariant="monospace"><mi>𝚞</mi><mi>𝚗</mi><mi>𝚒</mi><mi>𝚝</mi></mstyle></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">EmptyBegin</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{}{\Gamma\vdash\operatorname{BEGIN}():\mathtt{unit}}\quad(\text{EmptyBegin})</annotation></semantics></math></p>
+<p>如果函数具有箭头类型，而且实参的类型和数量与箭头左侧形参的类型和数量相符，函数应用就是类型正确的。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi><mspace width="2.0em"></mspace><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">Apply</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{\Gamma\vdash e_i:\tau_i,\quad1\leq i\leq n\qquad\Gamma\vdash e:\tau_1\times\cdots\times\tau_n\to\tau}{\Gamma\vdash\operatorname{APPLY}(e,e_1,\ldots,e_n):\tau}\quad(\text{Apply})</annotation></semantics></math></p>
+<p>如果在把每个形参绑定到其类型的环境中，函数体类型正确，那么函数就是类型正确的。函数的类型由形参的类型与函数体的类型组成。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mo>LAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">Lambda</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{\Gamma\{x_1\mapsto\tau_1,\ldots,x_n\mapsto\tau_n\}\vdash e:\tau}{\Gamma\vdash\operatorname{LAMBDA}(\langle x_1,\ldots,x_n\rangle,e):\tau_1\times\cdots\times\tau_n\to\tau}\quad(\text{Lambda})</annotation></semantics></math></p>
+<p>与 VAR 规则一样，LAMBDA 规则也是非确定性的；语法中没有类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\tau_1,\ldots,\tau_n</annotation></semantics></math>，规则也不说明这些类型应该是什么。</p>
+<p>在 LAMBDA 规则中，记法
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mi>i</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{x_i\mapsto\tau_i\}</annotation></semantics></math>
+是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mi>i</mi></msub><mo>↦</mo><mo>∀</mo><mi>.</mi><msub><mi>τ</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{x_i\mapsto\forall.\tau_i\}</annotation></semantics></math>
+的简写；在每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\tau_i</annotation></semantics></math>
+外面包上一层空的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>，就把它转换成类型方案。类型方案
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>.</mi><msub><mi>τ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\forall.\tau_i</annotation></semantics></math>
+只有一个实例，就是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\tau_i</annotation></semantics></math>
+自身。因此，在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+中使用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+时，它总是具有同一个类型。这条规则限制了可赋予类型的函数集合：ML
+程序员不能定义<strong>要求</strong>实参具有多态性的函数。无论实参的多态性有多强，在函数内部，<strong>形参</strong>都只有一个类型。这项限制有助于保证类型推断的可判定性。</p>
+<p>比较两种绑定就能说明这项限制。如果将 <code>empty-list</code>
+定义为绑定到空表的全局变量，它就具有多态类型方案，无论整数还是布尔值都可以用
+<code>cons</code> 接到它前面。但如果将 <code>empty-list</code>
+定义为形参，那么无论它最终绑定到什么实参，都不能具有多态性：</p>
+<ol start="414" type="1">
+<li>⟨transcript 402⟩ +≡ ◁409b 415▷</li>
+</ol>
+<div class="sourceCode" id="cb24"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val empty-list &#39;())</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>() : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (<span class="kw">list</span> &#39;a))</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>-&gt; (val p (pair (<span class="kw">cons</span> <span class="dv">1</span> empty-list) (<span class="kw">cons</span> <span class="dv">#t</span> empty-list)))</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>(PAIR (<span class="dv">1</span>) (<span class="dv">#t</span>)) : (pair (<span class="kw">list</span> int) (<span class="kw">list</span> bool))</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>-&gt; (val too-polymorphic</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">lambda</span> (empty-list) (pair (<span class="kw">cons</span> <span class="dv">1</span> empty-list) (<span class="kw">cons</span> <span class="dv">#t</span> empty-list))))</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>type error: cannot make int equal to bool</span></code></pre></div>
+<p>由于 <code>val</code> 定义形式对应于
+<code>let</code>，这里的差别通常称为 lambda 绑定变量与 let
+绑定变量的差别。这种差别可以用类型规则形式化。</p>
+<p>最简单的规则描述 <code>MLET</code>，它是只绑定一个变量的受限
+<code>LET</code>。当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+被绑定到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+中时，赋予
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+的类型方案可以量化非空的类型变量集合，因而可能具有多态性：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>Γ</mi><mo>⊢</mo><msup><mi>e</mi><mi>′</mi></msup><mo>:</mo><msup><mi>τ</mi><mi>′</mi></msup><mspace width="2.0em"></mspace><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>τ</mi><mi>′</mi></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="center"><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><msup><mi>τ</mi><mi>′</mi></msup><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr></mtable><mrow><mi>Γ</mi><mo>⊢</mo><mo>MLET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><msup><mi>e</mi><mi>′</mi></msup><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">Milner’s Let</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}\Gamma\vdash e^{\prime}:\tau^{\prime}\qquad\operatorname{ftv}(\tau^{\prime})-\operatorname{ftv}(\Gamma)=\{\alpha_1,\ldots,\alpha_n\}\\\Gamma\{x\mapsto\forall\alpha_1,\ldots,\alpha_n\, .\,\tau^{\prime}\}\vdash e:\tau\end{gathered}}{\Gamma\vdash\operatorname{MLET}(x,e^{\prime},e):\tau}\quad(\text{Milner’s Let})</annotation></semantics></math></p>
+<p>集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{\alpha_1,\ldots,\alpha_n\}</annotation></semantics></math>
+是两个集合的差集；这两个集合由寻找自由类型变量的函数 <code>ftv</code>
+计算。从操作过程来看，类型检查器先找出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">e&#39;</annotation></semantics></math>
+的类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau&#39;</annotation></semantics></math>，但不会简单地用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>τ</mi><mi>′</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{x\mapsto\tau&#39;\}</annotation></semantics></math>
+扩展
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>。它会使用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>，<strong>量化封闭</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau&#39;</annotation></semantics></math>
+中那些没有同时在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+的类型中自由出现的自由类型变量。Milner
+发现，如果环境中没有提及某个类型变量，就可以任意实例化它，甚至可以在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+的不同使用处以不同方式实例化。封闭这样的类型变量，可能使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+得到多态类型方案。例如，在下面这个 <code>too-poly</code> 的变体中，由
+let 绑定的变量 <code>empty-list</code> 获得多态类型方案；使用这个多态的
+<code>empty-list</code> 时，一次以 <code>int</code> 实例化，另一次以
+<code>bool</code> 实例化。</p>
+<ol start="415" type="1">
+<li>⟨transcript 402⟩ +≡ ◁414 417a▷</li>
+</ol>
+<div class="sourceCode" id="cb25"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val not-too-polymorphic</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">let</span> (<span class="op">[</span>empty-list &#39;()<span class="op">]</span>)</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>           (pair (<span class="kw">cons</span> <span class="dv">1</span> empty-list) (<span class="kw">cons</span> <span class="dv">#t</span> empty-list))))</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>(PAIR (<span class="dv">1</span>) (<span class="dv">#t</span>)) : (pair (<span class="kw">list</span> int) (<span class="kw">list</span> bool))</span></code></pre></div>
+<p>既然 let 绑定的变量可能具有多态性，为什么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+绑定的变量不行？<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+绑定的变量不能被赋予多态性，因为类型检查器不知道
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+绑定的变量可能代表什么类型的值——它可以是任意实参。相比之下，类型检查器确切知道
+let 绑定变量所代表值的类型，因为它就写在程序里：它是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">e&#39;</annotation></semantics></math>
+的类型。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">e&#39;</annotation></semantics></math>
+可能具有多态性（因为它含有环境中未出现的类型变量），就可以在与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+关联的类型方案中显式表达这种多态性。</p>
+<p>多态的 <code>MLET</code> 有时称为“Milner 的 let”。对 Milner 的 let
+进行类型检查，需要一种新的类型操作：<strong>泛化</strong>。函数
+<code>generalize</code> 定义了泛化，它接受类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+和受约束的类型变量集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="script"><mi>𝒜</mi></mstyle><annotation encoding="application/x-tex">\mathcal A</annotation></semantics></math>
+作为实参：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mstyle mathvariant="script"><mi>𝒜</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi><mo>,</mo><mspace width="1.0em"></mspace><mrow><mtext mathvariant="normal">where </mtext><mspace width="0.333em"></mspace></mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>=</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mstyle mathvariant="script"><mi>𝒜</mi></mstyle><mi>.</mi></mrow><annotation encoding="application/x-tex">\operatorname{generalize}(\tau,\mathcal A)=\forall\alpha_1,\ldots,\alpha_n\, .\,\tau,\quad\text{where }\{\alpha_1,\ldots,\alpha_n\}=\operatorname{ftv}(\tau)-\mathcal A.</annotation></semantics></math></p>
+<p>通常，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="script"><mi>𝒜</mi></mstyle><annotation encoding="application/x-tex">\mathcal A</annotation></semantics></math>
+是类型环境中自由出现的类型变量集合，例如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="script"><mi>𝒜</mi></mstyle><mo>=</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathcal A=\operatorname{ftv}(\Gamma)</annotation></semantics></math>。正如第
+413 页图 7.2 所示，泛化类似于实例化的逆操作：对任意
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>，都有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≤</mo><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\tau\leqslant\operatorname{generalize}(\tau,\operatorname{ftv}(\Gamma))</annotation></semantics></math>。函数
+<code>generalize</code> 在代码片段 434b 中实现。</p>
+<p>使用 <code>generalize</code>，Milner 的 let 规则可写成：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><msup><mi>e</mi><mi>′</mi></msup><mo>:</mo><msup><mi>τ</mi><mi>′</mi></msup><mspace width="2.0em"></mspace><mi>σ</mi><mo>=</mo><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>τ</mi><mi>′</mi></msup><mo>,</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>σ</mi><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mo>MLET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><msup><mi>e</mi><mi>′</mi></msup><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">Milner’s Let</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{\Gamma\vdash e^{\prime}:\tau^{\prime}\qquad\sigma=\operatorname{generalize}(\tau^{\prime},\operatorname{ftv}(\Gamma))\qquad\Gamma\{x\mapsto\sigma\}\vdash e:\tau}{\Gamma\vdash\operatorname{MLET}(x,e^{\prime},e):\tau}\quad(\text{Milner’s Let})</annotation></semantics></math></p>
+<p>nano-ML 的 <code>LET</code>
+同时绑定多个名字。它的相应规则有一个前提，对每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+的类型进行泛化；规则中的环境把每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+绑定到相应的类型方案
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\sigma_i</annotation></semantics></math>。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>σ</mi><mi>i</mi></msub><mo>=</mo><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>σ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>σ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr></mtable><mrow><mi>Γ</mi><mo>⊢</mo><mo>LET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">Let</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}\Gamma\vdash e_i:\tau_i,\quad1\leq i\leq n\\\sigma_i=\operatorname{generalize}(\tau_i,\operatorname{ftv}(\Gamma)),\quad1\leq i\leq n\\\Gamma\{x_1\mapsto\sigma_1,\ldots,x_n\mapsto\sigma_n\}\vdash e:\tau\end{gathered}}{\Gamma\vdash\operatorname{LET}(\langle x_1,e_1,\ldots,x_n,e_n\rangle,e):\tau}\quad(\text{Let})</annotation></semantics></math></p>
+<p><code>LETREC</code> 的类型规则类似，只是各个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+在类型环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma&#39;</annotation></semantics></math>
+中检查，而这个环境自身包含各个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+的绑定。环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma&#39;</annotation></semantics></math>
+用集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{\tau_1,\ldots,\tau_n\}</annotation></semantics></math>
+定义，而每个类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\tau_i</annotation></semantics></math>
+又用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma&#39;</annotation></semantics></math>
+计算。因此，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma&#39;</annotation></semantics></math>
+通过类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\tau_1,\ldots,\tau_n</annotation></semantics></math>
+为中介，以自身来定义：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><msup><mi>Γ</mi><mi>′</mi></msup><mo>=</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="center"><msup><mi>Γ</mi><mi>′</mi></msup><mo>⊢</mo><msub><mi>e</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>σ</mi><mi>i</mi></msub><mo>=</mo><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>σ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>σ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr></mtable><mrow><mi>Γ</mi><mo>⊢</mo><mo>LETREC</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">Letrec</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}\Gamma^{\prime}=\Gamma\{x_1\mapsto\tau_1,\ldots,x_n\mapsto\tau_n\}\\\Gamma^{\prime}\vdash e_i:\tau_i,\quad1\leq i\leq n\\\sigma_i=\operatorname{generalize}(\tau_i,\operatorname{ftv}(\Gamma)),\quad1\leq i\leq n\\\Gamma\{x_1\mapsto\sigma_1,\ldots,x_n\mapsto\sigma_n\}\vdash e:\tau\end{gathered}}{\Gamma\vdash\operatorname{LETREC}(\langle x_1,e_1,\ldots,x_n,e_n\rangle,e):\tau}\quad(\text{Letrec})</annotation></semantics></math></p>
+<p>在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma&#39;</annotation></semantics></math>
+中，变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+不会被赋予多态类型方案。只有确定所有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+的类型之后，才能泛化各个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+的类型，并用来计算
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的类型。<code>LETREC</code>
+定义一组相互递归的函数，由于必须等所有函数的类型都算出后才应用
+<code>generalize</code>，这些函数在彼此的定义中使用时不具有多态性——只有在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+中使用时才具有多态性。这条规则甚至会让经验丰富的 ML 程序员感到意外；有
+<code>letrec</code>
+时，看似多态的函数，其多态性可能没有预想的那么强。</p>
+<p>直接写出 <code>LETSTAR</code>
+的规则会很烦琐：需要记录的细节太多。因此，将 <code>LETSTAR</code>
+视为嵌套 <code>LET</code> 的语法糖。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><mo>LET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mo>LETSTAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><mi>n</mi><mo>&gt;</mo><mn>0</mn></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mo>LETSTAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">LetStar</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{\Gamma\vdash\operatorname{LET}(\langle x_1,e_1\rangle,\operatorname{LETSTAR}(\langle x_2,e_2,\ldots,x_n,e_n\rangle,e)):\tau\qquad n&gt;0}{\Gamma\vdash\operatorname{LETSTAR}(\langle x_1,e_1,\ldots,x_n,e_n\rangle,e):\tau}\quad(\text{LetStar})</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mo>LETSTAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">EmptyLetStar</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{\Gamma\vdash e:\tau}{\Gamma\vdash\operatorname{LETSTAR}(\langle\rangle,e):\tau}\quad(\text{EmptyLetStar})</annotation></semantics></math></p>
+<h3 id="p440-definition-rules">定义的类型规则</h3>
+<p>在操作语义中，定义产生新的值环境。在类型系统中，定义产生新的类型环境。新环境由形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\langle d,\Gamma\rangle\to\Gamma&#39;</annotation></semantics></math>
+的判断给出，意思是在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+中对定义
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+进行类型判定后，新环境是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma&#39;</annotation></semantics></math>。</p>
+<p><code>VAL</code> 绑定与 Milner 的 let 绑定相同，规则也几乎相同。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><mi>σ</mi><mo>=</mo><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>σ</mi><mo stretchy="false" form="postfix">}</mo></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">Val</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{\Gamma\vdash e:\tau\qquad\sigma=\operatorname{generalize}(\tau,\operatorname{ftv}(\Gamma))}{\langle\operatorname{VAL}(x,e),\Gamma\rangle\to\Gamma\{x\mapsto\sigma\}}\quad(\text{Val})</annotation></semantics></math></p>
+<p><code>VAL-REC</code>
+要求在用于求出递归值类型的环境中，已经定义了这个递归值。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>τ</mi><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><mi>σ</mi><mo>=</mo><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="normal">VAL-REC</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>σ</mi><mo stretchy="false" form="postfix">}</mo></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">Valrec</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{\Gamma\{x\mapsto\tau\}\vdash e:\tau\qquad\sigma=\operatorname{generalize}(\tau,\operatorname{ftv}(\Gamma))}{\langle\text{VAL-REC}(x,e),\Gamma\rangle\to\Gamma\{x\mapsto\sigma\}}\quad(\text{Valrec})</annotation></semantics></math></p>
+<p>顶层表达式是绑定到 <code>it</code> 的语法糖。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚝</mi></mstyle><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><msup><mi>Γ</mi><mi>′</mi></msup></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>EXP</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><msup><mi>Γ</mi><mi>′</mi></msup></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">Exp</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{\langle\operatorname{VAL}(\mathtt{it},e),\Gamma\rangle\to\Gamma^{\prime}}{\langle\operatorname{EXP}(e),\Gamma\rangle\to\Gamma^{\prime}}\quad(\text{Exp})</annotation></semantics></math></p>
+<p><code>DEFINE</code> 是 <code>VAL-REC</code> 与 <code>LAMBDA</code>
+组合的语法糖。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="normal">VAL-REC</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><mo>LAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><msup><mi>Γ</mi><mi>′</mi></msup></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>DEFINE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><msup><mi>Γ</mi><mi>′</mi></msup></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">Define</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{\langle\text{VAL-REC}(f,\operatorname{LAMBDA}(\langle x_1,\ldots,x_n\rangle,e)),\Gamma\rangle\to\Gamma^{\prime}}{\langle\operatorname{DEFINE}(f,(\langle x_1,\ldots,x_n\rangle,e)),\Gamma\rangle\to\Gamma^{\prime}}\quad(\text{Define})</annotation></semantics></math></p>
+<h2 id="p440-principal-types">7.4.6
+非确定性类型判定、主类型与类型测试</h2>
+<p>非确定性类型规则难以直接使用；通常有无穷多个类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+都能使判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma\vdash e:\tau</annotation></semantics></math>
+得到证明。幸运的是，在 Hindley-Milner 类型系统中，只要存在这样的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>，就存在一个<strong>主类型</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>P</mi></msub><annotation encoding="application/x-tex">\tau_P</annotation></semantics></math>，其他每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+都与它相关。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的主类型至少与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的其他每个类型一样一般。也就是说，如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>P</mi></msub><annotation encoding="application/x-tex">\tau_P</annotation></semantics></math>
+是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的主类型，且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma\vdash e:\tau</annotation></semantics></math>，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≤</mo><msub><mi>τ</mi><mi>P</mi></msub></mrow><annotation encoding="application/x-tex">\tau\leqslant\tau_P</annotation></semantics></math>。因此，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的每个类型都可以通过代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>P</mi></msub><annotation encoding="application/x-tex">\tau_P</annotation></semantics></math>
+的自由类型变量而得到。</p>
+<p>主类型的思想可以扩展到类型方案。为此，采用 Typed µScheme
+中关联类型的方式来关联两个类型方案：如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\sigma_i</annotation></semantics></math>
+可以通过代换和重新排列类型变量从
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>g</mi></msub><annotation encoding="application/x-tex">\sigma_g</annotation></semantics></math>
+得到，就说
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>g</mi></msub><annotation encoding="application/x-tex">\sigma_g</annotation></semantics></math>
+至少与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\sigma_i</annotation></semantics></math>
+一样一般，记作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mi>i</mi></msub><mo>≤</mo><msub><mi>σ</mi><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">\sigma_i\leqslant\sigma_g</annotation></semantics></math>。（因为
+nano-ML
+没有显式实例化，类型变量的顺序并不重要；两个仅相差类型变量排列的类型方案是等价的。）等价地，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mi>i</mi></msub><mo>≤</mo><msub><mi>σ</mi><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">\sigma_i\leqslant\sigma_g</annotation></semantics></math>
+当且仅当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>g</mi></msub><annotation encoding="application/x-tex">\sigma_g</annotation></semantics></math>
+拥有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\sigma_i</annotation></semantics></math>
+的全部实例。也就是说，只要
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≤</mo><msub><mi>σ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\tau\leqslant\sigma_i</annotation></semantics></math>，就也有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≤</mo><msub><mi>σ</mi><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">\tau\leqslant\sigma_g</annotation></semantics></math>。</p>
+<p>有了这个关系，如果存在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><msub><mi>σ</mi><mi>P</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\langle\operatorname{VAL}(x,e),\Gamma\rangle\to\Gamma\{x\mapsto\sigma_P\}</annotation></semantics></math>
+的推导，而且对任何满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>σ</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\langle\operatorname{VAL}(x,e),\Gamma\rangle\to\Gamma\{x\mapsto\sigma\}</annotation></semantics></math>
+的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>，都有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>≤</mo><msub><mi>σ</mi><mi>P</mi></msub></mrow><annotation encoding="application/x-tex">\sigma\leqslant\sigma_P</annotation></semantics></math>，就称类型方案
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>P</mi></msub><annotation encoding="application/x-tex">\sigma_P</annotation></semantics></math>
+为环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的主类型方案。</p>
+<p>在 nano-ML
+中，一般性与主类型性质都可以通过单元测试检查。<code>check-type</code>
+将表达式的类型与给定的类型方案比较。如果表达式的类型至少与给定类型方案一样一般，测试就通过。例如，下面两个测试都会通过：</p>
+<p>417a. ⟨transcript 402⟩ +≡ ◁415 423▷</p>
+<div class="sourceCode" id="cb26"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> arg1 </span>(x y) x)</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>-&gt; (check-type arg1 (forall <span class="op">[</span>&#39;a &#39;b<span class="op">]</span> (&#39;a &#39;b -&gt; &#39;a)))  <span class="co">; the principal type</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>-&gt; (check-type arg1 (forall <span class="op">[</span>&#39;a<span class="op">]</span>    (&#39;a &#39;a -&gt; &#39;a)))  <span class="co">; a less general type</span></span></code></pre></div>
+<p>注释分别标出主类型和一般性较弱的类型。本质上，<code>(check-type e σ)</code>
+检查的是：将某个变量定义为等于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+时，能否以类型方案
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+将它绑定到类型环境中——也就是能否推导出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>σ</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\langle\operatorname{VAL}(x,e),\Gamma\rangle\to\Gamma\{x\mapsto\sigma\}</annotation></semantics></math>。</p>
+<p>要确切测试函数具有什么类型，应使用 <code>check-principal-type</code>
+测试。</p>
+<p>417b. ⟨principal-types.nml 417b⟩ ≡ 417c▷</p>
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> arg1 </span>(x y) x)</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>(check-principal-type arg1 (forall <span class="op">[</span>&#39;a &#39;b<span class="op">]</span> (&#39;a &#39;b -&gt; &#39;a)))  <span class="co">; pass</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>(check-principal-type arg1 (forall <span class="op">[</span>&#39;a<span class="op">]</span>    (&#39;a &#39;a -&gt; &#39;a)))  <span class="co">; FAIL</span></span></code></pre></div>
+<p>再举一个例子，<code>length</code>
+有许多类型和类型方案，却只有一个主类型方案；注释中的 <code>pass</code>
+表示测试通过，<code>FAIL</code> 表示失败：</p>
+<p>417c. ⟨principal-types.nml 417b⟩ +≡ ◁417b</p>
+<div class="sourceCode" id="cb28"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(check-type           <span class="kw">length</span> ((<span class="kw">list</span> int) -&gt; int)) <span class="co">; pass</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>(check-principal-type <span class="kw">length</span> ((<span class="kw">list</span> int) -&gt; int)) <span class="co">; FAIL</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>(check-type           <span class="kw">length</span> (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((<span class="kw">list</span> (<span class="kw">list</span> &#39;a)) -&gt; int))) <span class="co">; pass</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>(check-principal-type <span class="kw">length</span> (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((<span class="kw">list</span> (<span class="kw">list</span> &#39;a)) -&gt; int))) <span class="co">; FAIL</span></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>(check-type           <span class="kw">length</span> (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((<span class="kw">list</span> &#39;a) -&gt; int))) <span class="co">; pass</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>(check-principal-type <span class="kw">length</span> (forall <span class="op">[</span>&#39;a<span class="op">]</span> ((<span class="kw">list</span> &#39;a) -&gt; int))) <span class="co">; pass</span></span></code></pre></div>
+<p><code>check-type</code> 和 <code>check-principal-type</code>
+的实现见附录 R 第 S427 页，它们使用类型方案上的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>≤</mo><annotation encoding="application/x-tex">\leqslant</annotation></semantics></math>
+关系。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p>Typed µScheme 中有五种形式，而
+nano-ML 的表示只包含其中四种。第五种形式 <code>FUNTY</code> 在 nano-ML
+中表示为类型构造器 <code>function</code> 和 <code>arguments</code>
+的嵌套应用（代码片段 412b）。这样编码函数类型可以简化类型推断。<a
+href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2" role="doc-endnote"><p>项变量出现在项（表达式）中，由
+<code>let</code> 或 <code>lambda</code>
+绑定，代表值。不要把它们与代表类型的类型变量混淆。项变量的名字以字母或符号开头；类型变量的名字以
+ASCII 单引号（<code>'</code>）字符开头。<a href="#fnref2"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="7.3.html" title="7.3 操作语义">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="7.5.html" title="7.5 从类型规则到类型推断">下一章 →</a></nav>
+</main></body>
+</html>

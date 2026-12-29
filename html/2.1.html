@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.1 µScheme 与本章概览</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="2.html" title="2 第 2 章 Scheme、S 表达式与一等函数">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.2.html" title="2.2 语言 I：值、语法与初始基">下一章 →</a></nav>
+<p class="source">原 PDF 第 114-115 页 · 原书第 90、91 页</p>
+<h1 id="p114-overview-of-uscheme">2.1 µScheme 与本章概览</h1>
+<p>Scheme 与你已了解的 Impcore 有一些共同的核心思想：</p>
+<ul>
+<li>Scheme 鼓励通过函数进行交互式编程。Scheme
+程序员不说“编写程序”，而说“定义函数”；不说“运行程序”，而说“对表达式求值”。</li>
+<li>Scheme
+的语法简单而规整。它没有中缀运算符，因此也没有运算符优先级。</li>
+</ul>
+<p>µScheme 在五个重要方面超越了 Impcore：</p>
+<ul>
+<li><p>µScheme 让定义局部变量变得容易：局部变量由 <code>let</code>
+表达式引入并初始化。</p></li>
+<li><p>除机器整数外，µScheme
+还提供布尔值、符号、函数、值列表，以及一种记录结构。</p></li>
+<li><p>Scheme 程序员编写递归函数来代替循环。<a href="#fn1"
+class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a></p></li>
+<li><p>与 Impcore 的函数不同，µScheme
+的函数是值，可以像其他任何值一样使用。特别是，函数可以作为实参传给其他函数，也可以作为结果从其他函数返回；还可以赋给变量，甚至存入列表。这样的函数称为<em>一等函数</em>。</p>
+<p>接受函数作为实参或返回函数作为结果的函数称为<em>高阶函数</em>；只接受和返回非函数值的函数称为<em>一阶函数</em>。Impcore
+中只有一阶函数。</p></li>
+<li><p>一种新的表达式形式 <code>lambda</code>
+表达式用来定义匿名的嵌套函数。</p></li>
+</ul>
+<p>这些语言变化最终也改变了我们的编程风格：</p>
+<ul>
+<li>正如数组、循环和赋值语句带来过程式编程风格，S 表达式、递归函数和
+<code>let</code> 绑定带来一种新的<em>应用式</em>编程风格。</li>
+<li>定义一等嵌套函数的能力带来一种强大的新编程技术：<em>高阶编程</em>。</li>
+</ul>
+<p>有了嵌套函数，而且一个函数还能修改包围它的函数中的变量，语义就必须改变：</p>
+<ul>
+<li>在 Impcore
+中，环境把名字映射到值，赋值（<code>set</code>）通过绑定新值来实现。在
+µScheme
+中，环境把名字映射到可变的<em>位置</em>，位置中存放值。赋值通过改变位置中的内容来实现（§2.7.1）。</li>
+</ul>
+<p>本章各处会详述这些内容，安排如下：</p>
+<ul>
+<li>S 表达式及其他值按照四条简单规则构成（§2.2）。</li>
+<li>递归体现了应用式编程（§2.3）。</li>
+<li>列表元素靠位置索引；为了能按名字引用元素，µScheme 提供
+<code>record</code> 构造。记录又用来表示树（§2.4）。</li>
+<li><em>代数定律</em>能够清晰、简洁地规定应用式代码的行为。与操作语义相比，代数定律更容易使用；只用简单的代数就能证明应用式代码的性质（§2.5）。</li>
+<li>局部名字由 <code>let</code> 绑定引入（§2.6）。</li>
+<li>一等嵌套函数由 <code>lambda</code>
+表达式创建（§2.7）。它们支持列表处理（§2.8）、通过多态复用代码（§2.9），以及通过续文传递进行回溯搜索（§2.10）。</li>
+<li>µScheme
+的运行时行为由操作语义规定（§2.11），并由解释器实现（§2.12）。</li>
+<li><code>record</code>、短路条件表达式以及其他条件表达式等便利形式，可以作为语法糖来实现。要使这些语法糖正确工作，就必须留意代换与卫生性（§2.13）。</li>
+</ul>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"
+role="doc-endnote"><p>数学家使用递归方程已有数百年，但计算机科学家过了很久才认识到递归的实用价值。艾伦·佩利斯说，1960
+年世界上一些顶尖计算机科学家聚在一起设计 Algol 60
+时，“我们确实不了解递归的意义或价值，……麦卡锡了解，但我们其他人不了解”（Wexelblat
+1981，第 160 页）。<a href="#fnref1" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="2.html" title="2 第 2 章 Scheme、S 表达式与一等函数">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.2.html" title="2.2 语言 I：值、语法与初始基">下一章 →</a></nav>
+</main></body>
+</html>

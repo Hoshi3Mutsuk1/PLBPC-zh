@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.5 结合理论与实践：代数定律</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="2.4.html" title="2.4 记录与树（更多数据）">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.6.html" title="2.6 语言 II：局部变量与 let">下一章 →</a></nav>
+<p class="source">原 PDF 第 134-141 页 · 原书第 110、111、112、113、114、115、116、117 页</p>
+<h1 id="p134-algebraic-laws">2.5 结合理论与实践：代数定律</h1>
+<p>本章始终用<em>代数定律</em>描述函数。
+这些定律帮助我们理解代码实际做什么（或应当做什么）。
+代数定律也有助于设计：它们指出需要处理哪些情形，以及每种情形下应做什么。
+把这些定律转写成代码，远比从头编写正确代码容易。</p>
+<p>代数定律还有许多其他用途。
+把示例数据代入元变量，就能把任意代数定律变成测试用例；例如
+QuickCheck（Claessen 和 Hughes，2000）会自动为每个元变量代入随机输入。
+代数定律还可规定抽象类型的行为、简化代码、提高性能，甚至证明代码的性质。</p>
+<p>代数定律通过规定等式发挥作用：对于有效的定律，无论把什么值代入元变量，等式两边都相等。
+（代入的值必须满足定律附带的条件。例如，若 <code>ns</code>
+表示数的列表，就不能代入布尔值。）
+代换原则不限于值；把程序变量乃至纯表达式代入元变量，有效定律仍成立。
+<em>纯表达式</em>的求值没有副作用：既不改变任何变量的值，也不进行输入或输出。
+对本书而言，纯表达式还必须成功结束求值；求值不终止或触发运行时错误的表达式都视为非纯。</p>
+<p>代数定律规定的相等是一种<em>观察等价</em>：如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mn>1</mn></msub><mo>=</mo><msub><mi>e</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">e_1=e_2</annotation></semantics></math>，而程序含有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>，就可以用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+替换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>，程序本身无法分辨。
+也就是说，修改后的程序与原程序具有相同的可观察效果。 不过，用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+替换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+可能改变程序本身无法观察的性质，例如完成所需时间或分配的位置数量。
+用代数定律提升性能时，目的正是改变这类性质。</p>
+<p>前面的章节只用代数定律说明如何实现函数。
+本节还用它们规定函数及函数组合的<em>性质</em>，并<em>证明</em>这些性质。</p>
+<h2 id="p135-list-primitive-laws">2.5.1 列表原语的定律</h2>
+<p>代数定律可用于规定原语函数的行为。程序员不需要看到
+<code>cons</code>、<code>car</code>、<code>cdr</code> 和
+<code>null?</code>
+的实现，只需知道它们如何工作。操作语义也能描述其行为，但往往给出超出我们需要的细节。例如，要有效使用
+<code>car</code> 和 <code>cdr</code>，只需知道以下两条定律：</p>
+<pre class="text"><code>(car (cons x y)) = x
+(cdr (cons x y)) = y</code></pre>
+<p>这两条定律还隐含了 <code>cons</code>
+的一项性质：它可以接受<em>任意</em>两个实参
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>，即使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>
+不是列表也可以（原书第 91 页规则 4）。用 cons 单元和 <code>'()</code>
+表示列表只是一种编程约定。</p>
+<p>要完整描述 <code>cons</code>，还需规定类型谓词如何看待 cons
+单元，例如：</p>
+<pre class="text"><code>(pair? (cons x y)) = #t
+(null? (cons x y)) = #f</code></pre>
+<p>这些定律足以让我们有效使用 <code>cons</code>、<code>car</code> 和
+<code>cdr</code>，无需更多规定。任何满足这些定律的实现都同样正确。若想开发不同寻常的实现，可尝试练习
+39。</p>
+<h2 id="p135-classifying-operations">2.5.2 按操作分类来建立定律</h2>
+<p>多少条定律才够？要判断是否充分描述数据类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>，需要分析涉及
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+类型值的函数。</p>
+<ul>
+<li><p>创建一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+类型新值的函数称为<em>创建者</em>或<em>生产者</em>。创建者可以本身就是一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+类型值，也可以是不需要任何
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+类型实参、却返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+类型值的函数。例如，<code>'()</code>
+是列表的创建者。生产者则至少接受一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+类型实参，也可能接受其他实参，并返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+类型值。例如，<code>cons</code> 是列表的生产者。</p>
+<p>创建者与生产者有时合称<em>构造者</em>，但“构造者”一词含义多变：这个合称来自代数规格说明，函数式编程和面向对象编程也使用它，且各有不同含义。</p></li>
+<li><p>接受
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+类型实参并从中获取信息的函数称为<em>观察者</em>。观察者“查看”实参内部，得出有关实参的事实，或取出其组成值；取出的值可能仍属
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+类型，也可能不属。观察者有时也叫<em>选择器</em>或<em>访问函数</em>。原语
+<code>car</code>、<code>cdr</code>、<code>pair?</code> 和
+<code>null?</code> 都是列表的观察者。</p></li>
+<li><p>创建者、生产者和观察者均无副作用。对现有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+类型值产生副作用的函数称为<em>修改者</em>。修改者也可以纳入代数规格说明的框架。深入解释超出本书范围，但
+§9.6.2（原书第 547 页）有两个简单例子；更多内容可参阅 Liskov 和
+Guttag（1986）的著作。</p></li>
+</ul>
+<p>这套分类告诉我们定律何时足够：如果定律规定了观察者应用于创建者和生产者所得值的每种允许组合的结果，就足以描述类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>。按此标准，现有列表定律还不完整，因为它们未规定观察者作用于空列表时的结果。以下定律补足了这些观察：</p>
+<pre class="text"><code>(pair? &#39;()) = #f
+(null? &#39;()) = #t</code></pre>
+<p>并非对空列表的所有观察都允许。例如 <code>(car '())</code>
+会产生错误，因此没有定律规定它，表示这种观察不被允许。（原书此句英文在
+“observation” 后疑漏
+<code>that</code>，英文整理稿保留印文。）这类似于操作语义中的约定：求值若产生错误，就没有规则适用。</p>
+<p>丰富的数据结构可能需要大量定律。S
+表达式既含列表也含原子，因此有许多创建者、生产者，尤其是观察者。穷举所有组合会过于繁杂；下文只简述几条布尔定律。</p>
+<h2 id="p136-boolean-laws">2.5.3 布尔定律</h2>
+<p>对于布尔值，<code>#t</code> 和 <code>#f</code> 充当创建者，语法形式
+<code>if</code> 类似观察者，预定义函数 <code>not</code>
+是生产者。它们的相互作用由以下定律描述：</p>
+<pre class="text"><code>(if #t x y)       = x
+(if #f x y)       = y
+(if (not p) x y)  = (if p y x)
+(if p #f #t)      = (not p)</code></pre>
+<p>如果保证
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+是布尔值，还成立一条定律：</p>
+<pre class="text"><code>(if p #t #f) = p</code></pre>
+<p>这条常被忽略的定律还有一种适用情形：<code>if</code>
+表达式的结果仅用作其他 <code>if</code>（或
+<code>while</code>）表达式的条件。凡是可以用它简化代码的地方，就应使用。</p>
+<h2 id="p136-finite-map-laws">2.5.4 抽象有限映射的定律</h2>
+<p>关联列表的定律（§2.3.8）告诉我们，<code>find</code> 返回最近一次由
+<code>bind</code> 加入的属性：</p>
+<pre class="text"><code>(find k (bind k a m))    = a
+(find k (bind k&#39; a m))   = (find k m), when k is different from k&#39;</code></pre>
+<p>第二条定律的英文条件是 <code>k</code> 与 <code>k'</code>
+不同。这些定律可以借助 §2.3.8
+的实现论证。但有限映射变大后，那种实现不够好；需要效率更高的数据结构，例如二叉搜索树甚至红黑树。只要遵守相同定律，这些数据结构都可以直接替换效率较低的关联列表。（在另一种数据结构中，对空映射应用
+<code>find</code> 可能产生错误，因此这里未列出对应定律。）</p>
+<h2 id="p137-function-property-laws">2.5.5 描述函数性质的定律</h2>
+<p>并非每组定律都完整规定其所描述函数的行为。有些定律只说明函数应有的性质，而没有确定所有情形的行为，例如：</p>
+<pre class="text"><code>(and p q)                         = (and q p)
+(and p #t)                        = p
+(and p #f)                        = #f
+(or p q)                          = (or q p)
+(or p #t)                         = #t
+(or p #f)                         = p
+(append (cons x &#39;()) xs)           = (cons x xs)
+(append (append xs ys) zs)         = (append xs (append ys zs))
+(reverse (reverse xs))             = xs</code></pre>
+<p>作者常在自己的编程中用这些定律简化代码。它们也很适合用于“基于性质”的测试（Claessen
+和 Hughes，2000）。</p>
+<h2 id="p137-laws-and-proof">2.5.6 定律与证明</h2>
+<p>代数定律带来一种简洁优雅的证明方式：它能以少于操作语义所需的工作量，证明更多有趣的事实。</p>
+<p>原则上，关于 µScheme
+程序的任何命题都能用操作语义证明。但用操作语义证明程序性质，就像用汇编语言编写程序：抽象层次太低，只适合小问题。操作语义最好用来证明原语函数与语法形式的定律；再用这些定律证明函数的定律，进而证明其他函数的定律，层层递进。定律在证明中的作用类似函数在编程中的作用，使我们能分层分解问题。</p>
+<p>这种分层证明以原语和语法的证明为基础。遗憾的是，基础证明可能很难。例如，程序虽然无法区分表达式
+<code>(let ([x 1983]) x)</code> 与
+<code>1983</code>，两者却没有完全相同的语义：前者分配一个新位置，后者不会。程序不能观察这个额外位置，但要证明这一点，需要远超本书范围的技术。</p>
+<p>本书允许用一个纯表达式自由替换另一个纯表达式，只要它们总是求值得到相等的值，即使它们对存储状态的影响并不完全一样。这种<em>以等者替换等者</em>的技术简单而有力，不仅适用于原语和简单语法形式，也适用于函数应用。要对函数应用作替换，就把函数体展开，将每个形参换成对应的实参。只要没有副作用，这同样是以等者替换等者。</p>
+<p>代数定律为替换提供依据：它断言“两边相等，所以一边可以自由替换另一边”。这种技术叫<em>等式推理</em>，由此产生的证明也称<em>计算式证明</em>。下节将予以演示。</p>
+<h2 id="p138-equational-reasoning">2.5.7 用等式推理编写证明</h2>
+<p>等式推理可证明 §2.3.1 中 <code>append</code> 和 <code>length</code>
+的定律。原书第 99 页第一条 <code>append</code> 定律是
+<code>(append '() ys) = ys</code>。证明时，先把实参代入
+<code>append</code> 的形参，再应用 §2.5.2 的“空列表上的
+<code>null?</code>”定律和 §2.5.3 的“<code>if</code> 条件为真”定律：</p>
+<pre class="text"><code>(append &#39;() ys)
+  = {substitute actual parameters &#39;() and ys in definition of append}
+(if (null? &#39;())
+    ys
+    (cons (car &#39;()) (append (cdr &#39;()) ys)))
+  = {null-empty law}
+(if #t
+    ys
+    (cons (car &#39;()) (append (cdr &#39;()) ys)))
+  = {if-#t law}
+ys</code></pre>
+<p>上述英文理由依次是：把 <code>'()</code> 和 <code>ys</code> 代入
+<code>append</code> 定义；应用空列表上的 <code>null?</code>
+定律；应用条件为 <code>#t</code> 的 <code>if</code>
+定律。证明的每一步都是一个等式，形式如下：</p>
+<pre class="text"><code>term 1
+  = { justification that term 1 = term 2 }
+term 2</code></pre>
+<p>其中英文表示“项 1 等于项 2
+的依据”。把这些步骤接起来，就能看出所有项彼此相等，特别是首尾相等。上例的等式链于是证明
+<code>(append '() ys) = ys</code>。<code>append</code> 与
+<code>cons</code> 的定律
+<code>(append (cons z zs) ys) = (cons z (append zs ys))</code>
+也能用类似方式证明。</p>
+<p>证明的关键步骤是展开 <code>append</code>
+的定义。再看一个这样的例子：证明 cons 单元的长度比第二个实参的长度大
+1。</p>
+<pre class="text"><code>(length (cons y ys)) = (+ 1 (length ys))</code></pre>
+<p>展开仍是第一步：在 <code>length</code> 的定义中，用实参
+<code>(cons y ys)</code> 代换形参 <code>xs</code>：</p>
+<pre class="text"><code>(length (cons y ys))
+  = {substitute actual parameter in definition of length}
+(if (null? (cons y ys))
+    0
+    (+ 1 (length (cdr (cons y ys)))))
+  = {null?-cons law}
+(if #f
+    0
+    (+ 1 (length (cdr (cons y ys)))))
+  = {if-#f law}
+(+ 1 (length (cdr (cons y ys))))
+  = {cdr-cons law}
+(+ 1 (length ys))</code></pre>
+<p>这里的英文理由依次是：把实参代入 <code>length</code> 定义、应用
+<code>null?</code> 与 <code>cons</code> 的定律、应用条件为
+<code>#f</code> 的 <code>if</code> 定律、应用 <code>cdr</code> 与
+<code>cons</code>
+的定律。展开函数定义虽然有效，却可能使证明冗长难读。应该尽量少展开，只展开到足以证明描述实现的定律为止；今后的证明只需使用这些定律。下面用已证明的定律说明，追加单元素列表等同于使用
+<code>cons</code>。这里仍代入实参，但代入的是前页 <code>append</code> 与
+<code>cons</code> 定律的元变量，而不是 <code>append</code>
+定义的形参。第一步把 <code>x</code> 代入
+<code>z</code>、<code>'()</code> 代入 <code>zs</code>，<code>ys</code>
+保持不变：</p>
+<pre class="text"><code>(append (cons x &#39;()) ys)
+  = {substitute actual parameters in the append-cons law}
+(cons x (append &#39;() ys))
+  = {apply the append-empty law, substituting the right-hand side for the left}
+(cons x ys)</code></pre>
+<p>英文理由分别是：在 <code>append</code> 与 <code>cons</code>
+的定律中代入实参；再将 <code>append</code>
+作用于空列表的定律从左向右应用。</p>
+<p>以上例子证明了 <code>append</code> 或 <code>length</code>
+应用于已知很短的列表（空列表或单元素列表）时的性质。但有用的性质不限于短列表：例如，不论
+<code>append</code>
+的第一个实参多长，追加两个列表所得长度都是两个长度之和。计算中涉及对
+<code>append</code>
+的递归调用；证明递归函数的一般性质通常需要归纳法。具体而言，列表和 S
+表达式的定律用<em>结构归纳</em>证明：</p>
+<ul>
+<li>对每个基础情形证明定律成立。对于列表，就是证明空列表的情形。</li>
+<li>在每个归纳步骤中，假设定律对组成部分成立。对于列表，就是假设归纳假设对较小列表
+<code>zs</code> 成立，从而证明非空列表 <code>(cons z zs)</code>
+的情形。</li>
+</ul>
+<p>例如，要证明：</p>
+<pre class="text"><code>(length (append xs ys)) = (+ (length xs) (length ys))</code></pre>
+<p>对 <code>xs</code> 作结构归纳。基础情形是 <code>xs</code> 为空：</p>
+<pre class="text"><code>(length (append &#39;() ys))
+  = {append-empty law}
+(length ys)
+  = {zero is the additive identity}
+(+ 0 (length ys))
+  = {length-empty law, from right to left}
+(+ (length &#39;()) (length ys))</code></pre>
+<p>三条英文理由依次是 <code>append</code>
+空列表定律、零是加法单位元、从右向左使用 <code>length</code>
+空列表定律。归纳步骤中 <code>xs</code> 非空，因此存在 <code>z</code> 和
+<code>zs</code>，使 <code>xs = (cons z zs)</code>。</p>
+<pre class="text"><code>(length (append xs ys))
+  = {by assumption that xs is not empty, xs = (cons z zs)}
+(length (append (cons z zs) ys))
+  = {appeal to the append-cons law}
+(length (cons z (append zs ys)))
+  = {appeal to the length-cons law}
+(+ 1 (length (append zs ys)))
+  = {apply the induction hypothesis}
+(+ 1 (+ (length zs) (length ys)))
+  = {associativity of +}
+(+ (+ 1 (length zs)) (length ys))
+  = {length-cons law, from right to left}
+(+ (length (cons z zs)) (length ys))
+  = {by the initial assumption that xs = (cons z zs)}
+(+ (length xs) (length ys))</code></pre>
+<p>理由依次是非空列表的构造形式、<code>append</code> 与
+<code>cons</code> 定律、<code>length</code> 与 <code>cons</code>
+定律、对 <code>zs</code> 的归纳假设、加法结合律、反向使用
+<code>length</code> 与 <code>cons</code> 定律，以及恢复最初的
+<code>xs</code>。这些例子应当足以帮助读者完成原书第 183 页起的练习 16 至
+26。</p>
+<h2 id="p140-inductively-defined-data">2.5.8
+归纳原则的来源：归纳定义的数据</h2>
+<p>对于
+<code>(length (append xs ys)) = (+ (length xs) (length ys))</code>
+这样的定律，需要证明哪些情形？<code>xs</code>
+的每一种可能构造方式都要证明。<code>xs</code>
+是值列表，而列表只有两种构造方式：<code>'()</code> 和
+<code>cons</code>。可用定义列表的证明系统把这一断言说准确。</p>
+<p>“列表”是参数化抽象：有数的列表、布尔值的列表、值的列表等等。把元素属于集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>
+的所有列表构成的集合记为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">LIST(A)</annotation></semantics></math>。这个集合可以由集合成员关系的证明系统定义。判断形式是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>∈</mo><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">v\in LIST(A)</annotation></semantics></math>；证明时要表明
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+要么是 <code>'()</code>，要么是合适的 cons 单元：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mstyle mathvariant="monospace"><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="true" form="postfix">)</mo></mrow></mstyle><mo>∈</mo><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">EMPTYLIST</mtext></mrow><annotation encoding="application/x-tex">\frac{}{\mathtt{&#39;()}\in LIST(A)}\quad\text{EMPTYLIST}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>a</mi><mo>∈</mo><mi>A</mi><mspace width="2.0em"></mspace><mi>a</mi><mi>s</mi><mo>∈</mo><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚘</mi><mi>𝚗</mi><mi>𝚜</mi></mstyle><mspace width="0.222em"></mspace><mi>a</mi><mspace width="0.222em"></mspace><mi>a</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∈</mo><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">CONSLIST</mtext><mi>.</mi></mrow><annotation encoding="application/x-tex">\frac{a\in A\qquad as\in LIST(A)}{(\mathtt{cons}\ a\ as)\in LIST(A)}\quad\text{CONSLIST}.</annotation></semantics></math></p>
+<p>两条规则分别标为 EMPTYLIST（空列表）和 CONSLIST（cons 列表）。值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+属于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">LIST(A)</annotation></semantics></math>，当且仅当存在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>∈</mo><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">v\in LIST(A)</annotation></semantics></math>
+的证明。</p>
+<p>现在证明性质
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>
+对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">LIST(A)</annotation></semantics></math>
+中每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+都成立。严格地说，就是“若存在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>∈</mo><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">v\in LIST(A)</annotation></semantics></math>
+的推导，则
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P(v)</annotation></semantics></math>
+成立”。这是一个<em>元理论证明</em>！它与第一章（原书第 59
+页）的元理论证明相似，只是底层证明系统不再是 Impcore 的操作语义，而是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>∈</mo><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">v\in LIST(A)</annotation></semantics></math>
+的证明系统。结构仍相同：关于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">LIST(A)</annotation></semantics></math>
+的证明必须对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>∈</mo><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">v\in LIST(A)</annotation></semantics></math>
+证明系统的每条规则分别处理，也就是对 <code>'()</code> 与
+<code>cons</code> 各处理一例。</p>
+<p>元理论证明技术同样适用于其他由证明系统归纳定义的值集合。例如 S
+表达式也能由证明系统定义。Scheme 程序员最关心的是<em>普通 S 表达式</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mi>O</mi></msub></mrow><annotation encoding="application/x-tex">SEXP_O</annotation></semantics></math>（可用
+<code>quote</code> 写出的形式）和<em>完全一般的 S 表达式</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mrow><mi>F</mi><mi>G</mi></mrow></msub></mrow><annotation encoding="application/x-tex">SEXP_{FG}</annotation></semantics></math>（由原子和
+<code>cons</code> 构成的形式）。用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>Y</mi><mi>M</mi></mrow><annotation encoding="application/x-tex">SYM</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mi>U</mi><mi>M</mi></mrow><annotation encoding="application/x-tex">NUM</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mi>O</mi><mi>O</mi><mi>L</mi></mrow><annotation encoding="application/x-tex">BOOL</annotation></semantics></math>
+表示原子的基本集合。普通 S 表达式要么是原子，要么是 S
+表达式的列表，其判断形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>∈</mo><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mi>O</mi></msub></mrow><annotation encoding="application/x-tex">v\in SEXP_O</annotation></semantics></math>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>v</mi><mo>∈</mo><mi>S</mi><mi>Y</mi><mi>M</mi></mrow><mrow><mi>v</mi><mo>∈</mo><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mi>O</mi></msub></mrow></mfrac><mspace width="2.0em"></mspace><mfrac><mrow><mi>v</mi><mo>∈</mo><mi>N</mi><mi>U</mi><mi>M</mi></mrow><mrow><mi>v</mi><mo>∈</mo><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mi>O</mi></msub></mrow></mfrac><mspace width="2.0em"></mspace><mfrac><mrow><mi>v</mi><mo>∈</mo><mi>B</mi><mi>O</mi><mi>O</mi><mi>L</mi></mrow><mrow><mi>v</mi><mo>∈</mo><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mi>O</mi></msub></mrow></mfrac><mspace width="2.0em"></mspace><mfrac><mrow><mi>v</mi><mo>∈</mo><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mi>O</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>v</mi><mo>∈</mo><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mi>O</mi></msub></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">\frac{v\in SYM}{v\in SEXP_O}\qquad\frac{v\in NUM}{v\in SEXP_O}\qquad\frac{v\in BOOL}{v\in SEXP_O}\qquad\frac{v\in LIST(SEXP_O)}{v\in SEXP_O}.</annotation></semantics></math></p>
+<p>完全一般的 S 表达式要么是原子，要么是一对 S 表达式：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>v</mi><mo>∈</mo><mi>S</mi><mi>Y</mi><mi>M</mi></mrow><mrow><mi>v</mi><mo>∈</mo><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mrow><mi>F</mi><mi>G</mi></mrow></msub></mrow></mfrac><mspace width="2.0em"></mspace><mfrac><mrow><mi>v</mi><mo>∈</mo><mi>N</mi><mi>U</mi><mi>M</mi></mrow><mrow><mi>v</mi><mo>∈</mo><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mrow><mi>F</mi><mi>G</mi></mrow></msub></mrow></mfrac><mspace width="2.0em"></mspace><mfrac><mrow><mi>v</mi><mo>∈</mo><mi>B</mi><mi>O</mi><mi>O</mi><mi>L</mi></mrow><mrow><mi>v</mi><mo>∈</mo><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mrow><mi>F</mi><mi>G</mi></mrow></msub></mrow></mfrac><mspace width="2.0em"></mspace><mfrac><mrow></mrow><mrow><mstyle mathvariant="monospace"><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="true" form="postfix">)</mo></mrow></mstyle><mo>∈</mo><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mrow><mi>F</mi><mi>G</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">\frac{v\in SYM}{v\in SEXP_{FG}}\qquad\frac{v\in NUM}{v\in SEXP_{FG}}\qquad\frac{v\in BOOL}{v\in SEXP_{FG}}\qquad\frac{}{\mathtt{&#39;()}\in SEXP_{FG}}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>∈</mo><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mrow><mi>F</mi><mi>G</mi></mrow></msub><mspace width="2.0em"></mspace><msub><mi>v</mi><mn>2</mn></msub><mo>∈</mo><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mrow><mi>F</mi><mi>G</mi></mrow></msub></mrow><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚘</mi><mi>𝚗</mi><mi>𝚜</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>v</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∈</mo><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mrow><mi>F</mi><mi>G</mi></mrow></msub></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">\frac{v_1\in SEXP_{FG}\qquad v_2\in SEXP_{FG}}{(\mathtt{cons}\ v_1\ v_2)\in SEXP_{FG}}.</annotation></semantics></math></p>
+<p>并非所有完全一般的 S 表达式都能用 µScheme 的 <code>quote</code>
+形式写出。例如，对 <code>(cons 2 2)</code>
+求值得到的结果就无法用引号写出。</p>
+<p>归纳定义的数据很常见，因此简写很有用。常见记法，包括 Standard
+ML（第五章）与 µML（第八章）的 <code>datatype</code>
+定义形式，都与<em>递归方程</em>有关。例如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">LIST(A)</annotation></semantics></math>
+最简单的递归方程如下：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="monospace"><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="true" form="postfix">)</mo></mrow></mstyle><mo stretchy="false" form="postfix">}</mo><mo>∪</mo><mo stretchy="false" form="prefix">{</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚘</mi><mi>𝚗</mi><mi>𝚜</mi></mstyle><mspace width="0.222em"></mspace><mi>v</mi><mspace width="0.222em"></mspace><mi>v</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∣</mo><mi>v</mi><mo>∈</mo><mi>A</mi><mo>∧</mo><mi>v</mi><mi>s</mi><mo>∈</mo><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">LIST(A)=\{\mathtt{&#39;()}\}\cup\{(\mathtt{cons}\ v\ vs)\mid v\in A\land vs\in LIST(A)\}.</annotation></semantics></math></p>
+<p>要把这条方程真正当作定义，还必须规定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">LIST(A)</annotation></semantics></math>
+是满足方程的<em>最小</em>集合。S 表达式可以由类似方程描述：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mi>O</mi></msub><mo>=</mo><mi>S</mi><mi>Y</mi><mi>M</mi><mo>∪</mo><mi>N</mi><mi>U</mi><mi>M</mi><mo>∪</mo><mi>B</mi><mi>O</mi><mi>O</mi><mi>L</mi><mo>∪</mo><mi>L</mi><mi>I</mi><mi>S</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mi>O</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">SEXP_O=SYM\cup NUM\cup BOOL\cup LIST(SEXP_O)</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mrow><mi>F</mi><mi>G</mi></mrow></msub><mo>=</mo><mi>S</mi><mi>Y</mi><mi>M</mi><mo>∪</mo><mi>N</mi><mi>U</mi><mi>M</mi><mo>∪</mo><mi>B</mi><mi>O</mi><mi>O</mi><mi>L</mi><mo>∪</mo><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="monospace"><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="true" form="postfix">)</mo></mrow></mstyle><mo stretchy="false" form="postfix">}</mo><mo>∪</mo><mo stretchy="false" form="prefix">{</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚘</mi><mi>𝚗</mi><mi>𝚜</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>v</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∣</mo><msub><mi>v</mi><mn>1</mn></msub><mo>∈</mo><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mrow><mi>F</mi><mi>G</mi></mrow></msub><mo>∧</mo><msub><mi>v</mi><mn>2</mn></msub><mo>∈</mo><mi>S</mi><mi>E</mi><mi>X</mi><msub><mi>P</mi><mrow><mi>F</mi><mi>G</mi></mrow></msub><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">SEXP_{FG}=SYM\cup NUM\cup BOOL\cup\{\mathtt{&#39;()}\}\cup\{(\mathtt{cons}\ v_1\ v_2)\mid v_1\in SEXP_{FG}\land v_2\in SEXP_{FG}\}.</annotation></semantics></math></p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="2.4.html" title="2.4 记录与树（更多数据）">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.6.html" title="2.6 语言 II：局部变量与 let">下一章 →</a></nav>
+</main></body>
+</html>

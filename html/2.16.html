@@ -1,0 +1,1181 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.16 练习</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="2.15.html" title="2.15 小结">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.html" title="3 控制运算符与小步语义：µScheme+">下一章 →</a></nav>
+<p class="source">原 PDF 第 200-223 页 · 原书第 176、177、178、179、180、181、182、183、184、185、186、187、188、189、190、191、192、193、194、195、196、197、198、199 页</p>
+<h1 id="p200-exercises">2.16 练习</h1>
+<p>表 2.8 汇总了本章练习。以下是其中一些重点：</p>
+<ul>
+<li>练习 13 引导你不用可变操作，以高效、纯函数式的表示实现队列。</li>
+<li>练习 22 和 24
+要求你证明纯函数式编程中的两条经典代数定律：<code>append</code>
+具有结合律，而映射的组合等于组合函数的映射。这些定律可用于改进程序，有时甚至可供编译器优化。证明结合等式推理与归纳法。</li>
+<li>练习 38 要求你实现一种值由函数表示的“数据结构”。</li>
+<li>练习 41
+邀请你实现一般布尔公式求解器，以此熟练掌握续文传递风格。</li>
+<li>原书第 198 页的练习 60 要求你给 µScheme
+解释器加入调用跟踪功能；它有助于掌握求值器的 C 代码。</li>
+</ul>
+<p>做练习时可以参看原书第 97 页的表 2.3，其中列出 µScheme
+初始基中的全部函数。</p>
+<h2 id="p200-retrieval-practice">2.16.1 提取练习及其他简答题</h2>
+<p><strong>A.</strong> 哪些定律联系了原语
+<code>car</code>、<code>cdr</code>、<code>null?</code> 和
+<code>cons</code>？</p>
+<p><strong>B.</strong> 哪些定律描述 <code>map</code> 函数的行为？</p>
+<p><strong>C.</strong> 给定定义
+<code>(record sundae [ice-cream sauce topping])</code>，要判断某份圣代的顶部配料是不是
+<code>'cherry</code>，应写什么代码？</p>
+<p><strong>D.</strong> 给定同一个 <code>sundae</code>
+定义，怎样制作一份香草冰淇淋、巧克力酱和糖屑配料的圣代？</p>
+<p><strong>E.</strong> 给定一个可能是 <code>frozen-dinner</code> 或
+<code>sundae</code> 的食物值，怎样询问它属于哪一种？</p>
+<p><strong>F.</strong> 要从数列表中选出所有偶数，应使用
+<code>map</code>、<code>filter</code> 还是折叠？</p>
+<p><strong>G.</strong> 要把数列表中的每个数翻倍，应使用
+<code>map</code>、<code>filter</code> 还是折叠？</p>
+<p><strong>H.</strong> 要找出非空数列表的最大值，应使用
+<code>map</code>、<code>filter</code> 还是折叠？</p>
+<p><strong>I.</strong> 朴素列表反转的代价是多少？</p>
+<p><strong>J.</strong> 使用累加参数方法反转列表的代价是多少？</p>
+<p><strong>K.</strong> 按 <code>equal?</code> 函数的定义，两个 S
+表达式何时相等？</p>
+<p><strong>L.</strong> 按原语函数 <code>=</code> 的定义，两个 S
+表达式何时相等？</p>
+<p><strong>M.</strong> 若要用 µScheme 写过程式代码，使用
+<code>let</code> 还是 <code>let*</code> 更合适？</p>
+<p><strong>表 2.8：本章全部练习及其最相关的小节。</strong></p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>练习</th>
+<th>小节</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1–5</td>
+<td>2.3.4</td>
+<td>消费列表的函数，包括表示集合的列表（§2.3.7）。</td>
+</tr>
+<tr class="even">
+<td>6–7</td>
+<td>2.3.2</td>
+<td>采用累加参数的函数。</td>
+</tr>
+<tr class="odd">
+<td>8–9</td>
+<td>2.2、2.3.5</td>
+<td>层层列表，即 S 表达式；少量编程和一道证明题（见 §2.5.8）。</td>
+</tr>
+<tr class="even">
+<td>10–12</td>
+<td>2.4</td>
+<td>记录与树的相关函数。</td>
+</tr>
+<tr class="odd">
+<td>13–15</td>
+<td>2.3、2.5</td>
+<td>实现纯函数式数据结构并给出规格说明。建议用 <code>let</code>
+定义局部变量（§2.6）。</td>
+</tr>
+<tr class="even">
+<td>16–23</td>
+<td>2.5</td>
+<td>一阶函数的等式推理。</td>
+</tr>
+<tr class="odd">
+<td>24–26</td>
+<td>2.5</td>
+<td>高阶函数的等式推理。</td>
+</tr>
+<tr class="even">
+<td>27–30</td>
+<td>2.8</td>
+<td>列表上的标准高阶函数。</td>
+</tr>
+<tr class="odd">
+<td>31–36</td>
+<td>2.7、2.8</td>
+<td>以其他函数为实参的函数。</td>
+</tr>
+<tr class="even">
+<td>37–40</td>
+<td>2.7</td>
+<td>使用 <code>lambda</code> 生成新函数并返回的函数。</td>
+</tr>
+<tr class="odd">
+<td>41</td>
+<td>2.10</td>
+<td>续文。</td>
+</tr>
+<tr class="even">
+<td>42–45</td>
+<td>2.11</td>
+<td>用操作语义推理代数定律（§2.5）与语法糖（§2.13）。</td>
+</tr>
+<tr class="odd">
+<td>46–50</td>
+<td>2.11</td>
+<td>用操作语义探索现有设计的替代方案和可能的新特性的语义。</td>
+</tr>
+<tr class="even">
+<td>51–52</td>
+<td>2.11、1.7.3</td>
+<td>元理论：没有别名，安全扩展环境。</td>
+</tr>
+<tr class="odd">
+<td>53–55</td>
+<td>2.12、2.13</td>
+<td>实现语法糖，并加入用于书写 S 表达式的准引用语法。</td>
+</tr>
+<tr class="even">
+<td>56–59</td>
+<td>2.12.5</td>
+<td>新原语：<code>list</code>、<code>apply</code>、<code>set-car!</code>、<code>set-cdr!</code>
+和 <code>read</code>。</td>
+</tr>
+<tr class="odd">
+<td>60</td>
+<td>2.12</td>
+<td>解释器增强：跟踪调用。</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>N.</strong> 函数 <code>(o not ((curry =) 0))</code>
+实施什么检验？</p>
+<p><strong>O.</strong>
+以下哪些列表函数对列表元素自然具有多态性？<code>length</code>、<code>sum</code>、<code>reverse</code>、<code>append</code>、<code>minimum</code>、<code>member?</code>、<code>sort</code>。</p>
+<p><strong>P.</strong>
+以下哪些列表函数本来自然不具多态性，但可以通过额外传入一个函数值参数而具备多态性？<code>length</code>、<code>sum</code>、<code>reverse</code>、<code>append</code>、<code>minimum</code>、<code>member?</code>、<code>sort</code>。</p>
+<p><strong>Q.</strong>
+搜索函数接受两条续文，一条处理成功，一条处理失败。哪一条需要参数？为什么？</p>
+<p><strong>R.</strong> 在 Impcore 中，变量代表值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>；在
+µScheme 中，变量代表位置
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math>。本章哪个例子利用了
+µScheme 语义的这一点？</p>
+<p><strong>S.</strong> 等式 <code>(|| e1 e2) = (if e1 e1 e2)</code>
+并不完全是一条有效的代数定律。可能出什么问题？</p>
+<p><strong>T.</strong> 等式
+<code>(|| e1 e2) = (let ([x e1]) (if x x e2))</code>
+并不完全是一条有效的代数定律。可能出什么问题？</p>
+<h2 id="p202-functions-that-consume-lists">2.16.2 消费列表的函数</h2>
+<p><strong>1. 比较两个列表中的元素。</strong> 实现以下两个函数：</p>
+<ol type="a">
+<li>当 <code>xs</code> 和 <code>ys</code> 都属于集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>LIST</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>ATOM</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{LIST}(\operatorname{ATOM})</annotation></semantics></math>
+时，<code>contig-sublist?</code>
+判定第一个列表是否是第二个列表的连续子序列。也就是说，<code>(contig-sublist? xs ys)</code>
+返回 <code>#t</code>，当且仅当存在另两个列表 <code>front</code> 和
+<code>back</code>，使 <code>ys</code> 等于
+<code>(append (append front xs) back)</code>。</li>
+</ol>
+<p><strong>⟨exercise transcripts 178a⟩≡</strong></p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>-&gt; (contig-sublist? &#39;(a b c) &#39;(x a y b z c))</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>-&gt; (contig-sublist? &#39;(a y b) &#39;(x a y b z c))</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>-&gt; (contig-sublist? &#39;(x) &#39;(x a y b z c))</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span></code></pre></div>
+<ol start="2" type="a">
+<li>当 <code>xs</code> 和 <code>ys</code> 都属于集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>LIST</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>ATOM</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{LIST}(\operatorname{ATOM})</annotation></semantics></math>
+时，<code>sublist?</code>
+判定第一个列表是否是第二个列表的数学意义上的子序列。也就是说，<code>(sublist? xs ys)</code>
+返回 <code>#t</code>，当且仅当 <code>ys</code> 按同一顺序包含
+<code>xs</code> 的所有元素，允许其间插入其他值。</li>
+</ol>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>-&gt; (sublist? &#39;(a b c) &#39;(x a y b z c))</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>-&gt; (sublist? &#39;(a y b) &#39;(x a y b z c))</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>-&gt; (sublist? &#39;(a z b) &#39;(x a y b z c))</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>-&gt; (sublist? &#39;(x y z) &#39;(x a y b z c))</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span></code></pre></div>
+<p><strong>2. 数字与数位列表。</strong> <code>explode-digits</code>
+函数把一个非负数转换为其十进制数位组成的列表，<code>implode-digits</code>
+函数则反向转换：</p>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-&gt; (explode-digits <span class="dv">1856</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>(<span class="dv">1</span> <span class="dv">8</span> <span class="dv">5</span> <span class="dv">6</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>-&gt; (explode-digits <span class="dv">0</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>(<span class="dv">0</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>-&gt; (implode-digits &#39;(<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>))</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="dv">2468</span></span></code></pre></div>
+<p>实现 <code>explode-digits</code> 和 <code>implode-digits</code>。</p>
+<p>提示：如果最低有效位排在前面，数位列表更容易处理。请使用这样的列表，并在需要时调用
+<code>reverse</code>。</p>
+<p><strong>3. 用列表表示集合。</strong> 实现以下集合函数：</p>
+<ol type="a">
+<li><p><code>(remove x s)</code> 返回一个集合：它与 <code>s</code>
+有相同元素，但移除了 <code>x</code>。</p></li>
+<li><p><code>(subset? s1 s2)</code> 判定 <code>s1</code> 是否是
+<code>s2</code> 的子集。</p></li>
+<li><p><code>(=set? s1 s2)</code> 判定列表 <code>s1</code> 和
+<code>s2</code> 是否表示同一个集合。</p></li>
+</ol>
+<p><strong>4. 作为集合的列表：理解相等。</strong> 片段 105a 与 105c
+使用列表表示集合，片段 105d
+举出集合元素本身也可能是列表的例子。正文声称，如果 <code>member?</code>
+使用原语 <code>=</code> 而非函数 <code>equal?</code>，片段 105d
+中的例子就不能工作。</p>
+<ol type="a">
+<li><p>在该例中，哪些集合函数会出错？是
+<code>add-element</code>、<code>member?</code>，还是两者？</p></li>
+<li><p>究竟出了什么问题？为什么应把错误归因于使用原语 <code>=</code>
+而非函数 <code>equal?</code>？</p></li>
+</ol>
+<p><strong>5. 同步访问两个列表。</strong> 实现 <code>dot-product</code>
+函数，用列表表示两个向量，并计算它们的点积。（若两个向量分别为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>u</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">u_1,\ldots,u_n</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">v_1,\ldots,v_n</annotation></semantics></math>，点积是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mn>1</mn></msub><mo>⋅</mo><msub><mi>v</mi><mn>1</mn></msub><mo>+</mo><mi>⋯</mi><mo>+</mo><msub><mi>u</mi><mi>n</mi></msub><mo>⋅</mo><msub><mi>v</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">u_1\cdot v_1+\cdots+u_n\cdot v_n</annotation></semantics></math>；其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>i</mi></msub><mo>⋅</mo><msub><mi>v</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">u_i\cdot v_i</annotation></semantics></math>
+表示乘法。）</p>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>-&gt; (dot-product &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>) &#39;(<span class="dv">10</span> <span class="dv">5</span> <span class="dv">2</span>))</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="dv">26</span></span></code></pre></div>
+<h2 id="p203-accumulating-parameters">2.16.3 累加参数</h2>
+<p><strong>6. 累加参数与反转。</strong>
+事物列表有归纳结构：它要么为空，要么是一个 <code>cons</code>
+单元，其中含一个事物及其余事物的列表。数码串也有类似的归纳结构：它要么是一个数字，要么是一个数码串后接一个数字。若你已完成第一章练习
+7，便已经实现过几个处理十进制数码的函数。下面这个函数可以应用 §2.3.2
+介绍的累加参数方法：</p>
+<ol type="a">
+<li>定义 <code>reverse-digits</code>
+函数，给定一个非负数，返回一个十进制数码顺序与原数相反的数。</li>
+</ol>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>-&gt; (reverse-digits <span class="dv">123</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="dv">321</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>-&gt; (reverse-digits <span class="dv">1066</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="dv">6601</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>-&gt; (reverse-digits <span class="dv">100</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>-&gt; (reverse-digits <span class="dv">77</span>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="dv">77</span></span></code></pre></div>
+<p><code>reverse-digits</code> 可以简单地把数转换为数位列表，调用
+<code>reverse</code>，再将列表转换回数。但请重读
+§2.3.2，利用类似的想法定义
+<code>reverse-digits</code>，整个过程都不实际生成数位列表。<a
+href="#fn1" class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a>
+若只实际生成数和布尔值，就能避免在堆上分配空间。</p>
+<ol start="2" type="a">
+<li>以下代数定律有效吗？</li>
+</ol>
+<p><code>(reverse-digits (reverse-digits n)) = n</code></p>
+<p>说明理由。</p>
+<p><strong>7. 累加参数与节省开销。</strong> §2.4.2 的
+<code>preorder</code> 函数可能分配不必要的 <code>cons</code> 单元。利用
+§2.3.2 的累加参数方法，重写 <code>preorder</code>，使分配的
+<code>cons</code> 单元数恰好等于最终答案中的 <code>cons</code>
+单元数。</p>
+<h2 id="p204-from-lists-to-s-expressions">2.16.4 从列表到 S 表达式</h2>
+<p><strong>8. 检查和处理普通 S 表达式。</strong> 如 §2.5.8 所述，普通 S
+表达式要么是原子，要么是普通 S 表达式的列表；后者当然又要么为空，要么由
+<code>cons</code> 构成。利用对这些形式的理解，实现
+<code>count</code>、<code>countall</code>、<code>mirror</code> 和
+<code>flatten</code>：</p>
+<ol type="a">
+<li>当 <code>x</code> 是原子，且 <code>xs</code> 属于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>LIST</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mo>SEXP</mo><mi>O</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{LIST}(\operatorname{SEXP}_O)</annotation></semantics></math>
+时，<code>(count x xs)</code> 返回 <code>xs</code> 中等于 <code>x</code>
+的顶层元素个数。假设 <code>x</code> 不是 <code>'()</code>。</li>
+</ol>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>-&gt; (count &#39;a &#39;(<span class="dv">1</span> b a (c a)))</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span></span></code></pre></div>
+<ol start="2" type="a">
+<li>当 <code>x</code> 是原子，且 <code>xs</code> 属于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>LIST</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mo>SEXP</mo><mi>O</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{LIST}(\operatorname{SEXP}_O)</annotation></semantics></math>
+时，<code>(countall x xs)</code> 返回 <code>x</code> 在 <code>xs</code>
+任意层次出现的次数，不限于顶层。假设 <code>x</code> 不是
+<code>'()</code>。</li>
+</ol>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>-&gt; (countall &#39;a &#39;(<span class="dv">1</span> b a (c a)))</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="dv">2</span></span></code></pre></div>
+<ol start="3" type="a">
+<li>当 <code>xs</code> 是 S 表达式列表时，<code>(mirror xs)</code>
+返回一个列表：其中 <code>xs</code>
+的每个子列表都递归地镜像翻转，翻转后的列表顺序也颠倒。</li>
+</ol>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>-&gt; (mirror &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>))</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>(<span class="dv">5</span> <span class="dv">4</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">1</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>-&gt; (mirror &#39;((a (b <span class="dv">5</span>)) (c d) e))</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>(e (d c) ((<span class="dv">5</span> b) a))</span></code></pre></div>
+<p>非正式地说，<code>mirror</code>
+返回从一面竖直放置的镜子中看到其实参时对应的 S
+表达式，唯独各原子内部不颠倒。（试着在例子右侧放镜子，让镜面朝左。）更精确地说，它消费一个
+S
+表达式，并把原表达式中的括号和原子按相反顺序书写，同时将左括号换成右括号、右括号换成左括号，所得即为结果。</p>
+<ol start="4" type="a">
+<li><code>flatten</code> 消费一个 S 表达式列表，去掉内部括号。即当
+<code>xs</code> 是 S 表达式列表时，<code>(flatten xs)</code>
+构造一个平坦列表，所含原子及其顺序均与 <code>xs</code>
+相同。就本练习而言，应把 <code>'()</code>
+看成空的原子列表，而不是一个原子。</li>
+</ol>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>-&gt; (flatten &#39;((I Ching) (U Thant) (E Coli)))</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>(I Ching U Thant E Coli)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>-&gt; (flatten &#39;(((((a))))))</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>(a)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>-&gt; (flatten &#39;())</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>()</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>-&gt; (flatten &#39;((a) () ((b c) d e)))</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>(a b c d e)</span></code></pre></div>
+<p><strong>9. 关于 S 表达式的证明。</strong> 普通 S
+表达式的列表本身是普通 S 表达式；同样，完全一般的 S
+表达式的列表也是完全一般的 S 表达式。请证明。具体而言，利用 §2.5.8 中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>LIST</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{LIST}(A)</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mo>SEXP</mo><mrow><mi>F</mi><mi>G</mi></mrow></msub><annotation encoding="application/x-tex">\operatorname{SEXP}_{FG}</annotation></semantics></math>
+的归纳定义，证明</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>LIST</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mo>SEXP</mo><mrow><mi>F</mi><mi>G</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><msub><mo>SEXP</mo><mrow><mi>F</mi><mi>G</mi></mrow></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">\operatorname{LIST}(\operatorname{SEXP}_{FG})\subseteq\operatorname{SEXP}_{FG}.</annotation></semantics></math></p>
+<p>这一定理意味着，写一个消费 S
+表达式列表的递归函数时，可以尝试写一个更一般的函数，让它消费任何 S
+表达式；更一般的函数有时反而更简单。</p>
+<h2 id="p205-records-and-trees">2.16.5 记录与树</h2>
+<p><strong>10. 检查记录内容。</strong></p>
+<ol type="a">
+<li><p>定义
+<code>desserts</code>：接受一份冷冻晚餐列表，返回其中甜点组成的列表。</p></li>
+<li><p>使用 <code>frozen-dinner?</code>，定义
+<code>#dinners</code>：接受一个值列表，返回其中冷冻晚餐的个数。</p></li>
+<li><p>定义
+<code>steak-dinners</code>：接受一份冷冻晚餐列表，仅返回其中蛋白质来源为
+<code>'steak</code> 的晚餐。</p></li>
+</ol>
+<p><strong>11. 用节点记录实现树遍历。</strong> 使用 §2.4
+定义的表示，为二叉树实现后序遍历和中序遍历函数。</p>
+<p><strong>12. 玫瑰树遍历。</strong>
+玫瑰树是一种每个节点都可拥有任意多个子节点的树。可将抽象玫瑰树定义为满足以下递归方程的最小集合的成员：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>ROSE</mo><mi>A</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚖𝚊𝚔𝚎-𝚛𝚘𝚜𝚎</mtext><mspace width="0.222em"></mspace><mi>a</mi><mspace width="0.222em"></mspace><mi>t</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∣</mo><mi>a</mi><mo>∈</mo><mi>A</mi><mo>∧</mo><mi>t</mi><mi>s</mi><mo>∈</mo><mo>LIST</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mo>ROSE</mo><mi>A</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">\operatorname{ROSE}_A(A)=\{(\texttt{make-rose}\ a\ ts)\mid a\in A\land ts\in\operatorname{LIST}(\operatorname{ROSE}_A(A))\}.</annotation></semantics></math></p>
+<p>若更愿意把玫瑰树写成 S 表达式字面量，可定义</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ROSE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>A</mi><mo>∪</mo><mo stretchy="false" form="prefix">{</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚌𝚘𝚗𝚜</mtext><mspace width="0.222em"></mspace><mi>a</mi><mspace width="0.222em"></mspace><mi>t</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∣</mo><mi>a</mi><mo>∈</mo><mi>A</mi><mo>∧</mo><mi>t</mi><mi>s</mi><mo>∈</mo><mo>LIST</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>ROSE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">\operatorname{ROSE}(A)=A\cup\{(\texttt{cons}\ a\ ts)\mid a\in A\land ts\in\operatorname{LIST}(\operatorname{ROSE}(A))\}.</annotation></semantics></math></p>
+<p>把 §2.4.2 和 §2.6 的先序、按层遍历扩展到玫瑰树。注意，在非抽象的
+<code>ROSE</code> 表示中，标为 <code>a</code>
+的叶节点有两种表示：<code>'a</code> 或 <code>'(a)</code>。</p>
+<h2 id="p205-functional-data-structures">2.16.6 函数式数据结构</h2>
+<p><strong>13. 高效队列。</strong> §2.6（原书第 119
+页）的队列实现简单，但效率不高：<code>enqueue</code>
+所需时间和空间可能与队列元素数成正比。问题出在表示：队列操作需要访问两端，而走到列表尾部需要线性时间。更好的表示是在一条记录中存两个列表：</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(record queue <span class="op">[</span>front back<span class="op">]</span>)</span></code></pre></div>
+<p>在该记录中：</p>
+<ul>
+<li><code>queue-front</code>
+列表表示队列前端。它存放较早入队的元素，最早者排在最前，因此
+<code>front</code> 与 <code>without-front</code> 可用 <code>car</code>
+和 <code>cdr</code> 实现。</li>
+<li><code>queue-back</code>
+列表表示队列后端。它存放较晚入队的元素，最新者排在最前，因此
+<code>enqueue</code> 可用 <code>cons</code> 实现。</li>
+</ul>
+<p>唯一的技巧是，当前端列表耗尽时，必须设法把后端列表的元素移到前端。利用这两个列表，实现值
+<code>emptyqueue</code> 及函数
+<code>empty?</code>、<code>front</code>、<code>without-front</code>、<code>enqueue</code>。每项操作平均应花常数时间。（证明一系列操作的平均时间需使用均摊分析。）</p>
+<p><strong>14. 队列的代数定律。</strong> §2.6 的低效队列和练习 13
+的高效队列都可由同一组代数定律描述。如 §2.5.2
+解释的，这类定律必须规定：对任何构造函数组合应用任何可接受的观察者，结果是什么。（本章队列不可变，所以不涉及修改者。）</p>
+<ul>
+<li>从 <code>emptyqueue</code> 开始，调用零次或多次
+<code>enqueue</code>，可构造任何队列。</li>
+<li>只有三个操作能从队列获取信息（观察队列）：<code>empty?</code>、<code>front</code>、<code>without-front</code>。</li>
+</ul>
+<p>写出足以规定全部有意义的构造函数与观察者组合之行为的代数定律。不要试图规定
+<code>(front emptyqueue)</code> 一类错误组合。</p>
+<p>提示：本练习比看上去难。不谨慎的话，可能给栈而非队列写了规格说明。可考虑把每条代数定律写成一个函数，像练习
+36 那样测试。</p>
+<p><strong>15. 用 S 表达式表示图：拓扑排序。</strong>
+许多有向图都可表示为普通 S
+表达式。例如，若每个节点都由不同的符号标记，就可以用边列表表示图；每条边也是一个列表，内含该边起点与终点的标记。写一个函数，对这种边列表表示的图进行拓扑排序。<code>(tsort edges)</code>
+应返回一个列表，包含 <code>edges</code>
+中出现的标记，并按拓扑顺序排列。</p>
+<p>在拓扑排序中，一条边中的两个符号规定了先后约束。例如，若
+<code>'(a b)</code> 是一条边，那么最终排序列表中，<code>a</code>
+必须位于 <code>b</code> 之前。比如
+<code>(tsort '((a b) (a c) (c b) (d b)))</code> 可以返回
+<code>'(a d c b)</code> 或 <code>'(a c d b)</code>。</p>
+<p>并非所有图都能拓扑排序；若图有环，<code>tsort</code> 应调用
+<code>error</code>。</p>
+<p>关于拓扑排序的细节，参见 Sedgewick（1988，第 32 章）或
+Knuth（1973，§2.2.3）。</p>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>-&gt; (tsort &#39;((duke commoner) (king duke) (queen duke) (country king)))</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>(queen country king duke commoner)</span></code></pre></div>
+<h2 id="p207-first-order-equational-reasoning">2.16.7
+一阶函数的等式推理</h2>
+<p><strong>16.</strong> 证明
+<code>(member? x emptyset) = #f</code>。</p>
+<p><strong>17.</strong> 证明对任意谓词
+<code>p?</code>，<code>(exists? p? '()) = #f</code>。</p>
+<p><strong>18.</strong> 证明对任意值列表
+<code>xs</code>，<code>(all? (lambda (_) #t) xs) = #t</code>。</p>
+<p><strong>19.</strong> 证明
+<code>(member? x (add-element x s)) = #t</code>。</p>
+<p><strong>20.</strong> 证明
+<code>(length (reverse xs)) = (length xs)</code>。</p>
+<p><strong>21.</strong> 证明
+<code>(reverse (reverse xs)) = xs</code>。</p>
+<p><strong>22.</strong> 证明
+<code>(append (append xs ys) zs) = (append xs (append ys zs))</code>。</p>
+<p><strong>23.</strong> 证明
+<code>(flatten (mirror xs)) = (reverse (flatten xs))</code>，其中
+<code>flatten</code> 与 <code>mirror</code> 按练习 8 定义。</p>
+<h2 id="p207-higher-order-equational-reasoning">2.16.8
+高阶函数的等式推理</h2>
+<p><strong>24.</strong> 证明映射的组合等于组合函数的映射：</p>
+<p><code>(map f (map g xs)) = (map (o f g) xs)</code></p>
+<p><strong>25.</strong>
+再次证明映射的组合等于组合函数的映射，但这次要证明两个函数相等，而不只是两个列表相等：</p>
+<p><code>(o ((curry map) f) ((curry map) g)) = ((curry map) (o f g))</code></p>
+<p>证明两个函数相等时，应表明：对相等的实参应用它们，总得到相等结果。</p>
+<p><strong>26.</strong> 若 <code>takewhile</code> 与
+<code>dropwhile</code> 按练习 31 定义，证明对任意列表
+<code>xs</code>，<code>(append (takewhile p? xs) (dropwhile p? xs)) = xs</code>。</p>
+<h2 id="p208-standard-higher-order-functions">2.16.9
+列表上的标准高阶函数</h2>
+<p><strong>27. 选出元素子序列。</strong> 定义
+<code>remove-multiples-too</code>，功能同
+<code>remove-multiples</code>，但要用初始基中的高阶函数实现。可从片段
+102a 复制
+<code>divides?</code>，也可任意使用初始基中的函数，除此之外不得使用
+<code>lambda</code>、<code>if</code> 或递归。</p>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>-&gt; (remove-multiples-too <span class="dv">2</span> &#39;(<span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span>))</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>(<span class="dv">3</span> <span class="dv">5</span> <span class="dv">7</span>)</span></code></pre></div>
+<p><strong>28. 结果为标量的映射与折叠。</strong> 使用
+<code>map</code>、<code>curry</code>、<code>foldl</code> 和
+<code>foldr</code> 定义以下函数：</p>
+<ol type="a">
+<li><code>cdr*</code>：列出列表的每个元素（自身也为列表）的
+<code>cdr</code>：</li>
+</ol>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>-&gt; (cdr* &#39;((a b c) (d e) (f)))</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>((b c) (e) ())</span></code></pre></div>
+<ol start="2" type="a">
+<li><p><code>max*</code>：求非空整数列表的最大值。</p></li>
+<li><p><code>gcd*</code>：求非空非负整数列表的最大公约数。</p></li>
+<li><p><code>lcm*</code>：求非空非负整数列表的最小公倍数。</p></li>
+<li><p><code>sum</code>：求非空整数列表的总和。</p></li>
+<li><p><code>product</code>：求非空整数列表的乘积。</p></li>
+</ol>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>-&gt; (sum &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>))</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="dv">10</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>-&gt; (product &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>))</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="dv">24</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>-&gt; (max* &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>))</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="dv">4</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>-&gt; (lcm* &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>))</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="dv">12</span></span></code></pre></div>
+<ol start="7" type="a">
+<li><code>mkpairfn</code>：接受实参
+<code>v</code>，返回一个函数；后者接受列表的列表，把 <code>v</code>
+放在其中每个元素前面：</li>
+</ol>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>-&gt; ((mkpairfn &#39;a) &#39;(() (b c) (d) ((e f))))</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>((a) (a b c) (a d) (a (e f)))</span></code></pre></div>
+<p>这七个函数都能用一组定义写成，其中只含一个 <code>define</code>、一个
+<code>lambda</code> 和七个 <code>val</code> 绑定。请试一试。</p>
+<p><strong>29. 结果为列表的映射与折叠。</strong> 使用
+<code>map</code>、<code>curry</code>、<code>foldl</code> 和
+<code>foldr</code> 定义以下函数：</p>
+<ol type="a">
+<li><p><code>append</code>：连接两个列表。</p></li>
+<li><p><code>snoc</code>：名字是 <code>cons</code>
+的反拼，作用是在列表末尾加入一个 S 表达式：</p></li>
+</ol>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>-&gt; (snoc &#39;a &#39;(b c d))</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>(b c d a)</span></code></pre></div>
+<ol start="3" type="a">
+<li><p><code>reverse</code>：反转列表。</p></li>
+<li><p><code>insertion-sort</code>：对数列表排序。</p></li>
+</ol>
+<p>实现 <code>insertion-sort</code> 时，可直接使用片段 101a 中给出的
+<code>insert</code>。</p>
+<p><strong>30. 用折叠实现一切。</strong> 使用 <code>foldr</code> 或
+<code>foldl</code> 实现
+<code>map</code>、<code>filter</code>、<code>exists?</code> 和
+<code>all?</code>。只要答案相同，即使所做工作多于官方版本也可以。</p>
+<p>要得到最好的解法，定义一些函数，让任何文明的 µScheme
+程序都无法把它们与原版区分开。（文明程序可以运行任何代码，包括
+<code>set</code>，但不得改动初始基中的函数。）</p>
+<h2 id="p209-functions-as-arguments">2.16.10 以函数为实参</h2>
+<p><strong>31. 选取子列表。</strong> <code>takewhile</code>
+接受一个谓词和一个列表，返回从列表开头起、每个元素都满足谓词的最长前缀。<code>dropwhile</code>
+移除该最长前缀，返回余下部分。</p>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> even? </span>(x) (<span class="op">=</span> (<span class="kw">mod</span> x <span class="dv">2</span>) <span class="dv">0</span>))</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>-&gt; (takewhile <span class="kw">even?</span> &#39;(<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span> <span class="dv">10</span> <span class="dv">12</span>))</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>(<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span>)</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>-&gt; (dropwhile <span class="kw">even?</span> &#39;(<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span> <span class="dv">10</span> <span class="dv">12</span>))</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>(<span class="dv">7</span> <span class="dv">8</span> <span class="dv">10</span> <span class="dv">12</span>)</span></code></pre></div>
+<p>实现 <code>takewhile</code> 和 <code>dropwhile</code>。</p>
+<p>（也可参看练习 26，它要求证明关于这两个函数的一条基本定律。）</p>
+<p><strong>32. 字典序比较。</strong>
+各种排序操作都使用字典序，它是字母顺序的推广。例如，排序日期时可先比较月份，再比较日期：</p>
+<p><strong>⟨transcript 95a⟩+≡</strong></p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>-&gt; (record date (month day))</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> date&lt; </span>(d1 d2)</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (!= (date-month d1) (date-month d2))</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>          (<span class="op">&lt;</span> (date-month d1) (date-month d2))</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>          (<span class="op">&lt;</span> (date-day d1) (date-day d2))))</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>-&gt; (val dates</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">let</span> (<span class="op">[</span>date-of-pair (<span class="kw">lambda</span> (p) (make-date (<span class="kw">car</span> p) (<span class="kw">cadr</span> p)))<span class="op">]</span>)</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>       (map date-of-pair &#39;((<span class="dv">4</span> <span class="dv">5</span>) (<span class="dv">2</span> <span class="dv">9</span>) (<span class="dv">3</span> <span class="dv">3</span>) (<span class="dv">8</span> <span class="dv">1</span>) (<span class="dv">2</span> <span class="dv">7</span>)))))</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>-&gt; ((mk-insertion-sort date&lt;) dates)</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>((make-date <span class="dv">2</span> <span class="dv">7</span>) (make-date <span class="dv">2</span> <span class="dv">9</span>) (make-date <span class="dv">3</span> <span class="dv">3</span>) (make-date <span class="dv">4</span> <span class="dv">5</span>) (make-date <span class="dv">8</span> <span class="dv">1</span>))</span></code></pre></div>
+<p>把 <code>date&lt;</code> 推广为高阶函数
+<code>lex-&lt;*</code>，以字典序比较不同长度的列表。它应接受一个对列表元素的排序关系作为参数。除了元素可按该参数排序外，不要对元素作其他假设。</p>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val alpha-&lt; (lex-&lt;* <span class="op">&lt;</span>))</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>-&gt; (alpha-&lt; &#39;(<span class="dv">4</span> <span class="dv">15</span> <span class="dv">7</span>) &#39;(<span class="dv">4</span> <span class="dv">15</span> <span class="dv">7</span> <span class="dv">13</span> <span class="dv">1</span>))</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>-&gt; (alpha-&lt; &#39;(<span class="dv">4</span> <span class="dv">15</span> <span class="dv">7</span>) &#39;(<span class="dv">4</span> <span class="dv">15</span> <span class="dv">5</span>))</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span></code></pre></div>
+<p>这个例子展示字母顺序。把数字换成字母便可看出：上述两个结果分别说 DOG
+&lt; DOGMA，以及 DOG
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>≮</mo><annotation encoding="application/x-tex">\not&lt;</annotation></semantics></math>
+DOE。</p>
+<p><strong>33. 多态二叉搜索树。</strong> 编写二叉搜索树的高阶实现。使用
+§2.9.1 所述第三种多态方式：编写
+<code>specialized-search</code>，接受比较函数并返回关联列表，把符号
+<code>lookup</code> 和 <code>insert</code> 分别关联到相应函数。</p>
+<p><strong>34. 广义点积。</strong> 练习 5
+要求编写点积函数。将其计算模式推广为类似折叠的函数
+<code>foldr-pair</code>，作用于两个等长列表。（APL
+将其作为原语提供。）</p>
+<p><strong>35. 广义先序遍历。</strong>
+如果要对树做其他计算，如求树高，§2.4.2 的 <code>preorder</code>
+便不大适用。类比 <code>foldl</code> 和 <code>foldr</code>，定义
+<code>fold-preorder</code>。除了树之外，它还应接受两个实参：应用于内部节点的函数，以及代替空树使用的值。<code>fold-preorder</code>
+可求原书第 109 页示例树的标记和高度：</p>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>-&gt; (fold-preorder</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">lambda</span> (tag left right) (<span class="kw">cons</span> tag (<span class="kw">append</span> left right)))</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>     &#39;()</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>     example-sym-tree)</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>(A B C D E F G H I)</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> tree-height </span>(t)</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>     (fold-preorder (<span class="kw">lambda</span> (tag left right) (<span class="op">+</span> <span class="dv">1</span> (<span class="kw">max</span> left right)))</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>                    <span class="dv">0</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>                    t))</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>-&gt; (tree-height example-sym-tree)</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a><span class="dv">4</span></span></code></pre></div>
+<p><strong>36. 用二元或三元谓词推广 <code>all?</code>。</strong>
+本题要把 <code>all?</code>
+推广到从两个列表取出的全部元素对，以及从三个列表取出的全部元素三元组。例如，可用
+<code>all-pairs?</code> 和下面的 <code>length-append-law</code>
+验证该定律对 25 组输入均成立：</p>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> length-append-law </span>(xs ys)</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>     (<span class="op">=</span> (<span class="kw">length</span> (<span class="kw">append</span> xs ys))</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>        (<span class="op">+</span> (<span class="kw">length</span> xs) (<span class="kw">length</span> ys))))</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>-&gt; (all-pairs? length-append-law</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>               &#39;((a b c) (singleton) () (<span class="dv">3</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">1</span> <span class="dv">5</span> <span class="dv">9</span>) (<span class="dv">2</span> <span class="dv">7</span> <span class="dv">1</span> <span class="dv">8</span> <span class="dv">2</span> <span class="dv">8</span>))</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>               &#39;((<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>) () (elephants got big feet) (z) (w x)))</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span></code></pre></div>
+<p>将 <code>all?</code> 推广到从两个或三个列表选取值的各种组合：</p>
+<ol type="a">
+<li>定义
+<code>all-pairs?</code>，对后两个实参列表中的所有元素对应用第一个实参。以下是更多调用示例：</li>
+</ol>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>-&gt; (all-pairs? <span class="op">&lt;</span> &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>) &#39;(<span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span>))</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>-&gt; (all-pairs? <span class="op">&lt;</span> &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>) &#39;(<span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">2</span>))</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span></code></pre></div>
+<p>第二次测试失败，问题可能出在实现，也可能出在规格说明。为了便于诊断，将
+<code>&lt;</code> 函数显式展开：</p>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb23"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>-&gt; (all-pairs? (<span class="kw">lambda</span> (n m) (<span class="op">&lt;</span> m n)) &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>) &#39;(<span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">2</span>))</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span></code></pre></div>
+<p>“对所有 <code>m</code> 和 <code>n</code> 都有
+<code>m &lt; n</code>”显然不是代数定律，所以这里的问题在规格说明，而非
+<code>&lt;</code> 的实现。</p>
+<ol start="2" type="a">
+<li>定义 <code>all-triples?</code>：它类似
+<code>all-pairs?</code>，但可检验 <code>append</code>
+的结合律之类的定律。</li>
+</ol>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb24"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> a-a-law </span>(xs ys zs)        <span class="co">;; append/append law</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">equal?</span> (<span class="kw">append</span> xs (<span class="kw">append</span> ys zs))</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>             (<span class="kw">append</span> (<span class="kw">append</span> xs ys) zs)))</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>-&gt; (all-triples? a-a-law &#39;((a) () (b c)) &#39;((<span class="dv">1</span> <span class="dv">2</span>) (<span class="dv">3</span>)) &#39;((<span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span>)))</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span></code></pre></div>
+<h2 id="p211-functions-as-results">2.16.11 以函数为结果</h2>
+<p><strong>37. 使用
+<code>lambda</code>：创建和组合故障检测函数。</strong>
+本题模拟一个真实的 Web 输入故障检测器。Web
+表单的输入表示为关联列表；检测器是一个接受输入并返回故障列表（可为空）的函数。故障表示为符号，通常是不可接受的输入字段名。</p>
+<p>定义以下函数，每个函数要么是检测器，要么是检测器生成器：</p>
+<ol type="a">
+<li><p><code>faults/none</code>
+是检测器，始终返回空的故障列表。</p></li>
+<li><p><code>faults/always</code> 接受一个实参（故障
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>），返回一个在任何输入中都发现故障
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>
+的检测器。</p></li>
+<li><p><code>faults/equal</code> 接受键
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+与值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，返回一个检测器：如果输入将
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+绑定到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，便发现故障
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>；否则不发现故障。</p></li>
+<li><p><code>faults/union</code> 接受两个检测器
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>d</mi><mn>1</mn></msub><annotation encoding="application/x-tex">d_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>d</mi><mn>2</mn></msub><annotation encoding="application/x-tex">d_2</annotation></semantics></math>，返回一个检测器；后者用于某个输入时，返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>d</mi><mn>1</mn></msub><annotation encoding="application/x-tex">d_1</annotation></semantics></math>
+与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>d</mi><mn>2</mn></msub><annotation encoding="application/x-tex">d_2</annotation></semantics></math>
+发现的全部故障。</p></li>
+</ol>
+<p><strong>38. 用函数表示集合。</strong>
+几乎任何语言都可用列表表示集合；在 Scheme
+中，由于函数是一等值，还可用函数表示集合。此函数称为特征函数：给定集合元素返回
+<code>#t</code>，否则返回 <code>#f</code>。例如，空集可由始终返回
+<code>#f</code> 的函数表示，成员检验则通过函数应用完成：</p>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb25"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val emptyset (<span class="kw">lambda</span> (x) <span class="dv">#f</span>))</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> member? </span>(x s) (s x))</span></code></pre></div>
+<p>用特征函数表示每个集合，完成以下题目：</p>
+<ol type="a">
+<li><p>定义包含所有偶数的集合 <code>evens</code>。</p></li>
+<li><p>定义包含所有正两位数的集合 <code>two-digits</code>。</p></li>
+<li><p>实现
+<code>add-element</code>、<code>union</code>、<code>inter</code> 和
+<code>diff</code>。集合 <code>(diff s1 s2)</code> 包含 <code>s1</code>
+中所有不属于 <code>s2</code> 的元素。</p></li>
+<li><p>实现第三种多态方式（原书第 134 页）。</p></li>
+</ol>
+<p><strong>39. 仅用 <code>lambda</code> 重新实现列表。</strong>
+本练习探索 <code>lambda</code> 的能力，它可能比你预想的更强。</p>
+<ol type="a">
+<li>前文断言：只要满足 §2.5.1 的列表定律，任何
+<code>cons</code>、<code>car</code> 和 <code>cdr</code>
+实现都可接受。仅用 <code>if</code>、<code>lambda</code>、函数应用、原语
+<code>=</code> 及字面值 <code>#t</code>、<code>#f</code>，定义
+<code>cons</code>、<code>car</code>、<code>cdr</code> 与
+<code>empty-list</code>。实现应通过以下测试：</li>
+</ol>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb26"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> nth </span>(n xs)</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (<span class="op">=</span> n <span class="dv">1</span>)</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">car</span> xs)</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>         (nth (<span class="op">-</span> n <span class="dv">1</span>) (<span class="kw">cdr</span> xs))))</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>nth</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>-&gt; (val ordinals (<span class="kw">cons</span> &#39;<span class="dv">1</span>st (<span class="kw">cons</span> &#39;<span class="dv">2</span>nd (<span class="kw">cons</span> &#39;<span class="dv">3</span>rd empty-list))))</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>-&gt; (nth <span class="dv">2</span> ordinals)</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a><span class="dv">2</span>nd</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>-&gt; (nth <span class="dv">3</span> ordinals)</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a><span class="dv">3</span>rd</span></code></pre></div>
+<ol start="2" type="a">
+<li><p>在同样的限制下定义 <code>null?</code>。</p></li>
+<li><p>现在仅用 <code>lambda</code> 和函数应用，定义
+<code>cons</code>、<code>car</code>、<code>cdr</code>、<code>null?</code>
+与 <code>empty-list</code>；不得使用 <code>if</code>、<code>=</code>
+或任何字面值。</p></li>
+</ol>
+<p>难点在于实现
+<code>null?</code>：不能使用标准的布尔值表示。你必须发明新的真值与假值表示。但新表示不支持标准
+<code>if</code>，因此还须设计替代形式，并用它取代
+<code>if</code>。可从片段 141b 使用 <code>find-c</code> 的
+<code>binds?</code> 定义得到启发。假如布尔值不存在，你会如何改写
+<code>binds?</code>？</p>
+<p>利用新的布尔表示和 <code>if</code> 替代形式，仅用 <code>lambda</code>
+与函数应用实现 <code>null?</code>。并解释 <code>null?</code>
+的调用者应写什么来取代 <code>(if (null? x) e1 e2)</code>。</p>
+<p><strong>40. 用 <code>lambda</code> 实现可变引用单元。</strong> 练习
+58 邀请你通过加入原语 <code>set-car!</code> 和 <code>set-cdr!</code> 为
+µScheme
+解释器加入可变操作。不过，若想编写使用可变操作的程序，无须新原语，<code>lambda</code>
+已足够。</p>
+<p>只容纳一个值的可变容器称为可变引用单元。为它设计一种 µScheme
+表示，并在不修改解释器的前提下实现以下新函数：</p>
+<ol type="a">
+<li><p><code>make-ref</code> 接受值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，返回一个初始内容为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+的新可变引用单元。该单元与所有其他可变位置均不同。</p></li>
+<li><p><code>ref-get</code>
+接受一个可变引用单元，返回其当前内容。</p></li>
+<li><p><code>ref-set!</code>
+接受可变引用单元和值，更新单元使其容纳该值，并返回该值。</p></li>
+</ol>
+<p><strong>⟨exercise transcripts 178a⟩+≡</strong></p>
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val r (make-ref <span class="dv">3</span>))</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>-&gt; (ref-get r)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="dv">3</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>-&gt; (ref-set! r <span class="dv">99</span>)</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a><span class="dv">99</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>-&gt; (ref-get r)</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a><span class="dv">99</span></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> inc </span>(r)</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>     (ref-set! r (<span class="op">+</span> <span class="dv">1</span> (ref-get r))))</span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>-&gt; (inc r)</span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a><span class="dv">100</span></span></code></pre></div>
+<h2 id="p213-continuations">2.16.12 续文</h2>
+<p><strong>41. 布尔公式求解器的续文传递风格。</strong> 将 §2.10.2
+的求解器推广到任何公式，其中公式具有下列形式之一：</p>
+<ul>
+<li>符号，表示一个变量。</li>
+<li>列表 <code>(not f)</code>，其中 <code>f</code> 是公式。</li>
+<li>列表 <code>(and f1 ... fn)</code>，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>f</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">f_1,\ldots,f_n</annotation></semantics></math>
+是公式。</li>
+<li>列表 <code>(or f1 ... fn)</code>，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>f</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">f_1,\ldots,f_n</annotation></semantics></math>
+是公式。</li>
+</ul>
+<p>从数学上说，公式集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>
+是满足以下等式的最小集合：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mi>F</mi><mo>=</mo><mrow></mrow></mtd><mtd columnalign="left"><mo>SYM</mo></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mo>∪</mo><mo stretchy="false" form="prefix">{</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚒𝚜𝚝𝟸</mtext><mspace width="0.222em"></mspace><mi>′</mi><mtext mathvariant="monospace">𝚗𝚘𝚝</mtext><mspace width="0.222em"></mspace><mi>f</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∣</mo><mi>f</mi><mo>∈</mo><mi>F</mi><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mo>∪</mo><mo stretchy="false" form="prefix">{</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚌𝚘𝚗𝚜</mtext><mspace width="0.222em"></mspace><mi>′</mi><mtext mathvariant="monospace">𝚊𝚗𝚍</mtext><mspace width="0.222em"></mspace><mi>f</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∣</mo><mi>f</mi><mi>s</mi><mo>∈</mo><mo>LIST</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>F</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mo>∪</mo><mo stretchy="false" form="prefix">{</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚌𝚘𝚗𝚜</mtext><mspace width="0.222em"></mspace><mi>′</mi><mtext mathvariant="monospace">𝚘𝚛</mtext><mspace width="0.222em"></mspace><mi>f</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∣</mo><mi>f</mi><mi>s</mi><mo>∈</mo><mo>LIST</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>F</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}F={}&amp;\operatorname{SYM}\\&amp;\cup\{(\texttt{list2}\ &#39;\texttt{not}\ f)\mid f\in F\}\\&amp;\cup\{(\texttt{cons}\ &#39;\texttt{and}\ fs)\mid fs\in\operatorname{LIST}(F)\}\\&amp;\cup\{(\texttt{cons}\ &#39;\texttt{or}\ fs)\mid fs\in\operatorname{LIST}(F)\}.\end{aligned}</annotation></semantics></math></p>
+<p>定义
+<code>find-formula-true-asst</code>：给定这种形式的可满足公式，求出一个满足赋值，即使该公式为真的变量到布尔值的映射。记住德摩根定律，其中一条见原书第
+131 页。</p>
+<p><code>find-formula-true-asst</code>
+应接受三个实参：公式、失败续文和成功续文。调用
+<code>(find-formula-true-asst f fail succ)</code> 时，它应尝试求出公式
+<code>f</code> 的满足赋值。找到后，调用
+<code>succ</code>，传入满足赋值（关联列表）和恢复搜索的续文；找不到则调用
+<code>(fail)</code>。</p>
+<p>你可借鉴 §2.10.2 的思路，但代码大概不能直接沿用。请尝试用
+<code>letrec</code> 定义以下互递归函数：</p>
+<ul>
+<li><code>(find-formula-asst formula bool cur fail succeed)</code>
+扩展当前赋值 <code>cur</code>，找出使单个公式等于 <code>bool</code>
+的赋值。</li>
+<li><code>(find-all-asst formulas bool cur fail succeed)</code> 扩展
+<code>cur</code>，找出使 <code>formulas</code> 列表中每个公式都等于
+<code>bool</code> 的赋值。</li>
+<li><code>(find-any-asst formulas bool cur fail succeed)</code> 扩展
+<code>cur</code>，找出使 <code>formulas</code> 列表中至少一个公式等于
+<code>bool</code> 的赋值。</li>
+</ul>
+<p>上述函数中的 <code>bool</code> 均为 <code>#t</code> 或
+<code>#f</code>。</p>
+<p>分两部分完成：</p>
+<ol type="a">
+<li><p>为推荐的全部四个函数写出代数定律。</p></li>
+<li><p>写出代码。</p></li>
+</ol>
+<h2 id="p217-semantics-laws-proof">2.16.13 语义、定律与证明</h2>
+<p>为帮助完成操作语义练习，图 2.9 至图 2.11（印刷页 190–192）汇总了
+µScheme 的操作语义规则。</p>
+<figure>
+<img src="../assets/2.16-figure-2-9.png"
+alt="图 2.9：操作语义概要（除 LET 形式、BEGIN 和原语之外的表达式）" />
+<figcaption aria-hidden="true">图 2.9：操作语义概要（除 LET 形式、BEGIN
+和原语之外的表达式）</figcaption>
+</figure>
+<p>图 2.9 中，<code>VAR</code>
+从环境找到位置，再从存储取值；<code>ASSIGN</code>
+先求值右侧，再更新该位置。<code>MKCLOSURE</code>
+保存定义处环境，<code>APPLYCLOSURE</code>
+按顺序求值实参，为形参分配不同的新位置，并在闭包环境中求值函数体。<code>LITERAL</code>
+保持原值与存储；<code>IFTRUE</code>、<code>IFFALSE</code>
+按条件真假选择分支；<code>WHILEITERATE</code>、<code>WHILEEND</code>
+分别规定循环继续与结束。</p>
+<figure>
+<img src="../assets/2.16-figure-2-10.png"
+alt="图 2.10：操作语义概要（LET 形式与 BEGIN）" />
+<figcaption aria-hidden="true">图 2.10：操作语义概要（LET 形式与
+BEGIN）</figcaption>
+</figure>
+<p>图 2.10 中，<code>LET</code>
+先在原环境中求值全部右侧，再一次性引入绑定；<code>LETSTAR</code>
+每求值一个右侧就扩展环境；<code>LETREC</code>
+先分配尚未初始化的位置，要求右侧均为
+lambda，再初始化这些位置。<code>EMPTYBEGIN</code>
+返回假值，<code>BEGIN</code> 按顺序求值，结果取最后一项。</p>
+<figure>
+<img src="../assets/2.16-figure-2-11.png"
+alt="图 2.11：操作语义概要（原语）" />
+<figcaption aria-hidden="true">图
+2.11：操作语义概要（原语）</figcaption>
+</figure>
+<p>图 2.11 中，<code>APPLYADD</code>
+展示数值加法。<code>EQNUMBER</code>、<code>EQSYMBOL</code>、<code>EQBOOL</code>、<code>EQNIL</code>
+规定可比较的相等值，<code>APPLYEQTRUE</code> 与
+<code>APPLYEQFALSE</code> 据此返回布尔值。<code>APPLYPRINTLN</code>
+打印并返回原值；<code>APPLYPRINTU</code>
+只接受指定范围内的数字，并打印其 UTF-8 编码。<code>CONS</code>
+为两个字段分配不同的新位置，<code>CAR</code> 和 <code>CDR</code>
+从对应位置读取。</p>
+<p><strong>42. 证明或反驳关于 cdr 的代数定律。</strong>
+代数定律往往可以借助其他代数定律证明，但最终有些证明必须诉诸操作语义。本题研究关于
+cdr 的代数定律。</p>
+<ol type="a">
+<li>µScheme 的操作语义包含 <code>cons</code>、<code>car</code> 和
+<code>cdr</code> 的规则。假设 <code>x</code> 和 <code>xs</code>
+都是变量，且都在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中有定义，用操作语义证明</li>
+</ol>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="monospace">(𝚌𝚍𝚛 (𝚌𝚘𝚗𝚜 𝚡 𝚡𝚜))</mtext><mo>=</mo><mtext mathvariant="monospace">𝚡𝚜</mtext><mi>.</mi></mrow><annotation encoding="application/x-tex">\texttt{(cdr (cons x xs))}=\texttt{xs}.</annotation></semantics></math></p>
+<ol start="2" type="a">
+<li>用操作语义证明或反驳以下猜想：若
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+是任意表达式，那么在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+的求值都终止的任何上下文中，<code>(cdr (cons e1 e2))</code>
+的求值也终止，并且</li>
+</ol>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mtext mathvariant="monospace">(𝚌𝚍𝚛 (𝚌𝚘𝚗𝚜 </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mtext mathvariant="monospace">))</mtext><mo>=</mo><msub><mi>e</mi><mn>2</mn></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">\texttt{(cdr (cons }e_1\ e_2\texttt{))}=e_2.</annotation></semantics></math></p>
+<p>该猜想声称，在任何状态下，对任意
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>，求值
+<code>(cdr (cons e1 e2))</code> 得到的值与单独求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+所得的值相同。</p>
+<p><strong>43. 证明关于 if 的代数定律。</strong> µScheme 的
+<code>if</code> 表达式满足许多代数定律。用操作语义证明</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mtext mathvariant="monospace">(𝚒𝚏 </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mrow><mtext mathvariant="monospace">(𝚒𝚏 </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>e</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>3</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>4</mn></msub><mrow><mtext mathvariant="monospace">) (𝚒𝚏 </mtext><mspace width="0.333em"></mspace></mrow><mi>e</mi><msub><mi>′</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>3</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>4</mn></msub><mtext mathvariant="monospace">))</mtext><mo>=</mo><mrow><mtext mathvariant="monospace">(𝚒𝚏 (𝚒𝚏 </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><mi>e</mi><msub><mi>′</mi><mn>2</mn></msub><mrow><mtext mathvariant="monospace">) </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>e</mi><mn>3</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>4</mn></msub><mtext mathvariant="monospace">)</mtext><mi>.</mi></mrow><annotation encoding="application/x-tex">\texttt{(if }e_1\ \texttt{(if }e_2\ e_3\ e_4\texttt{) (if }e&#39;_2\ e_3\ e_4\texttt{))}=\texttt{(if (if }e_1\ e_2\ e&#39;_2\texttt{) }e_3\ e_4\texttt{)}.</annotation></semantics></math></p>
+<p><strong>44. 证明 let 去糖的有效性。</strong> §2.13.1 声称
+<code>let</code> 可以去糖为 <code>lambda</code>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="monospace">(𝚕𝚎𝚝 ([</mtext><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mrow><mtext mathvariant="monospace">] </mtext><mspace width="0.333em"></mspace></mrow><mi>⋯</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="monospace"> [</mtext></mrow><msub><mi>x</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mrow><mtext mathvariant="monospace">]) </mtext><mspace width="0.333em"></mspace></mrow><mi>e</mi><mtext mathvariant="monospace">)</mtext><mo>≜</mo><mtext mathvariant="monospace">((𝚕𝚊𝚖𝚋𝚍𝚊 (</mtext><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>x</mi><mi>n</mi></msub><mrow><mtext mathvariant="monospace">) </mtext><mspace width="0.333em"></mspace></mrow><mi>e</mi><mrow><mtext mathvariant="monospace">) </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mtext mathvariant="monospace">)</mtext><mi>.</mi></mrow><annotation encoding="application/x-tex">\texttt{(let ([}x_1\ e_1\texttt{] }\cdots\texttt{ [}x_n\ e_n\texttt{]) }e\texttt{)}\triangleq\texttt{((lambda (}x_1\ \cdots\ x_n\texttt{) }e\texttt{) }e_1\ \cdots\ e_n\texttt{)}.</annotation></semantics></math></p>
+<p>用操作语义证明，当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n=1</annotation></semantics></math>
+时这一声称是合理的。也就是说，对任意
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>，若</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo></mrow><annotation encoding="application/x-tex">\langle\operatorname{LET}(\langle x_1,e_1\rangle,e),\rho,\sigma\rangle\Downarrow\langle v,\sigma&#39;\rangle,</annotation></semantics></math></p>
+<p>则存在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>″</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;&#39;</annotation></semantics></math>，使得</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>LAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">\langle\operatorname{APPLY}(\operatorname{LAMBDA}(\langle x_1\rangle,e),e_1),\rho,\sigma\rangle\Downarrow\langle v,\sigma&#39;&#39;\rangle.</annotation></semantics></math></p>
+<p>还要证明：如果两个推导以相同方式选择
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>ℓ</mo><mn>1</mn></msub><mo>∉</mo><mo>dom</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">\ell_1\notin\operatorname{dom}\sigma</annotation></semantics></math>，则
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;</annotation></semantics></math>
+与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>″</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;&#39;</annotation></semantics></math>
+相同。</p>
+<p><strong>45. 证明 let* 去糖的有效性。</strong> §2.13.1 声称
+<code>let*</code> 可以按以下方式去糖：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mtext mathvariant="monospace">(𝚕𝚎𝚝* () </mtext><mspace width="0.333em"></mspace></mrow><mi>e</mi><mtext mathvariant="monospace">)</mtext><mo>≜</mo><mi>e</mi></mrow><annotation encoding="application/x-tex">\texttt{(let* () }e\texttt{)}\triangleq e</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="monospace">(𝚕𝚎𝚝* ([</mtext><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mrow><mtext mathvariant="monospace">] </mtext><mspace width="0.333em"></mspace></mrow><mi>⋯</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="monospace"> [</mtext></mrow><msub><mi>x</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mrow><mtext mathvariant="monospace">]) </mtext><mspace width="0.333em"></mspace></mrow><mi>e</mi><mtext mathvariant="monospace">)</mtext><mo>≜</mo><mtext mathvariant="monospace">(𝚕𝚎𝚝 ([</mtext><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mtext mathvariant="monospace">]) (𝚕𝚎𝚝* ([</mtext><msub><mi>x</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mrow><mtext mathvariant="monospace">] </mtext><mspace width="0.333em"></mspace></mrow><mi>⋯</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="monospace"> [</mtext></mrow><msub><mi>x</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mrow><mtext mathvariant="monospace">]) </mtext><mspace width="0.333em"></mspace></mrow><mi>e</mi><mtext mathvariant="monospace">))</mtext><mi>.</mi></mrow><annotation encoding="application/x-tex">\texttt{(let* ([}x_1\ e_1\texttt{] }\cdots\texttt{ [}x_n\ e_n\texttt{]) }e\texttt{)}\triangleq\texttt{(let ([}x_1\ e_1\texttt{]) (let* ([}x_2\ e_2\texttt{] }\cdots\texttt{ [}x_n\ e_n\texttt{]) }e\texttt{))}.</annotation></semantics></math></p>
+<p>采用练习 44 的同一方法，证明这些规则是将 <code>let*</code> 去糖为
+<code>let</code> 的合理方式。</p>
+<figure>
+<img src="../assets/2.16-figure-2-12.png"
+alt="图 2.12：操作语义概要（定义）" />
+<figcaption aria-hidden="true">图
+2.12：操作语义概要（定义）</figcaption>
+</figure>
+<p>图 2.12 中，<code>DEFINEOLDGLOBAL</code>
+更新已有全局变量的位置；<code>DEFINENEWGLOBAL</code>
+先分配新位置并扩展环境，再求值右侧、写入结果。<code>DEFINEFUNCTION</code>
+把函数定义视作绑定 lambda 的 <code>val</code>；<code>EVALEXP</code>
+把顶层表达式视作绑定全局变量 <code>it</code> 的 <code>val</code>。</p>
+<h2 id="p218-semantics-design">2.16.14
+语义与设计：用操作语义探索语言设计</h2>
+<p><strong>46. val 的另一种语义。</strong> 在 Scheme 和 µScheme 中，若
+<code>val</code> 左侧已经有绑定，<code>val</code> 的行为就像
+<code>set</code>。若让 <code>val</code>
+总是创建新绑定，语义会更简单。</p>
+<ol type="a">
+<li><p>写出一条 <code>DEFINEGLOBAL</code> 规则，表述这种
+<code>val</code> 的操作语义。</p></li>
+<li><p>编写一个 µScheme 程序，检测 <code>val</code> 使用的是 Scheme
+语义还是新语义。解释其工作方式。</p></li>
+<li><p>比较定义 <code>val</code>
+的这两种方式。思考它们如何影响代码与编码风格。你更喜欢哪种设计？为什么？</p></li>
+</ol>
+<p><strong>47. 对递归 val 的合理限制。</strong>
+<code>DEFINENEWGLOBAL</code>
+规则的行为可能显得颇为古怪：它允许如下“定义”</p>
+<p><strong>⟨transcript 95a⟩+≡</strong></p>
+<div class="sourceCode" id="cb28"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val u u)</span></code></pre></div>
+<p>其中 <code>u</code> 此前并未定义。这个定义有效，且 <code>u</code>
+有一个值，尽管该值未被指定。类似行为常见于一些动态类型语言，例如
+Awk、Icon 和
+Perl：只要引用一个新变量，就能使它出现，甚至还带有一个明确指定的值。</p>
+<p>在 µScheme 中，<code>DEFINENEWGLOBAL</code>
+规则便于定义递归函数，见印刷页 151 的说明。但你可能更喜欢一种在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>∉</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">u\notin\operatorname{dom}\rho</annotation></semantics></math>
+时拒绝 <code>(val u u)</code> 的语义。</p>
+<p><strong>⟨imaginary transcript 194b⟩≡</strong></p>
+<div class="sourceCode" id="cb29"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val u u)</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>Run-time error: variable u <span class="kw">not</span> found</span></code></pre></div>
+<p>改写 µScheme 的语义，使 <code>(val u u)</code>
+及类似令人不安的表达式被拒绝，同时仍能定义递归函数。</p>
+<p><strong>48. 每个变量始终有定义的语义。</strong> µScheme 的
+<code>val</code>
+定义区分未定义的全局变量与绑定到空表的全局变量。假设取消这种区分，使未定义的全局变量的行为完全等同于绑定到空表的变量。能否写出一个简短的
+µScheme
+程序，使它在新处理方式下给出不同答案？如果能，请写出程序；如果不能，请说明原因。</p>
+<p><strong>49. 短路 &amp;&amp; 的操作语义。</strong> §2.13.3
+提出了短路条件表达式的语法糖。要判断这种语法糖是否恰当，必须先有预期的语义。用操作语义规则规定
+<code>&amp;&amp;</code> 应有的行为。也就是说，假装二元短路
+<code>&amp;&amp;</code> 是实际的抽象语法，且
+<code>(&amp;&amp; e1 e2)</code> 是合法的 µScheme 表达式，写出求值
+<code>&amp;&amp;</code> 表达式的规则。</p>
+<p><strong>50. 变异的操作语义。</strong> 为完整 Scheme 中修改 cons
+单元位置的原语 <code>set-car!</code> 和 <code>set-cdr!</code>
+写出操作语义规则。入手时可重看印刷页 151 的
+<code>CONS</code>、<code>CAR</code> 和 <code>CDR</code> 规则。</p>
+<h2 id="p219-metatheory">2.16.15 元理论</h2>
+<p><strong>51. 证明变量不会别名共享。</strong> 用操作语义证明 µScheme
+中的变量不会互为别名。也就是说，证明 µScheme
+程序求值时绝不会构造这样一个环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>
+均在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中有定义，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>≠</mo><mi>y</mi></mrow><annotation encoding="application/x-tex">x\ne y</annotation></semantics></math>，且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>y</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho(x)=\rho(y)</annotation></semantics></math>。</p>
+<p>提示：先证明
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+值域中的任何位置也属于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+的定义域，会有所帮助。</p>
+<p><strong>52. 安全地扩展环境。</strong>
+证明可以用新变量扩展环境，而不改变表达式的求值结果。具体而言：</p>
+<ul>
+<li>已给出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>，使得
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><msub><mi>σ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma\rangle\Downarrow\langle v,\sigma_1\rangle</annotation></semantics></math>。</li>
+<li>已给出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>，满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>dom</mo><mi>ρ</mi><mo>⊆</mo><mo>dom</mo><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\operatorname{dom}\rho\subseteq\operatorname{dom}\rho&#39;</annotation></semantics></math>，且对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+中任意
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>，有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho&#39;(x)=\rho(x)</annotation></semantics></math>。</li>
+<li>已给出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;</annotation></semantics></math>，满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>dom</mo><mi>σ</mi><mo>⊆</mo><mo>dom</mo><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\operatorname{dom}\sigma\subseteq\operatorname{dom}\sigma&#39;</annotation></semantics></math>，且对任意
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ℓ</mo><mo>∈</mo><mo>dom</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">\ell\in\operatorname{dom}\sigma</annotation></semantics></math>，有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mo>ℓ</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>σ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mo>ℓ</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sigma&#39;(\ell)=\sigma(\ell)</annotation></semantics></math>。</li>
+<li>证明存在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mn>1</mn></msub><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma_1&#39;</annotation></semantics></math>，使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><msub><mi>σ</mi><mn>1</mn></msub><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho&#39;,\sigma&#39;\rangle\Downarrow\langle v,\sigma_1&#39;\rangle</annotation></semantics></math>，并且对任意
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ℓ</mo><mo>∈</mo><mo>dom</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">\ell\in\operatorname{dom}\sigma</annotation></semantics></math>，有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mn>1</mn></msub><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mo>ℓ</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>σ</mi><mn>1</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mo>ℓ</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sigma_1&#39;(\ell)=\sigma_1(\ell)</annotation></semantics></math>。</li>
+</ul>
+<p>对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><msub><mi>σ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma\rangle\Downarrow\langle v,\sigma_1\rangle</annotation></semantics></math>
+的推导作结构归纳。 （本题与第五章印刷页 324 的练习 9 有关。）</p>
+<h2 id="p219-implementing-syntax">2.16.16 实现新语法与语法糖</h2>
+<p><strong>53. 短路条件表达式的语法糖。</strong> 在完整 Scheme
+中，<code>and</code> 和 <code>or</code> 是宏，行为类似 §2.13.3
+定义的可变元数运算符 <code>&amp;&amp;</code> 和 <code>||</code>。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mtext mathvariant="monospace">(𝚊𝚗𝚍)</mtext></mtd><mtd columnalign="left"><mo>≡</mo><mtext mathvariant="monospace">#𝚝</mtext></mtd></mtr><mtr><mtd columnalign="right"><mrow><mtext mathvariant="monospace">(𝚊𝚗𝚍 </mtext><mspace width="0.333em"></mspace></mrow><mi>p</mi><mtext mathvariant="monospace">)</mtext></mtd><mtd columnalign="left"><mo>≡</mo><mi>p</mi></mtd></mtr><mtr><mtd columnalign="right"><mrow><mtext mathvariant="monospace">(𝚊𝚗𝚍 </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>p</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>p</mi><mi>n</mi></msub><mtext mathvariant="monospace">)</mtext></mtd><mtd columnalign="left"><mo>≡</mo><mrow><mtext mathvariant="monospace">(𝚒𝚏 </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mrow><mtext mathvariant="monospace">(𝚊𝚗𝚍 </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>p</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>p</mi><mi>n</mi></msub><mtext mathvariant="monospace">) #𝚏)</mtext></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}\texttt{(and)}&amp;\equiv\texttt{\#t}\\\texttt{(and }p\texttt{)}&amp;\equiv p\\\texttt{(and }p_1\ p_2\ \cdots\ p_n\texttt{)}&amp;\equiv\texttt{(if }p_1\ \texttt{(and }p_2\ \cdots\ p_n\texttt{) \#f)}\end{aligned}</annotation></semantics></math></p>
+<p>实现 <code>or</code> 需要保持卫生性：必须找到一个不出现在任何
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+中的新变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mtext mathvariant="monospace">(𝚘𝚛)</mtext></mtd><mtd columnalign="left"><mo>≡</mo><mtext mathvariant="monospace">#𝚏</mtext></mtd></mtr><mtr><mtd columnalign="right"><mrow><mtext mathvariant="monospace">(𝚘𝚛 </mtext><mspace width="0.333em"></mspace></mrow><mi>e</mi><mtext mathvariant="monospace">)</mtext></mtd><mtd columnalign="left"><mo>≡</mo><mi>e</mi></mtd></mtr><mtr><mtd columnalign="right"><mrow><mtext mathvariant="monospace">(𝚘𝚛 </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mtext mathvariant="monospace">)</mtext></mtd><mtd columnalign="left"><mo>≡</mo><mtext mathvariant="monospace">(𝚕𝚎𝚝 ([</mtext><mi>x</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mrow><mtext mathvariant="monospace">]) (𝚒𝚏 </mtext><mspace width="0.333em"></mspace></mrow><mi>x</mi><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><mrow><mtext mathvariant="monospace">(𝚘𝚛 </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>e</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mtext mathvariant="monospace">)))</mtext><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mspace width="2.0em"></mspace><mrow><mtext mathvariant="normal">where </mtext><mspace width="0.333em"></mspace></mrow><mi>x</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> does not appear in any </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>e</mi><mi>i</mi></msub><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}\texttt{(or)}&amp;\equiv\texttt{\#f}\\\texttt{(or }e\texttt{)}&amp;\equiv e\\\texttt{(or }e_1\ \cdots\ e_n\texttt{)}&amp;\equiv\texttt{(let ([}x\ e_1\texttt{]) (if }x\ x\ \texttt{(or }e_2\ \cdots\ e_n\texttt{)))},\\&amp;\qquad\text{where }x\text{ does not appear in any }e_i.\end{aligned}</annotation></semantics></math></p>
+<p>上述定律中的新变量不出现在任何实参表达式中。按以下要求重新实现
+µScheme 的 <code>and</code> 和 <code>or</code>：</p>
+<ol type="a">
+<li><p>从 µScheme 的初始基中移除 <code>and</code>。使用上述定律，并仿照
+§G.7（印刷页 S209）的例子，把可变元数、短路的 <code>and</code>
+作为语法糖加入 µScheme。</p></li>
+<li><p>编写一个辅助函数：输入一个表达式列表，返回一个不出现在其中任何表达式里的变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>。</p></li>
+<li><p>从 µScheme 的初始基中移除
+<code>or</code>。利用上述定律和你的辅助函数，把可变元数、短路的
+<code>or</code> 作为语法糖加入 µScheme。</p></li>
+</ol>
+<p>为加深理解并测试成果，再完成两部分：</p>
+<ol start="4" type="a">
+<li><p>编写一个 µScheme 表达式，使用原版和新版 <code>and</code>
+求值时均不出错，但两版给出不同的值。</p></li>
+<li><p>编写一个 µScheme 表达式，使用原版和新版 <code>or</code>
+求值时均不出错，但两版给出不同的值。</p></li>
+</ol>
+<p><strong>54. 记录的语法糖。</strong> 按照以下规则实现 §2.13.6 所述的
+<code>record</code> 语法糖：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mrow><mtext mathvariant="monospace">(𝚛𝚎𝚌𝚘𝚛𝚍 </mtext><mspace width="0.333em"></mspace></mrow><mi>r</mi><mspace width="0.222em"></mspace><mtext mathvariant="monospace">(</mtext><msub><mi>f</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>f</mi><mi>n</mi></msub><mtext mathvariant="monospace">))</mtext><mo>≜</mo><mrow></mrow></mtd><mtd columnalign="left"><mtext mathvariant="monospace">(𝚍𝚎𝚏𝚒𝚗𝚎 𝚖𝚊𝚔𝚎-</mtext><mi>r</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="monospace"> (</mtext></mrow><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>x</mi><mi>n</mi></msub><mtext mathvariant="monospace">)</mtext></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mspace width="1.0em"></mspace><mtext mathvariant="monospace">(𝚌𝚘𝚗𝚜 ’𝚖𝚊𝚔𝚎-</mtext><mi>r</mi><mspace width="0.222em"></mspace><mrow><mtext mathvariant="monospace">(𝚌𝚘𝚗𝚜 </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mrow><mtext mathvariant="monospace">(𝚌𝚘𝚗𝚜 </mtext><mspace width="0.333em"></mspace></mrow><mi>⋯</mi><mspace width="0.222em"></mspace><mrow><mtext mathvariant="monospace">(𝚌𝚘𝚗𝚜 </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>x</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><mtext mathvariant="monospace">’())))))</mtext></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mrow><mtext mathvariant="monospace">(𝚍𝚎𝚏𝚒𝚗𝚎 </mtext><mspace width="0.333em"></mspace></mrow><mi>r</mi><mtext mathvariant="monospace">? (𝚡) (&amp;&amp;(𝚙𝚊𝚒𝚛? 𝚡) (= (𝚌𝚊𝚛 𝚡) ’𝚖𝚊𝚔𝚎-</mtext><mi>r</mi><mrow><mtext mathvariant="monospace">) </mtext><mspace width="0.333em"></mspace></mrow><mi>⋯</mi><mtext mathvariant="monospace">))</mtext></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mrow><mtext mathvariant="monospace">(𝚍𝚎𝚏𝚒𝚗𝚎 </mtext><mspace width="0.333em"></mspace></mrow><mi>r</mi><mtext mathvariant="monospace">-</mtext><msub><mi>f</mi><mn>1</mn></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="monospace"> (𝚡) (𝚒𝚏 (</mtext></mrow><mi>r</mi><mrow><mtext mathvariant="monospace">? 𝚡) (𝚌𝚊𝚛 (𝚌𝚍𝚛 𝚡)) (𝚎𝚛𝚛𝚘𝚛 </mtext><mspace width="0.333em"></mspace></mrow><mi>⋯</mi><mtext mathvariant="monospace">)))</mtext></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mrow><mtext mathvariant="monospace">(𝚍𝚎𝚏𝚒𝚗𝚎 </mtext><mspace width="0.333em"></mspace></mrow><mi>r</mi><mtext mathvariant="monospace">-</mtext><msub><mi>f</mi><mn>2</mn></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="monospace"> (𝚡) (𝚒𝚏 (</mtext></mrow><mi>r</mi><mrow><mtext mathvariant="monospace">? 𝚡) (𝚌𝚊𝚛 (𝚌𝚍𝚛 (𝚌𝚍𝚛 𝚡))) (𝚎𝚛𝚛𝚘𝚛 </mtext><mspace width="0.333em"></mspace></mrow><mi>⋯</mi><mtext mathvariant="monospace">)))</mtext></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mi>⋮</mi></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mrow><mtext mathvariant="monospace">(𝚍𝚎𝚏𝚒𝚗𝚎 </mtext><mspace width="0.333em"></mspace></mrow><mi>r</mi><mtext mathvariant="monospace">-</mtext><msub><mi>f</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="monospace"> (𝚡) (𝚒𝚏 (</mtext></mrow><mi>r</mi><mrow><mtext mathvariant="monospace">? 𝚡) (𝚌𝚊𝚛 (𝚌𝚍𝚛 (𝚌𝚍𝚛 </mtext><mspace width="0.333em"></mspace></mrow><mi>⋯</mi><mspace width="0.222em"></mspace><mrow><mtext mathvariant="monospace">(𝚌𝚍𝚛 𝚡)))) (𝚎𝚛𝚛𝚘𝚛 </mtext><mspace width="0.333em"></mspace></mrow><mi>⋯</mi><mtext mathvariant="monospace">)))</mtext></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}\texttt{(record }r\ \texttt{(}f_1\ \cdots\ f_n\texttt{))}\triangleq{}&amp;\texttt{(define make-}r\texttt{ (}x_1\ \cdots\ x_n\texttt{)}\\&amp;\quad\texttt{(cons &#39;make-}r\ \texttt{(cons }x_1\ \texttt{(cons }\cdots\ \texttt{(cons }x_n\ \texttt{&#39;())))))}\\&amp;\texttt{(define }r\texttt{? (x) (\&amp;\&amp; (pair? x) (= (car x) &#39;make-}r\texttt{) }\cdots\texttt{))}\\&amp;\texttt{(define }r\texttt{-}f_1\texttt{ (x) (if (}r\texttt{? x) (car (cdr x)) (error }\cdots\texttt{)))}\\&amp;\texttt{(define }r\texttt{-}f_2\texttt{ (x) (if (}r\texttt{? x) (car (cdr (cdr x))) (error }\cdots\texttt{)))}\\&amp;\vdots\\&amp;\texttt{(define }r\texttt{-}f_n\texttt{ (x) (if (}r\texttt{? x) (car (cdr (cdr }\cdots\ \texttt{(cdr x)))) (error }\cdots\texttt{)))}\end{aligned}</annotation></semantics></math></p>
+<p>这道练习需要写大量代码。为组织代码，我使用以下技巧：</p>
+<ul>
+<li><code>record</code> 定义去糖后成为一个定义列表。正文没有展示，但
+µScheme 有一个隐藏的内部函数
+<code>mkDefs</code>，可把定义列表变成单个定义。我这样建立定义列表：</li>
+</ul>
+<p><strong>⟨functions for desugaring record definitions
+196⟩≡</strong></p>
+<div class="sourceCode" id="cb30"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>Deflist desugarRecord<span class="op">(</span>Name recname<span class="op">,</span> Namelist fieldnames<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> mkDL<span class="op">(</span>recordConstructor<span class="op">(</span>recname<span class="op">,</span> fieldnames<span class="op">),</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>           mkDL<span class="op">(</span>recordPredicate<span class="op">(</span>recname<span class="op">,</span> fieldnames<span class="op">),</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>                recordAccessors<span class="op">(</span>recname<span class="op">,</span> <span class="dv">0</span><span class="op">,</span> fieldnames<span class="op">)));</span></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<ul>
+<li>我为 <code>cons</code>、<code>car</code>、<code>cdr</code> 和
+<code>pair?</code> 这些原语的调用构造语法。对于每个 µScheme
+原语，我定义一个直接调用其字面原语的 C 函数，如下所示：</li>
+</ul>
+<p><strong>⟨functions for desugaring record definitions
+196⟩+≡</strong></p>
+<div class="sourceCode" id="cb31"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> Exp carexp<span class="op">(</span>Exp e<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> mkApply<span class="op">(</span>mkLiteral<span class="op">(</span>mkPrimitive<span class="op">(</span>CAR<span class="op">,</span> unary<span class="op">)),</span> mkEL<span class="op">(</span>e<span class="op">,</span> NULL<span class="op">));</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<ul>
+<li>我定义一个辅助 C 函数，生成对一个列表应用指定次数 <code>cdr</code>
+的 µScheme 代码。</li>
+<li>我的 C
+代码构造了构造函数、类型谓词和访问函数的语法。对每一种函数，我先建立一个表示函数体的表达式，放在名为
+<code>body</code> 的局部变量中；然后在返回的 <code>Def</code> 中使用
+<code>body</code>。</li>
+</ul>
+<p><strong>55. 准引用。</strong> 在 §2.7.1
+中，我把计数器操作放进一条记录。另一种做法是把它们放进关联表：</p>
+<p><strong>⟨transcript 95a⟩+≡</strong></p>
+<div class="sourceCode" id="cb32"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val resettable-counter-from</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">lambda</span> (x)                              <span class="co">; create a counter</span></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>           (list2</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>             (list2 &#39;step      (<span class="kw">lambda</span> () (set x (<span class="op">+</span> x <span class="dv">1</span>))))</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>             (list2 &#39;reset (<span class="kw">lambda</span> () (set x <span class="dv">0</span>))))))</span></code></pre></div>
+<p>完整 Scheme 提供一种更简洁的关联表写法：</p>
+<p><strong>⟨fantasy transcript 197c⟩≡</strong></p>
+<div class="sourceCode" id="cb33"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val resettable-counter-from</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">lambda</span> (x)                              <span class="co">; create a counter</span></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>           (<span class="kw">quasiquote</span> ((step      (<span class="kw">unquote</span> (<span class="kw">lambda</span> () (set x (<span class="op">+</span> x <span class="dv">1</span>)))))</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>                        (reset (<span class="kw">unquote</span> (<span class="kw">lambda</span> () (set x <span class="dv">0</span>))))))))</span></code></pre></div>
+<p><code>quasiquote</code> 形式类似通常用单引号 <code>'</code> 书写的
+<code>quote</code>，但它能识别
+<code>unquote</code>，并对取消引用的表达式求值。</p>
+<p>使用 <code>quasiquote</code> 和 <code>unquote</code> 是否比调用
+<code>list2</code>（或完整 Scheme 的
+<code>list</code>）更简洁，乍看也许并不明显。不过，完整 Scheme
+提供了便捷的缩写：正如 <code>quote</code>
+通常写成单引号，<code>quasiquote</code> 和 <code>unquote</code>
+通常分别写成反引号和逗号：</p>
+<p><strong>⟨fantasy transcript 197c⟩+≡</strong></p>
+<div class="sourceCode" id="cb34"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val resettable-counter-from</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">lambda</span> (x)                              <span class="co">; create a counter</span></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>           `((step   ,(<span class="kw">lambda</span> () (set x (<span class="op">+</span> x <span class="dv">1</span>))))</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>             (reset ,(<span class="kw">lambda</span> () (set x <span class="dv">0</span>))))))</span></code></pre></div>
+<ol type="a">
+<li><p>查看 §L.5.1（印刷页 S323）对 <code>quote</code>
+的实现，它依赖印刷页 S325 的 <code>sSexp</code> 和 <code>parsesx</code>
+函数。仿照这段代码，编写新函数 <code>sQuasi</code> 和
+<code>parsequasi</code>，并用它们实现 <code>quasiquote</code> 和
+<code>unquote</code>。</p></li>
+<li><p>查看代码片段 S170 中 <code>getpar_in_context</code>
+的实现。扩展该函数，使 <code>read_tick_as_quote</code>
+被设置时，它不仅把 <code>'</code> 读作
+<code>quote</code>，还把反引号读作 <code>quasiquote</code>、把逗号读作
+<code>unquote</code>。</p></li>
+</ol>
+<h2 id="p222-implementing-primitives">2.16.17 实现新原语</h2>
+<p><strong>56. 构造列表。</strong> 添加新原语
+<code>list</code>，使它能接受任意数量的实参。</p>
+<p><strong>57. 将函数应用于动态构造的实参列表。</strong> 添加新原语
+<code>apply</code>，它接受一个函数和一个值列表作为实参，并返回将该函数应用于这些值的结果：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><msub><mi>σ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mo>PRIMITIVE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚊𝚙𝚙𝚕𝚢</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>σ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ρ</mi><mo>,</mo><msub><mi>σ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><msub><mi>σ</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><mi>ρ</mi><mo>,</mo><msub><mi>σ</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mo>PAIR</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mo>ℓ</mo><mn>1</mn></msub><mo>,</mo><mo>PAIR</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mo>ℓ</mo><mn>2</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><mo>PAIR</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mo>ℓ</mo><mi>n</mi></msub><mo>,</mo><mo>ℓ</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>σ</mi><mn>3</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>σ</mi><mn>3</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mo>ℓ</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>NIL</mo><mspace width="2.0em"></mspace><msub><mi>σ</mi><mn>3</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mo>ℓ</mo><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>v</mi><mi>i</mi></msub><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>…</mi><mo>,</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><msub><mi>σ</mi><mn>3</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mi>′</mi><mo>,</mo><msub><mi>σ</mi><mn>4</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><msub><mi>σ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mi>′</mi><mo>,</mo><msub><mi>σ</mi><mn>4</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">APPLY-AS-PRIMITIVE</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}\langle e,\rho,\sigma_0\rangle\Downarrow\langle\operatorname{PRIMITIVE}(\texttt{apply}),\sigma_1\rangle\\\langle e_1,\rho,\sigma_1\rangle\Downarrow\langle v,\sigma_2\rangle\\\langle e_2,\rho,\sigma_2\rangle\Downarrow\langle\operatorname{PAIR}(\ell_1,\operatorname{PAIR}(\ell_2,\ldots,\operatorname{PAIR}(\ell_n,\ell))),\sigma_3\rangle\\\sigma_3(\ell)=\operatorname{NIL}\qquad\sigma_3(\ell_i)=v_i,\ 1\le i\le n\\\langle\operatorname{APPLY}(\operatorname{LITERAL}(v),\operatorname{LITERAL}(v_1),\ldots,\operatorname{LITERAL}(v_n)),\rho,\sigma_3\rangle\Downarrow\langle v&#39;,\sigma_4\rangle\end{gathered}}{\langle\operatorname{APPLY}(e,e_1,e_2),\rho,\sigma_0\rangle\Downarrow\langle v&#39;,\sigma_4\rangle}\quad(\text{APPLY-AS-PRIMITIVE})</annotation></semantics></math></p>
+<p><strong>58. 实现变异。</strong> 添加原语 <code>set-car!</code> 和
+<code>set-cdr!</code>。请记住，<code>set-car!</code> 并不改变 cons
+单元的 car
+字段所指向的位置；它替换该位置中的内容。若经由不同变量也能观察到变异，便说明实现正确：</p>
+<p><strong>⟨mutation transcript 198⟩≡</strong></p>
+<div class="sourceCode" id="cb35"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val q &#39;())</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>-&gt; (val p &#39;(a b c))</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>-&gt; (set q p)</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">set-car!</span> p &#39;x)</span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">car</span> q)</span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>x</span></code></pre></div>
+<p><strong>59. 读取 S 表达式的原语。</strong> 添加一个 <code>read</code>
+原语（参见第一章练习 33）。先调用 <code>p = getpar(...)</code>，再调用
+<code>mkPL(mkAtom(strtoname("quote")), mkPL(p, NULL))</code>，可能有所帮助。</p>
+<p>用 <code>read</code> 原语构建增补材料中元循环解释器的交互版本。</p>
+<h2 id="p222-improving-interpreter">2.16.18 改进解释器</h2>
+<p><strong>60. 调用跟踪。</strong>
+为解释器加入跟踪函数调用和返回的功能。每当被跟踪的函数被调用时，打印它的名字（如果有）及实参。（若不知道函数名，则打印其抽象语法的表示。）被跟踪函数返回时，打印该函数和返回结果。为帮助使用者将调用与返回配对，应按尚未返回的调用数，为每条调用和返回记录加入相应缩进。用以下两种方法之一指定要跟踪哪些函数：</p>
+<ol type="a">
+<li><p>提供原语，以开启或关闭对单个函数的跟踪。</p></li>
+<li><p>将变量 <code>&amp;trace</code>
+用作“跟踪计数”。（只需在当前环境中查找它。）当 <code>&amp;trace</code>
+绑定到一个存有非零数字的位置时，每次调用和返回都将计数减一并打印一行。若计数为负，跟踪便无限持续。</p></li>
+</ol>
+<p>按印刷页 99 的例子跟踪 <code>length</code> 来测试成果；还要跟踪
+<code>sieve</code> 和 <code>remove-multiples</code>。</p>
+<p>打印函数的抽象语法有助于建立直觉，但对非全局函数，打印闭包形式可能更有帮助。</p>
+<ol start="3" type="a">
+<li>调用闭包时，打印它的闭包形式，而非名字。这两种方法哪一种更好？</li>
+</ol>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"
+role="doc-endnote"><p>“实际生成”一个值，是指在计算中显式表示它。在
+Scheme 中，实际生成的值存于某个位置，该位置要么由名字引用，要么属于一个
+<code>cons</code> 单元。<a href="#fnref1" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="2.15.html" title="2.15 小结">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.html" title="3 控制运算符与小步语义：µScheme+">下一章 →</a></nav>
+</main></body>
+</html>

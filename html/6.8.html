@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.8 小结</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="6.7.html" title="6.7 实际的类型系统">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.9.html" title="6.9 练习">下一章 →</a></nav>
+<p class="source">原 PDF 第 407-410 页 · 原书第 383、384、385、386 页</p>
+<h1 id="p407-summary">6.8 小结</h1>
+<p>类型系统是世界上最成功的形式化方法。类型指导程序的构造：例如，贯穿第
+2 章的一个思路是，如果你正在编写一个消耗
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+类型值的函数，那么函数体很可能就是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的消去形式。（如果你想产生一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau&#39;</annotation></semantics></math>
+类型的值，那么函数体可能包含
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau&#39;</annotation></semantics></math>
+的引入形式。）类型还提供了一种相对省事的代码文档方式，并能排除许多低级的编程错误。</p>
+<p>如果说类型很好，那么多态类型就更好。多态类型有助于让代码可靠地复用。Typed
+µScheme
+中的多态很容易实现，用起来却不愉快——它应该隐藏在编译器内部。但类似的多态形式也可以很容易使用，有时甚至令人十分愉快。第
+7 至 9 章介绍的就是这样的形式。</p>
+<p>类型规范通常由类型检查器强制执行。大多数类型检查器很容易实现，因为大多数类型系统为每一种语法形式提供一条规则。但如果加入复杂的特性，类型检查器的某些部分就可能更具挑战性。在
+Typed µScheme
+中，这些部分包括类型等价和代换；前者是许多实验性类型系统中一个有趣的方面，后者则是一个无处不在、令人烦恼的问题。</p>
+<h2 id="p408-key-words-and-phrases">6.8.1 关键词与短语</h2>
+<p><strong>消去形式（elimination form）</strong>
+用来观察给定<strong>类型</strong>的值的一种语法形式。例如，函数类型的消去形式是函数应用。消去形式“取出信息”，这些信息原先由<strong>引入形式</strong>放入。消去形式的类型规则可称为<strong>消去规则（elimination
+rule）</strong>。</p>
+<p><strong>形成规则（formation rule）</strong>
+说明如何构造良构类型的规则。例如，<code>(array int)</code>
+是一个良构类型。</p>
+<p><strong>生成性（generativity）</strong>
+如果一个语言构造总是创建一个与其他任何类型都不同的新类型，就称该构造具有<em>生成性</em>。具有生成性的构造包括
+C 的 <code>struct</code> 和 ML 的 <code>datatype</code>。</p>
+<p><strong>实例化（instantiation）</strong>
+确定一个多态值以什么类型使用的过程。在 Typed µScheme
+中，多态值通过<strong>类型应用</strong>形式 <code>@</code>
+显式实例化。在 ML 中，实例化是隐式的，由语言实现自动处理。</p>
+<p><strong>引入形式（introduction form）</strong>
+用来创建给定<strong>类型</strong>的值的一种语法形式。例如，函数类型的引入形式是
+<code>lambda</code>。引入形式向值中“放入信息”。这些信息可以通过<strong>消去形式</strong>取回。引入形式的类型规则可称为<strong>引入规则（introduction
+rule）</strong>。</p>
+<p><strong>种类（kind）</strong>
+对<strong>类型构造器</strong>和<strong>类型</strong>进行分类的一种手段。利用种类，可以用有限条<strong>形成规则</strong>处理数量无上界的<strong>类型构造器</strong>。</p>
+<p><strong>单态类型系统（monomorphic type system）</strong>
+如果一种语言中的每个<strong>项</strong>、变量和函数至多有一个<strong>类型</strong>，该语言就使用<em>单态类型系统</em>。例如，Pascal
+的类型系统是单态的。类型系统也可以是<strong>多态</strong>的。</p>
+<p><strong>单型（monotype）</strong> 不能实例化的类型。例如，函数类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi><mspace width="0.222em"></mspace><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mo>→</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle></mrow><annotation encoding="application/x-tex">\mathtt{int\ list} \to \mathtt{int}</annotation></semantics></math>
+是一个单型。（与<strong>多型</strong>相对。）</p>
+<p><strong>参数多态（parametric polymorphism）</strong>
+使用类型参数和<strong>实例化</strong>的一种<strong>多态</strong>形式。</p>
+<p><strong>多态类型系统（polymorphic type system）</strong>
+如果一种语言中的一个<strong>项</strong>、变量或函数可以按不止一个<strong>类型</strong>使用，该语言就使用<em>多态类型系统</em>。例如，ML
+的类型系统是多态的。类型系统也可以是<strong>单态</strong>的。</p>
+<p><strong>多态（polymorphism）</strong>
+如果一种语言允许编写能够操作不止一种类型的值的程序，该语言就是多态的。例如，Scheme
+和 ML
+都是多态语言。如果一个值可以按不止一种类型使用，它就是多态的；例如，列表的
+<code>length</code> 函数是多态的，因为它能操作多种类型的列表。</p>
+<p><strong>多型（polytype）</strong> 能够以不止一种方式实例化的类型。在
+Typed µScheme 中，多型具有形式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.278em"></mspace><mi>τ</mi></mrow><annotation encoding="application/x-tex">\forall \alpha_1, \ldots, \alpha_n\, .\; \tau</annotation></semantics></math>。（与<strong>单型</strong>相对。）</p>
+<p><strong>量化类型（quantified type）</strong> 用全称量词
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+构成的类型。也称为<strong>多型</strong>。</p>
+<p><strong>项（term）</strong>
+理论家用来称呼“表达式”的书呆子术语。更一般地说，它是在运行时参与计算、并且可能具有<strong>类型</strong>的语法形式。</p>
+<p><strong>类型（type）</strong>
+对一个<strong>项</strong>的规格说明。或者说，是对项分类的一种手段。又或者说，是一组值，这些值称为该类型的<strong>居民（inhabitants）</strong>。</p>
+<p><strong>类型抽象（type abstraction）</strong>
+在<strong>参数多态</strong>中，多态类型的<strong>引入形式</strong>。在
+Typed µScheme 中写作 <code>type-lambda</code>。</p>
+<p><strong>类型应用（type application）</strong>
+在<strong>参数多态</strong>中，多态类型的<strong>消去形式</strong>。它用实际类型参数替换量化的类型变量。它是<strong>实例化</strong>的一种形式。</p>
+<p><strong>类型检查器（type checker）</strong>
+语言实现的一部分，通过在运行代码前检查代码，强制执行<strong>类型系统</strong>的规则。</p>
+<p><strong>类型构造器（type constructor）</strong>
+构造<strong>类型</strong>的基本单位。类型构造器有各种<strong>种类</strong>。<code>int</code>
+和 <code>bool</code> 这样的零元类型构造器本身就是类型；它们的种类是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math>。<code>list</code>
+和 <code>array</code>
+等其他类型构造器则应用于类型，从而构造更多的类型。</p>
+<p><strong>类型系统（type system）</strong>
+一种语言的类型系统既包括该语言能表达的<strong>类型</strong>的集合，也包括说明什么<strong>项</strong>具有何种类型的规则。类型系统可以是<strong>单态</strong>的，也可以是<strong>多态</strong>的。</p>
+<h2 id="p409-further-reading">6.8.2 延伸阅读</h2>
+<p>Pierce（2002）写了一本出色的教科书，涵盖有类型编程语言的许多方面。Cardelli（1997）从另一个角度介绍类型系统；他的教程启发了本章的一些内容。</p>
+<p>Reynolds（1974）介绍了如今称为 System F 的多态有类型 lambda
+演算，它是 Typed µScheme 的基础。Reynolds 说：</p>
+<blockquote>
+<p>尽管这种语言很难称得上合用的编程工具，它似乎揭示了类型结构问题的本质，而且足够简单，容许对其语义作出简短而严谨的阐述。</p>
+</blockquote>
+<p>我希望你也认同。</p>
+<p>用类型指导程序构造，是 Felleisen 等人（2018）提出的“设计配方”（design
+recipe）方法的关键部分。由于 Felleisen
+等人所用的语言没有静态类型检查器，类型只写在注释中——但它们确实存在。Crestani
+和 Sperber（2010）描述了一种扩展，利用类型“签名”在运行时检查类型。</p>
+<p>或许令人意外的是，类型系统甚至可以用来保证 C
+程序的安全性，尽管这会付出显著的运行时开销。CCured（Necula、McPeak 和
+Weimer，2002）这样的系统运行 C
+程序的速度，约为使用不保证安全性的编译器时的一半；但它们检测错误的能力可与
+Purify 和 Valgrind 等工具相比，而后两者可能让程序慢 5 至 10 倍。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="6.7.html" title="6.7 实际的类型系统">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.9.html" title="6.9 练习">下一章 →</a></nav>
+</main></body>
+</html>

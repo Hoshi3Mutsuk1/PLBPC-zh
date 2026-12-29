@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.4 环境与名字的含义</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="1.3.html" title="1.3 抽象语法">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.5.html" title="1.5 操作语义">下一章 →</a></nav>
+<p class="source">原 PDF 第 52-53 页 · 原书第 28、29 页</p>
+<h1 id="p052-environments">1.4　环境与名字的含义</h1>
+<p><code>(* x 3)</code>
+这样的表达式不能独立求值；要知道它的值，必须先知道 <code>x</code>
+是什么。同样，要知道对 <code>(set x 1)</code>
+这样的表达式求值有什么效果，必须知道 <code>x</code>
+是形式参数、全局变量，还是完全不同的东西。在编程语言理论中，关于名字的信息保存在环境中；环境通常是从名字到含义的映射。环境常用散列表或搜索树实现；在实现中，环境有时也叫符号表。</p>
+<p>了解环境中可以存放什么，就知道名字可以代表哪些事物，这是理解一门新编程语言的良好开端。要理解
+Impcore，需要了解三个环境，各用一个元变量表示：</p>
+<ul>
+<li>环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>（xi，读作“ksee”）保存全局变量的值。</li>
+<li>环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>（phi，读作“fee”）保存函数的定义。</li>
+<li>环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>（rho，读作“roe”）保存函数参数的值。</li>
+</ul>
+<p>环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+是全局共享的，而每次函数调用都有各自独立的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>。三个环境的内容合起来，构成
+Impcore 的基。</p>
+<p>同一个名字可以同时在三个环境中定义，但这不是好主意：</p>
+<ol start="29" type="1">
+<li>⟨transcript 12a⟩ +≡ · 26c ← → 64</li>
+</ol>
+<pre class="text"><code>-&gt; (val x 2)
+2
+-&gt; (define x (y) (+ x y))      ; pushing the boundaries of knowledge...
+-&gt; (define z (x) (x x))        ; and sanity
+-&gt; (z 4)
+6</code></pre>
+<p>两条注释合起来是：“挑战知识的边界……也挑战理智的边界。”</p>
+<p><code>val</code> 定义引入全局变量 <code>x</code>，在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+中将它绑定到值 2。第一个 <code>define</code> 引入函数
+<code>x</code>，将其实参与全局变量 <code>x</code> 相加；在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+中，该函数绑定到名字 <code>x</code>。第二个 <code>define</code> 引入函数
+<code>z</code>，把自己的形式参数 <code>x</code> 传给函数
+<code>x</code>；调用 <code>z</code> 时，参数 <code>x</code> 在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中绑定到 4。这个例子应当促使你理解 Impcore 的规则：要跟上它，不仅得知道
+Impcore
+有三个环境，还得知道如何使用它们。当然，头脑清醒的人不会这样编程；生产代码应当易于理解，即便读者已经忘记规则的细节也应如此。</p>
+<p>从数学上说，环境是一个定义域有限的函数，将名字映射到某种事物。在
+Impcore 中，环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+将每个已定义的名字映射到值；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+将每个已定义的名字映射到函数。不论名字映射到什么，所有环境都使用相同的操作记法，主要就是函数记法。例如，环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中与名字
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+关联的对象写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho(x)</annotation></semantics></math>。环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+绑定的名字集合写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\operatorname{dom}\rho</annotation></semantics></math>。将名字
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+到值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+的绑定加入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+所得的扩展环境，写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\rho\{x\mapsto v\}</annotation></semantics></math>。扩展环境中的新绑定遮蔽
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+原有的绑定，因此查找遵循下面的等式：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>y</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left"><mi>v</mi><mo>,</mo></mtd><mtd columnalign="left"><mrow><mtext mathvariant="normal">when </mtext><mspace width="0.333em"></mspace></mrow><mi>y</mi><mo>=</mo><mi>x</mi></mtd></mtr><mtr><mtd columnalign="left"><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>y</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mtd><mtd columnalign="left"><mrow><mtext mathvariant="normal">when </mtext><mspace width="0.333em"></mspace></mrow><mi>y</mi><mo>≠</mo><mi>x</mi><mi>.</mi></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">\rho\{x\mapsto v\}(y)=\begin{cases}v,&amp;\text{when }y=x\\\rho(y),&amp;\text{when }y\ne x.\end{cases}</annotation></semantics></math></p>
+<p>公式中 <code>when</code>
+表示“当……时”。最后，不绑定任何名字的空环境写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{\}</annotation></semantics></math>。</p>
+<p>环境可以与另一个环境组合，但 Impcore
+中不需要这种组合，所以相关记法留到第 2 章介绍。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="1.3.html" title="1.3 抽象语法">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.5.html" title="1.5 操作语义">下一章 →</a></nav>
+</main></body>
+</html>

@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.5 复制收集</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="4.4.html" title="4.4 标记清扫收集">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.6.html" title="4.6 收集器的调试">下一章 →</a></nav>
+<p class="source">原 PDF 第 295-303 页 · 原书第 271、272、273、274、275、276、277、278、279 页</p>
+<h1 id="p295-copying-collection">4.5 复制收集</h1>
+<p>垃圾收集的复制方法又称为“停止并复制”，它以空间换取时间。复制系统使用的堆大约是标记清扫系统的两倍，而且在赋值器运行时，让一半的堆保持闲置。闲置的这一半最终会提供连续的空闲空间，用来满足后续分配请求，使分配极其迅速。其工作方式如下：</p>
+<ul>
+<li>堆分成两个大小相等的<em>半空间</em>，通常只使用其中一个。正在使用的半空间称为<em>源空间</em>，又分为大小不等的两部分：第一部分包含已分配的对象，第二部分包含可供分配的内存。二者的分界由<em>堆指针</em>
+<code>hp</code>
+标出。可用内存是连续的，而不是分散成空闲链表中的一个个对象。通过向前移动堆指针，每个新对象都从可用内存的起始位置分配。堆的样子如下：</li>
+</ul>
+<figure>
+<img src="../assets/4.5-allocation.png"
+alt="源空间左侧白区存放已分配对象，hp 指向可分配区起点，heaplimit 标出半空间末端；灰色菱形区为未分配内存，斜线区为闲置的另一半空间" />
+<figcaption aria-hidden="true">源空间左侧白区存放已分配对象，hp
+指向可分配区起点，heaplimit
+标出半空间末端；灰色菱形区为未分配内存，斜线区为闲置的另一半空间</figcaption>
+</figure>
+<p>图解：源空间左侧白区存放已分配对象，hp 指向可分配区起点，heaplimit
+标出半空间末端；灰色菱形区为未分配内存，斜线区为闲置的另一半空间。</p>
+<p>左侧的源空间中，白色区域存放已分配对象，填有灰色菱形的区域尚未分配。未分配区域（也是这个半空间）的末端由界限指针
+<code>heaplimit</code> 标出。分配期间不使用斜线区域。</p>
+<p>通过递增 <code>hp</code>
+来分配内存。白色区域逐渐扩大，灰色菱形区域逐渐缩小，直到整个源空间都装满已分配对象，灰色菱形区域不足以满足一次分配请求：</p>
+<figure>
+<img src="../assets/4.5-exhaustion.png"
+alt="hp 接近 heaplimit，源空间几乎全部装满，剩余的灰色菱形区域已不足以满足分配请求" />
+<figcaption aria-hidden="true">hp 接近
+heaplimit，源空间几乎全部装满，剩余的灰色菱形区域已不足以满足分配请求</figcaption>
+</figure>
+<p>图解：hp 接近
+heaplimit，源空间几乎全部装满，剩余的灰色菱形区域已不足以满足分配请求。</p>
+<ul>
+<li>未分配区域用尽时，系统切换到另一个半空间，称为<em>目标空间</em>。切换之前，垃圾收集器将所有可达对象从源空间复制到目标空间。由于并非所有对象都可达，目标空间中还会留下空间，供后续分配请求使用。接着系统“翻转”两个空间，在目标空间中继续执行；分配器从已复制对象之后的第一个位置开始取得新内存。</li>
+</ul>
+<p>翻转之后，堆可能如下所示：</p>
+<figure>
+<img src="../assets/4.5-flip.png"
+alt="翻转后的堆及 hp、heaplimit 的位置；保留原图的区域纹理" />
+<figcaption aria-hidden="true">翻转后的堆及 hp、heaplimit
+的位置；保留原图的区域纹理</figcaption>
+</figure>
+<p>图解：翻转后，<code>hp</code>（堆指针）指向已复制对象之后的第一个位置，<code>heaplimit</code>（堆界限）标出新半空间的末端；白区表示存活的已复制对象。图中其余区域保留原图纹理。</p>
+<p>大约 20% 的对象在收集后存活；一个半空间的 20% 就是整个堆的 10%，因此
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+约为
+10。本例中，相对于此前的分配次数，被复制的对象很少，所以复制系统的性能确实很好。</p>
+<h2 id="p296-how-copying-works">4.5.1 复制收集如何工作</h2>
+<p>复制收集器与分布式系统中用于发送结构化数据的“编组器”有共同之处：两者都将数据从一个地方移到另一个地方。<a
+href="#fn1" class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a>
+为保留共享关系和环，复制收集器必须把每个活对象恰好复制一次；对象复制后，收集器必须记住副本的位置。幸好，有个地方很适合保存这一信息：复制对象后腾出的原位置。收集器用这一空间存放<em>转发指针</em>。转发指针表示对象已被复制，并指向它在目标空间中的副本位置。在我们的
+µScheme 系统中，转发指针由一种带有 <code>FORWARD</code>
+标记的新值形式表示。<a href="#fn2" class="footnote-ref" id="fnref2"
+role="doc-noteref"><sup>2</sup></a> 另一种新增形式 <code>INVALID</code>
+用于调试；死单元可以标记为 <code>INVALID</code>。</p>
+<p>272a. ⟨value.t 272a⟩ ≡</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>Lambda <span class="op">=</span> <span class="op">(</span>Namelist formals<span class="op">,</span> Exp body<span class="op">)</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>Value  <span class="op">=</span> NIL</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>       <span class="op">|</span> BOOLV     <span class="op">(</span><span class="dt">bool</span><span class="op">)</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>       <span class="op">|</span> NUM       <span class="op">(</span><span class="dt">int</span><span class="op">)</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>       <span class="op">|</span> SYM       <span class="op">(</span>Name<span class="op">)</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>       <span class="op">|</span> PAIR      <span class="op">(</span>Value <span class="op">*</span>car<span class="op">,</span> Value <span class="op">*</span>cdr<span class="op">)</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>       <span class="op">|</span> CLOSURE   <span class="op">(</span>Lambda lambda<span class="op">,</span> Env env<span class="op">)</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>       <span class="op">|</span> PRIMITIVE <span class="op">(</span><span class="dt">int</span> tag<span class="op">,</span> Primitive <span class="op">*</span>function<span class="op">)</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>       <span class="op">|</span> FORWARD   <span class="op">(</span>Value <span class="op">*)</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>       <span class="op">|</span> INVALID   <span class="op">(</span><span class="dt">const</span> <span class="dt">char</span> <span class="op">*)</span></span></code></pre></div>
+<p>复制收集会调整所有指向活对象的指针，使其指向目标空间；这种调整称为<em>转发</em>指针。当
+<code>p</code> 指向源空间中的对象，而且 <code>*p</code>
+尚未复制时，收集器把 <code>*p</code> 复制到 <code>*hp</code>。当
+<code>*p</code> 已复制时，标记 <code>p-&gt;alt</code> 表明
+<code>p-&gt;forward</code> 是转发指针；收集器返回它，不会再次复制
+<code>*p</code>。</p>
+<p>272b. ⟨forward pointer p and return the result 272b⟩ ≡ (278a)</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>p<span class="op">-&gt;</span>alt <span class="op">==</span> FORWARD<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> p<span class="op">-&gt;</span>forward<span class="op">;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    ⟨tell the debugging interface that hp is about to be allocated <span class="dv">282</span><span class="er">f</span>⟩</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span>hp <span class="op">=</span> <span class="op">*</span>p<span class="op">;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span>p  <span class="op">=</span> mkForward<span class="op">(</span>hp<span class="op">);</span>  <span class="co">/* overwrite *p with a new forwarding pointer */</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> hp<span class="op">++;</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>复制操作绝不会耗尽空间，因为在转发指针时，<code>hp</code>
+指向目标空间中已分配位置与未分配位置的分界。目标空间与源空间一样大，而且每个对象至多复制一次，因此目标空间总能容纳所有活对象。</p>
+<p>片段 272b 的名称意为“转发指针 p 并返回结果”；内嵌片段通知调试接口 hp
+即将被分配，英文注释说明用新的转发指针覆盖 <code>*p</code>。</p>
+<p>哪些指针需要转发、哪些对象需要复制，可以用三色标记方案来解释。</p>
+<ul>
+<li>位于源空间中的对象是白色的。如果可达，就需要复制它。</li>
+<li>已复制到目标空间、但所含指针尚未转发的对象是灰色的。它指向的对象可能尚未复制。</li>
+<li>已复制到目标空间、而且所含指针也已转发的对象是黑色的。这意味着它指向的对象也已复制到目标空间。</li>
+</ul>
+<p>黑对象与灰对象的分界由另一个指针 <code>scanp</code>
+标出。对象的颜色由其地址
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
+决定。白对象满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚏</mi><mi>𝚛</mi><mi>𝚘</mi><mi>𝚖</mi><mi>𝚜</mi><mi>𝚙</mi><mi>𝚊</mi><mi>𝚌</mi><mi>𝚎</mi></mstyle><mo>≤</mo><mi>a</mi><mo>&lt;</mo><mstyle mathvariant="monospace"><mi>𝚏</mi><mi>𝚛</mi><mi>𝚘</mi><mi>𝚖</mi><mi>𝚜</mi><mi>𝚙</mi><mi>𝚊</mi><mi>𝚌</mi><mi>𝚎</mi></mstyle><mo>+</mo><mstyle mathvariant="monospace"><mi>𝚜</mi><mi>𝚎</mi><mi>𝚖</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚙</mi><mi>𝚊</mi><mi>𝚌</mi><mi>𝚎</mi><mi>𝚜</mi><mi>𝚒</mi><mi>𝚣</mi><mi>𝚎</mi></mstyle></mrow><annotation encoding="application/x-tex">\mathtt{fromspace}\leq a&lt;\mathtt{fromspace}+\mathtt{semispacesize}</annotation></semantics></math>。黑对象满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚝</mi><mi>𝚘</mi><mi>𝚜</mi><mi>𝚙</mi><mi>𝚊</mi><mi>𝚌</mi><mi>𝚎</mi></mstyle><mo>≤</mo><mi>a</mi><mo>&lt;</mo><mstyle mathvariant="monospace"><mi>𝚜</mi><mi>𝚌</mi><mi>𝚊</mi><mi>𝚗</mi><mi>𝚙</mi></mstyle></mrow><annotation encoding="application/x-tex">\mathtt{tospace}\leq a&lt;\mathtt{scanp}</annotation></semantics></math>。灰对象满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚜</mi><mi>𝚌</mi><mi>𝚊</mi><mi>𝚗</mi><mi>𝚙</mi></mstyle><mo>≤</mo><mi>a</mi><mo>&lt;</mo><mstyle mathvariant="monospace"><mi>𝚑</mi><mi>𝚙</mi></mstyle></mrow><annotation encoding="application/x-tex">\mathtt{scanp}\leq a&lt;\mathtt{hp}</annotation></semantics></math>。</p>
+<p>下图展示了全部四个指针：</p>
+<figure>
+<img src="../assets/4.5-tricolor.png"
+alt="fromspace 标出源空间起点；目标空间中，tospace 到 scanp 是黑对象，scanp 到 hp 是灰对象，hp 之后的菱形区域尚未分配" />
+<figcaption aria-hidden="true">fromspace
+标出源空间起点；目标空间中，tospace 到 scanp 是黑对象，scanp 到 hp
+是灰对象，hp 之后的菱形区域尚未分配</figcaption>
+</figure>
+<p>图解：fromspace 标出源空间起点；目标空间中，tospace 到 scanp
+是黑对象，scanp 到 hp 是灰对象，hp 之后的菱形区域尚未分配。</p>
+<p>黑对象指向目标空间；灰对象指向源空间。</p>
+<p>和往常一样，收集从根开始，将根所指向的对象变成灰色。接着收集器将灰对象变黑，直到不再有灰对象。具体说，它先转发根中的所有指针，再转发灰对象中的指针，直到不再有灰对象。</p>
+<ol start="273" type="1">
+<li>⟨copy all reachable objects into to-space 273⟩ ≡</li>
+</ol>
+<div class="sourceCode" id="cb3"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    Value <span class="op">*</span>scanp <span class="op">=</span> hp <span class="op">=</span> tospace<span class="op">;</span>   <span class="co">/* no black or gray objects yet */</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    scanenv<span class="op">(*</span>roots<span class="op">.</span>globals<span class="op">.</span>user<span class="op">);</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span>Frame <span class="op">*</span>fr <span class="op">=</span> roots<span class="op">.</span>stack<span class="op">-&gt;</span>frames<span class="op">;</span> fr <span class="op">&lt;</span> roots<span class="op">.</span>stack<span class="op">-&gt;</span>sp<span class="op">;</span> fr<span class="op">++)</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        ⟨scan frame <span class="op">*</span>fr<span class="op">,</span> forwarding all internal pointers S366b⟩</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span> UnitTestlistlist testss <span class="op">=</span> roots<span class="op">.</span>globals<span class="op">.</span>internal<span class="op">.</span>pending_tests</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        <span class="op">;</span> testss</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        <span class="op">;</span> testss <span class="op">=</span> testss<span class="op">-&gt;</span>tl</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        <span class="op">)</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>        ⟨scan list of unit tests testss<span class="op">-&gt;</span>hd<span class="op">,</span> forwarding all internal pointers S366c⟩</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span>Registerlist regs <span class="op">=</span> roots<span class="op">.</span>registers<span class="op">;</span> regs <span class="op">!=</span> NULL<span class="op">;</span> regs <span class="op">=</span> regs<span class="op">-&gt;</span>tl<span class="op">)</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>        ⟨scan <span class="dt">register</span> regs<span class="op">-&gt;</span>hd<span class="op">,</span> forwarding all internal pointers S366d⟩</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="co">/* all pointers in roots have now been forwarded */</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(;</span> scanp <span class="op">&lt;</span> hp<span class="op">;</span> scanp<span class="op">++)</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>        ⟨scan object <span class="op">*</span>scanp<span class="op">,</span> forwarding all internal pointers S366e⟩</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>进一步的细节留给练习 1 和附录 N。</p>
+<p>片段 273
+将所有可达对象复制到目标空间；各内嵌片段分别扫描帧、单元测试列表、寄存器和对象，并转发其中全部内部指针。两处英文注释分别说明“还没有黑对象或灰对象”和“根中的所有指针现已转发”。</p>
+<h2 id="p298-brief-example">4.5.2 一个简短示例</h2>
+<p>下面用大小为 20 的堆说明复制收集。假设有三个根，堆如下所示：</p>
+<figure>
+<img src="../assets/4.5-example-initial.png"
+alt="Roots 为三个根，From-space 为源空间，To-space 为目标空间；SYM、PAIR、NUM、NIL 分别表示符号、序对、数与空列表；scanp 与 hp 初始都指向目标空间起点" />
+<figcaption aria-hidden="true">Roots 为三个根，From-space
+为源空间，To-space 为目标空间；SYM、PAIR、NUM、NIL
+分别表示符号、序对、数与空列表；scanp 与 hp
+初始都指向目标空间起点</figcaption>
+</figure>
+<p>图解：<code>Roots</code> 为三个根，<code>From-space</code>
+为源空间，<code>To-space</code>
+为目标空间；<code>SYM</code>、<code>PAIR</code>、<code>NUM</code>、<code>NIL</code>
+分别表示符号、序对、数与空列表。<code>a</code>、<code>b</code>、<code>c</code>
+是符号的名字，9、10、33
+是数值。对象间的实线箭头表示指针，序对内左、右两格分别是
+<code>car</code> 和 <code>cdr</code> 指针；根上的箭头分别指向符号
+<code>a</code>、符号 <code>b</code> 和列表首个序对。<code>scanp</code>
+是扫描指针，<code>hp</code>
+是堆指针，初始都指向目标空间起点。后续各堆图沿用这些标记。</p>
+<p>可达的 S 表达式都属于同一个列表；两个 cons 单元指向同一个符号
+<code>b</code>：</p>
+<figure>
+<img src="../assets/4.5-example-list.png"
+alt="三个 cons 单元构成列表，后两个 cons 单元共享符号 b；末尾 cdr 指向 NIL" />
+<figcaption aria-hidden="true">三个 cons 单元构成列表，后两个 cons
+单元共享符号 b；末尾 cdr 指向 NIL</figcaption>
+</figure>
+<p>图解：三个 cons 单元构成列表；左、右箭头分别表示 <code>car</code> 和
+<code>cdr</code>。首个单元的 <code>car</code> 指向符号
+<code>a</code>，后两个单元的 <code>car</code> 共享符号
+<code>b</code>；末尾的 <code>cdr</code> 指向
+<code>NIL</code>（空列表）。</p>
+<p>收集器先转发根。第一个根转发后，堆如下所示：</p>
+<figure>
+<img src="../assets/4.5-example-first-root.png"
+alt="第一个根改指目标空间中符号 a 的副本，源空间的原位置变为 FWD 转发指针；粗边框表示灰对象，scanp 尚在起点，hp 已前移一格" />
+<figcaption aria-hidden="true">第一个根改指目标空间中符号 a
+的副本，源空间的原位置变为 FWD 转发指针；粗边框表示灰对象，scanp
+尚在起点，hp 已前移一格</figcaption>
+</figure>
+<p>图解：第一个根改指目标空间中符号 a 的副本，源空间的原位置变为 FWD
+转发指针；粗边框表示灰对象，scanp 尚在起点，hp 已前移一格。</p>
+<p>源空间中的第一个对象已复制到目标空间，原位置被转发指针取代，图中用虚线表示。根现在指向副本；为使图示清晰，该指针从源空间的“后面”穿过。复制出的对象现在是灰色的，由粗边框表示。（上排对象是白色的。）</p>
+<p>三个根全部转发后，也就是执行完 ⟨copy all reachable objects into
+to-space 273⟩ 中的第一个循环后，堆如下所示：</p>
+<figure>
+<img src="../assets/4.5-example-roots.png"
+alt="三个根都已指向目标空间，目标空间依次包含符号 a、符号 b 和一个序对；三者皆灰，源空间中对应位置已变为 FWD" />
+<figcaption
+aria-hidden="true">三个根都已指向目标空间，目标空间依次包含符号 a、符号
+b 和一个序对；三者皆灰，源空间中对应位置已变为 FWD</figcaption>
+</figure>
+<p>图解：三个根都已指向目标空间，目标空间依次包含符号 a、符号 b
+和一个序对；三者皆灰，源空间中对应位置已变为 FWD。</p>
+<p>现在收集器开始扫描 <code>scanp</code> 与 <code>hp</code>
+之间的灰对象。灰对象指向白对象；对复制收集器而言，这意味着这些对象的内部指针指回源空间。</p>
+<p>扫描前两个灰对象不会改变堆，因为它们没有内部指针。（不过，当
+<code>scanp</code>
+移过它们之后，这两个灰对象就被视为黑对象。）扫描第三个灰对象（序对）会转发它的两个内部指针。符号
+<code>'a</code> <em>已经</em>复制到目标空间，因此转发 <code>car</code>
+不复制任何数据，只调整一个指针：</p>
+<figure>
+<img src="../assets/4.5-example-car.png"
+alt="前两个符号已变黑；扫描序对的 car 时，沿已有转发指针找到 a 的副本，只改指针，不重复复制 a" />
+<figcaption aria-hidden="true">前两个符号已变黑；扫描序对的 car
+时，沿已有转发指针找到 a 的副本，只改指针，不重复复制 a</figcaption>
+</figure>
+<p>图解：前两个符号已变黑；扫描序对的 car 时，沿已有转发指针找到 a
+的副本，只改指针，不重复复制 a。</p>
+<p>不过，转发 <code>cdr</code>
+需要再将一个序对复制到目标空间。复制之后，收集器递增
+<code>scanp</code>，新复制的序对成为唯一的灰对象；目标空间中的前三个对象都是黑色的。</p>
+<figure>
+<img src="../assets/4.5-example-cdr.png"
+alt="cdr 所指的序对被复制到目标空间，hp 前移；scanp 越过已扫描的序对，前三个对象皆黑，新序对为唯一灰对象" />
+<figcaption aria-hidden="true">cdr 所指的序对被复制到目标空间，hp
+前移；scanp
+越过已扫描的序对，前三个对象皆黑，新序对为唯一灰对象</figcaption>
+</figure>
+<p>图解：cdr 所指的序对被复制到目标空间，hp 前移；scanp
+越过已扫描的序对，前三个对象皆黑，新序对为唯一灰对象。</p>
+<p>收集器继续复制 <code>*scanp</code> 所指向的对象，直到
+<code>scanp</code> 最终赶上
+<code>hp</code>。此时目标空间中只有黑对象，源空间中只有白对象。源空间可以丢弃，赋值器可以恢复执行。接下来的分配请求将使用目标空间中回收出的四个位置。</p>
+<figure>
+<img src="../assets/4.5-example-complete.png"
+alt="收集完成，目标空间中 a、b、三个序对及 NIL 全部为黑对象，scanp 与 hp 重合，后方留下四个空闲位置；数字 9、10、33 和符号 c 没有复制" />
+<figcaption aria-hidden="true">收集完成，目标空间中 a、b、三个序对及 NIL
+全部为黑对象，scanp 与 hp 重合，后方留下四个空闲位置；数字 9、10、33
+和符号 c 没有复制</figcaption>
+</figure>
+<p>图解：收集完成，目标空间中 a、b、三个序对及 NIL 全部为黑对象，scanp
+与 hp 重合，后方留下四个空闲位置；数字 9、10、33 和符号 c 没有复制。</p>
+<p>通过使用转发指针，收集器保留了两个序对共享符号 <code>b</code>
+的关系。同一技术也能保留环。</p>
+<h2 id="p300-copying-prototype">4.5.3 µScheme 复制系统原型</h2>
+<p>复制系统虽然在概念上比标记清扫系统更复杂，构建起来却更容易。你将在练习
+1 至 6 中，基于本节介绍的数据结构和辅助函数构建一个复制系统。</p>
+<p>半空间 <code>fromspace</code> 与 <code>tospace</code> 的大小均为
+<code>semispacesize</code>。</p>
+<p>276a. ⟨private declarations for copying collection 276a⟩ ≡ 276b ▷</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> Value <span class="op">*</span>fromspace<span class="op">,</span> <span class="op">*</span>tospace<span class="op">;</span> <span class="co">// used only at GC time</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">int</span> semispacesize<span class="op">;</span>         <span class="co">// # of objects in fromspace or tospace</span></span></code></pre></div>
+<p>系统总是从 <code>fromspace</code> 中分配。下一个可分配位置由堆指针
+<code>hp</code> 指向，可用空间的末端由 <code>heaplimit</code>
+标出。下一次收集前可分配的位置数为 <code>heaplimit - hp</code>。</p>
+<p>片段 276a
+的名称意为“复制收集的私有声明”；注释说明前两个指针只在垃圾收集时使用，<code>semispacesize</code>
+是任一半空间中的对象数。</p>
+<p>276b. ⟨private declarations for copying collection 276a⟩ +≡ ◁ 276a
+277a ▷</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> Value <span class="op">*</span>hp<span class="op">,</span> <span class="op">*</span>heaplimit<span class="op">;</span>     <span class="co">// used for every allocation</span></span></code></pre></div>
+<h3 id="p300-allocation">分配</h3>
+<p>分配器检查堆是否耗尽，递增 <code>hp</code>，并返回 <code>hp</code>
+的原值。在实际系统中，<code>hp</code>
+保存在寄存器中，<code>allocloc</code> 被内联。片段 276b
+的注释说明其中的指针用于每次分配。</p>
+<p>276c. ⟨copy.c 276c⟩ ≡ 277b ▷</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>Value<span class="op">*</span> allocloc<span class="op">(</span><span class="dt">void</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>hp <span class="op">==</span> heaplimit<span class="op">)</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>        collect<span class="op">();</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    assert<span class="op">(</span>hp <span class="op">&lt;</span> heaplimit<span class="op">);</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    ⟨tell the debugging interface that hp is about to be allocated <span class="dv">282</span><span class="er">f</span>⟩</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> hp<span class="op">++;</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>这个断言有助于发现堆增长算法中的错误。内嵌片段仍是通知调试接口 hp
+即将被分配。</p>
+<h3 id="p300-tracing-roots">追踪根</h3>
+<p>标记清扫系统为每种可能的根提供访问过程；同样，复制系统为每种可能的根提供扫描过程。这些过程实现片段
+273 中形如 ⟨scan…, forwarding all internal
+pointers⟩（扫描……，转发全部内部指针）的片段。</p>
+<p>277a. ⟨private declarations for copying collection 276a⟩ +≡ ◁ 276b
+278b ▷</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> scanenv     <span class="op">(</span>Env env<span class="op">);</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> scanexp     <span class="op">(</span>Exp exp<span class="op">);</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> scanexplist <span class="op">(</span>Explist es<span class="op">);</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> scanframe   <span class="op">(</span>Frame <span class="op">*</span>fr<span class="op">);</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> scantest    <span class="op">(</span>UnitTest t<span class="op">);</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> scantests   <span class="op">(</span>UnitTestlist ts<span class="op">);</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> scanloc     <span class="op">(</span>Value <span class="op">*</span>vp<span class="op">);</span></span></code></pre></div>
+<p>这些扫描过程的实现比实际系统中更复杂。在实际系统中，扫描过程只需转发内部指针。在我们的系统中，只有
+<code>Value</code> 对象分配在堆上，因此扫描过程转发指向
+<code>Value</code>
+对象的指针，却沿指向其他类型对象的指针进行遍历。例如扫描环境时，收集器转发
+<code>loc</code> 指针，并沿 <code>tl</code> 指针遍历（让
+<code>env</code> 前进）。</p>
+<p>277b. ⟨copy.c 276c⟩ +≡ ◁ 276c 277c ▷</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> scanenv<span class="op">(</span>Env env<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(;</span> env<span class="op">;</span> env <span class="op">=</span> env<span class="op">-&gt;</span>tl<span class="op">)</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>        env<span class="op">-&gt;</span>loc <span class="op">=</span> forward<span class="op">(</span>env<span class="op">-&gt;</span>loc<span class="op">);</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>扫描对象的代码转发 <code>Value *</code> 类型的指针，却沿
+<code>Exp</code> 和 <code>Env</code> 类型的指针遍历。</p>
+<p>277c. ⟨copy.c 276c⟩ +≡ ◁ 277b 278a ▷</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> scanloc<span class="op">(</span>Value <span class="op">*</span>vp<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">switch</span> <span class="op">(</span>vp<span class="op">-&gt;</span>alt<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> NIL<span class="op">:</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> BOOLV<span class="op">:</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> NUM<span class="op">:</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> SYM<span class="op">:</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> PAIR<span class="op">:</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>        vp<span class="op">-&gt;</span>pair<span class="op">.</span>car <span class="op">=</span> forward<span class="op">(</span>vp<span class="op">-&gt;</span>pair<span class="op">.</span>car<span class="op">);</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>        vp<span class="op">-&gt;</span>pair<span class="op">.</span>cdr <span class="op">=</span> forward<span class="op">(</span>vp<span class="op">-&gt;</span>pair<span class="op">.</span>cdr<span class="op">);</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> CLOSURE<span class="op">:</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>        scanexp<span class="op">(</span>vp<span class="op">-&gt;</span>closure<span class="op">.</span>lambda<span class="op">.</span>body<span class="op">);</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>        scanenv<span class="op">(</span>vp<span class="op">-&gt;</span>closure<span class="op">.</span>env<span class="op">);</span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> PRIMITIVE<span class="op">:</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">default</span><span class="op">:</span></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>        assert<span class="op">(</span><span class="dv">0</span><span class="op">);</span></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>其余扫描过程见 §N.1.2。</p>
+<h3 id="p301-forwarding">转发</h3>
+<p>上面的扫描过程与标记清扫收集器使用的访问过程十分相似（§4.4.2 和
+§N.1.1）。一个区别是，正如片段 ⟨forward pointer p and return the result
+272b⟩ 所示，<code>forward</code> 操作从不进行递归调用。</p>
+<p><code>forward</code>
+的完整实现还有一个微妙之处，因为同一个根可能在上下文栈中出现多次。例如，求值栈可能包含两个
+<code>ENV</code> 帧，其环境共享一个与名字 <code>foldr</code> 关联的
+<code>Value *</code> 指针。扫描第二个这样的帧时，与 <code>foldr</code>
+关联的 <code>loc</code> 字段已经指向目标空间。这种指针不得再次转发。</p>
+<p>278a. ⟨copy.c 276c⟩ +≡ ◁ 277c</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> Value<span class="op">*</span> forward<span class="op">(</span>Value <span class="op">*</span>p<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>isinspace<span class="op">(</span>p<span class="op">,</span> tospace<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>        <span class="co">/* already in to space; must belong to scanned root */</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> p<span class="op">;</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>        assert<span class="op">(</span>isinspace<span class="op">(</span>p<span class="op">,</span> fromspace<span class="op">));</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>        ⟨forward pointer p and <span class="cf">return</span> the result <span class="dv">272</span><span class="er">b</span>⟩</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p><code>isinspace</code>
+检查占用了相当一部分垃圾收集时间，将它内联可带来能够测出的改进。片段
+278a 的注释说明：指针已在目标空间中，必定属于一个已扫描的根。</p>
+<p>278b. ⟨private declarations for copying collection 276a⟩ +≡ ◁
+277a</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="kw">inline</span> <span class="dt">bool</span> isinspace<span class="op">(</span>Value <span class="op">*</span>loc<span class="op">,</span> Value <span class="op">*</span>space<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> space <span class="op">&lt;=</span> loc <span class="op">&amp;&amp;</span> loc <span class="op">&lt;</span> space <span class="op">+</span> semispacesize<span class="op">;</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> Value <span class="op">*</span>forward<span class="op">(</span>Value <span class="op">*</span>p<span class="op">);</span></span></code></pre></div>
+<h3 id="p302-heap-growth">堆增长</h3>
+<p>在标记清扫收集器中，只需添加更多页即可扩大堆。在我们的简单复制系统中，扩大堆更复杂，因为半空间必须连续。一般来说，一块连续内存不移动就无法扩大，因此必须复制半空间。收集器可以按以下步骤操作：</p>
+<ol type="1">
+<li>分配一个新的、更大的目标空间。</li>
+<li>将活数据从源空间复制到目标空间。</li>
+<li>翻转源空间和目标空间。</li>
+<li>分配一个新的、更大的目标空间。</li>
+</ol>
+<p>若实现不够谨慎，这一策略会在堆增长时把活数据复制两次。谨慎的实现会将堆的增长推迟到<em>下一次</em>收集（练习
+4）。也可以将每个半空间分成若干页，从而彻底消除这一问题（练习 5）。</p>
+<h2 id="p302-performance">4.5.4 性能</h2>
+<p>与标记清扫系统一样，性能分析考察一个完整的垃圾收集周期，其中有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mfrac><mi>H</mi><mn>2</mn></mfrac><mo>−</mo><mi>L</mi></mrow><annotation encoding="application/x-tex">N=\frac{H}{2}-L</annotation></semantics></math>
+次分配。这里仍假设堆处于稳态。</p>
+<ul>
+<li><em>分配成本。</em>
+在复制系统中，每次分配的工作量都是常数：检查堆是否耗尽，并递增堆指针。如果堆指针保存在机器寄存器中，而且分配器被内联，分配只需几条指令，因此确实非常快。分配迅速是复制系统的主要优势。</li>
+</ul>
+<p>例如，编译器可能为 <code>cons</code> 生成与下面 C
+代码类似的代码：</p>
+<ol start="279" type="1">
+<li>⟨untested sample C code 279⟩ ≡</li>
+</ol>
+<div class="sourceCode" id="cb12"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="dt">register</span> <span class="dt">unsigned</span> <span class="op">*</span>hp<span class="op">;</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="dt">unsigned</span> <span class="op">*</span>heaplimit<span class="op">;</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="dt">unsigned</span> <span class="op">*</span>cons<span class="op">(</span><span class="dt">unsigned</span> car<span class="op">,</span> <span class="dt">unsigned</span> cdr<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>hp<span class="op">+</span><span class="dv">3</span> <span class="op">&gt;</span> heaplimit<span class="op">)</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>        gc<span class="op">();</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    hp<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">=</span> PAIR<span class="op">;</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    hp<span class="op">[</span><span class="dv">1</span><span class="op">]</span> <span class="op">=</span> car<span class="op">;</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    hp<span class="op">[</span><span class="dv">2</span><span class="op">]</span> <span class="op">=</span> cdr<span class="op">;</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    hp <span class="op">+=</span> <span class="dv">3</span><span class="op">;</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> hp<span class="op">-</span><span class="dv">3</span><span class="op">;</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>只需一次加载、一次检查、三次存储、一次移动和一次加法，就能分配并初始化一个
+cons 单元。片段 279 的名称意为“未经测试的 C 代码示例”。</p>
+<p>系统需要支持不同大小的对象时，复制分配器无需增加任何数据结构或作任何调整，也能表现良好。与标记清扫分配器不同，无论请求多少字节，复制分配器的工作方式都一样。它不需要多条空闲链表、首次适配搜索或其他寻找合适大小空闲内存块的策略。它只需检查并递增。</p>
+<ul>
+<li><p><em>收集器开销。</em>
+复制垃圾收集器的工作量与活数据的大小成正比。这项工作本身比标记清扫系统的工作更昂贵，因为收集器必须复制对象，而不仅是设置标记位。不过，复制也带来一个好处：它将活对象“压缩”到内存中彼此相邻的位置。压缩改善了机器缓存和虚拟内存的性能，更重要的是，它使快速分配成为可能。</p></li>
+<li><p><em>内存开销。</em> 我们的复制系统只承担两项内存开销：</p>
+<ul>
+<li>因为总有一个半空间是空的，复制系统至少要求
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>≥</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">\gamma\geq 2</annotation></semantics></math>。要获得足够好的性能，所需“余量”远大于标记清扫系统。不过，随着
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+增大，复制与标记清扫之间的这一区别就会消失，最主要的成本成为分配成本。</li>
+<li>与标记清扫收集器一样，复制收集器必须知道在堆对象的什么位置可以找到指针。这一信息隐含在
+<code>alt</code> 字段中。</li>
+</ul></li>
+</ul>
+<p>复制系统没有标记位的内存开销。而且，我们的系统采用
+Cheney（1970）的方式，将灰对象保存在堆本身之中，因此不需要栈或工作表。</p>
+<ul>
+<li><em>停顿时间。</em>
+复制分配始终只需常数时间；只有收集时才会发生停顿。这些停顿的时长与活数据量成正比。</li>
+</ul>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"
+role="doc-endnote"><p>垃圾收集器的复制组件有时也被用作编组器。<a
+href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2" role="doc-endnote"><p>严格说来，<code>FORWARD</code>
+标记并非必需；仅凭指针值就可以识别转发指针。一个指针是转发指针，当且仅当它指向目标空间。<a
+href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="4.4.html" title="4.4 标记清扫收集">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.6.html" title="4.6 收集器的调试">下一章 →</a></nav>
+</main></body>
+</html>

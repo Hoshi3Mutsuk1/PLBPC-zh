@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.6.9 用 type-lambda 防止捕获</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="6.6.8.html" title="6.6.8 通过变量捕获破坏类型系统">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.10.html" title="6.6.10 类型检查器的其他构件">下一章 →</a></nav>
+<p class="source">原 PDF 第 401-402 页 · 原书第 377、378 页</p>
+<h1 id="p401-preventing-capture">6.6.9 用 type-lambda 防止捕获</h1>
+<p>要使类型系统可靠，仅仅在量化类型中正确执行代换还不够；在引入量化类型时，我们也必须小心。量化类型由
+<code>type-lambda</code> 引入；为保证可靠性，<code>type-lambda</code>
+对其形式（类型）参数的名字加以限制：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>α</mi><mi>i</mi></msub><mo>∉</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi><mspace width="2.0em"></mspace><mi>Δ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>1</mn></msub><mo>:</mo><mo>:</mo><mo>*</mo><mo>,</mo><mi>…</mi><msub><mi>α</mi><mi>n</mi></msub><mo>:</mo><mo>:</mo><mo>*</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mtext mathvariant="normal">TyLambda</mtext><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi></mrow></mfrac><mi>.</mi><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">TyLambda</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\alpha_i \notin \operatorname{ftv}(\Gamma),\ 1 \le i \le n \qquad \Delta\{\alpha_1 :: *, \ldots \alpha_n :: *\}, \Gamma \vdash e : \tau}{\Delta, \Gamma \vdash \text{TyLambda}(\alpha_1, \ldots, \alpha_n, e) : \forall \alpha_1, \ldots, \alpha_n\, .\, \tau}.
+\qquad (\text{TyLambda})
+</annotation></semantics></math></p>
+<p>限制条件
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>i</mi></msub><mo>∉</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\alpha_i \notin \operatorname{ftv}(\Gamma)</annotation></semantics></math>
+防止了一种变量捕获。</p>
+<p>这一限制必不可少，因为多态项
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">TyLambda</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\text{TyLambda}(\alpha, e)</annotation></semantics></math>
+可以通过用任意类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+替换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+来实例化。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+已经代表了别的东西，就会出问题。先看一个例子：我让
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+已经代表项变量 <code>x</code> 的类型，方法是在 <code>lambda</code>
+外包上一层 <code>type-lambda</code>：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(type-lambda <span class="op">[</span>&#39;a<span class="op">]</span> (<span class="kw">lambda</span> (<span class="op">[</span>x : &#39;a<span class="op">]</span>) <span class="op">...</span>))</span></code></pre></div>
+<p>在 <code>...</code> 内，类型环境将 <code>x</code> 绑定到
+<code>'a</code>，因此 <code>'a</code> 是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+的自由类型变量。假设允许内层 <code>type-lambda</code> 再次绑定
+<code>'a</code>：</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(type-lambda <span class="op">[</span>&#39;a<span class="op">]</span> (<span class="kw">lambda</span> (<span class="op">[</span>x : &#39;a<span class="op">]</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>   (type-lambda <span class="op">[</span>&#39;a<span class="op">]</span> (<span class="kw">lambda</span> (<span class="op">[</span>y : &#39;a<span class="op">]</span>) <span class="op">...</span>))))</span></code></pre></div>
+<p>在新例子的 <code>...</code> 位置，看起来 <code>x</code> 和
+<code>y</code>
+的类型相同，但它们可以被赋予不同的类型。这就在类型系统中留下了漏洞。</p>
+<p>例如，无论两个值各是什么类型，都能比较它们是否相等：</p>
+<p>378a. ⟨transcript with no restriction on type-lambda 378a⟩≡（不对
+<code>type-lambda</code> 加限制的交互记录）</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val bad= (type-lambda <span class="op">[</span>&#39;a<span class="op">]</span> (<span class="kw">lambda</span> (<span class="op">[</span>x : &#39;a<span class="op">]</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>                    (type-lambda <span class="op">[</span>&#39;a<span class="op">]</span> (<span class="kw">lambda</span> (<span class="op">[</span>y : &#39;a<span class="op">]</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>                        (<span class="op">[</span>@ <span class="op">=</span> &#39;a<span class="op">]</span> x y))))))</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>bad= : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a -&gt; (forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a -&gt; bool))))</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>-&gt; (val worse= (type-lambda <span class="op">[</span>&#39;a &#39;b<span class="op">]</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>                      (<span class="kw">lambda</span> (<span class="op">[</span>x : &#39;a<span class="op">]</span> <span class="op">[</span>y : &#39;b<span class="op">]</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>                          (<span class="op">[</span>@ (<span class="op">[</span>@ bad= &#39;a<span class="op">]</span> x) &#39;b<span class="op">]</span> y))))</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>worse= : (forall <span class="op">[</span>&#39;a &#39;b<span class="op">]</span> (&#39;a &#39;b -&gt; bool))</span></code></pre></div>
+<p>利用类似的技巧，可以让任意类型的值冒充其他任意类型的值（练习 31 和
+32）。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="6.6.8.html" title="6.6.8 通过变量捕获破坏类型系统">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.10.html" title="6.6.10 类型检查器的其他构件">下一章 →</a></nav>
+</main></body>
+</html>

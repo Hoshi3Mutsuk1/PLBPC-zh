@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.9 练习</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="6.8.html" title="6.8 小结">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="7.html" title="7 第 7 章 ML 与类型推断">下一章 →</a></nav>
+<p class="source">原 PDF 第 410-423 页 · 原书第 386、387、388、389、390、391、392、393、394、395、396、397、398、399 页</p>
+<h1 id="p410-exercises">6.9 练习</h1>
+<p><strong>表 6.5：全部练习总览及最相关的节</strong></p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>练习</th>
+<th>相关节</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1–3</td>
+<td>6.1</td>
+<td>类型系统基础：类型错误与运行时错误；引入形式与消去形式（§6.3.1）；和类型与积类型中的值（§6.4）。</td>
+</tr>
+<tr class="even">
+<td>4–7</td>
+<td>6.3.1、6.4</td>
+<td>给单态语言扩展列表、记录、和类型或可变引用。</td>
+</tr>
+<tr class="odd">
+<td>8、9</td>
+<td>6.6.3</td>
+<td>用多态语言编程。</td>
+</tr>
+<tr class="even">
+<td>10–15</td>
+<td>6.4、6.6.2、6.6.3、6.6.5</td>
+<td>给多态语言扩展队列、序对、和类型、多态引用或记录。</td>
+</tr>
+<tr class="odd">
+<td>16、17</td>
+<td>6.1.5、6.6.5、1.7</td>
+<td>书写类型推导。</td>
+</tr>
+<tr class="even">
+<td>18、19</td>
+<td>6.2、6.3、6.6.5</td>
+<td>类型检查：给 Typed Impcore 的类型检查器添加数组，实现 Typed µScheme
+的类型检查器。</td>
+</tr>
+<tr class="odd">
+<td>20–24</td>
+<td>6.1、6.6.5</td>
+<td>元理论：类型唯一、表达式的类型良构、语法糖保持类型、≡
+是等价关系（§6.6.6）。</td>
+</tr>
+<tr class="even">
+<td>25、26</td>
+<td>6.1.5、6.5</td>
+<td>关于实现的元理论：类型检查终止并防止程序缺陷。</td>
+</tr>
+<tr class="odd">
+<td>27、28</td>
+<td>6.6.7</td>
+<td>避免捕获的代换：重命名变量以避免捕获；证明代换终止。</td>
+</tr>
+<tr class="even">
+<td>29–33</td>
+<td>6.1.5、6.6.5、6.6.7</td>
+<td>类型系统的漏洞：解除限制会导致什么问题。</td>
+</tr>
+</tbody>
+</table></div>
+<p>表 6.5
+概括了这些练习。本章的练习格外多样：有编程、添加新的类型规则、证明类型系统的性质、扩展解释器以及突破类型系统。以下是我特别推荐的几项：</p>
+<ul>
+<li><p>要巩固对类型系统的理解，没有什么比编写类型检查器更有效。你应该以类型规则为规格，为
+Typed µScheme 编写一个类型检查器（练习 19；使用第 394–396 页的图
+6.9–6.12）。要使类型检查器可靠，还应完成避免捕获的代换的实现（练习
+28）。一个较容易的替代方案，也可用来热身，是扩展 Typed Impcore
+的类型检查器，使之支持数组（练习 18；使用第 391、392 页的图
+6.6–6.8）。</p></li>
+<li><p>另一种增进理解的方法，是为熟悉的语言构造编写类型规则（练习
+4–7）。其中最容易、最熟悉的是列表构造（练习 4）。</p></li>
+<li><p>要理解使用显式多态编程的威力与痛苦，请在 Typed µScheme 中实现
+exists? 或 all?（练习 9）。</p></li>
+<li><p>要理解显式多态如何使实现者和语言设计者受益，请给 Typed µScheme
+扩展新的类型构造器（练习
+10–13）。你无须改变任何基础设施。其中最容易、最熟悉的新类型构造器是序对类型构造器（练习
+11）。</p></li>
+<li><p>类型系统很适合开展元理论研究。我最喜欢的元理论练习是证明：在
+Typed µScheme 中，任何用于分类某个项的类型都是良构的，而且种类为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math>（练习
+23）。练习 20 要求类似的推理，但结论更熟悉：类型检查是确定的。</p></li>
+</ul>
+<h2 id="p411-short-questions">6.9.1 提取练习及其他简答题</h2>
+<p>A. 举出 Impcore 中一种受检查的运行时错误，Typed Impcore
+的类型系统保证能防止这种错误。</p>
+<p>B. 举出 Impcore 中一种受检查的运行时错误，Typed Impcore
+的类型系统并不保证能防止这种错误。</p>
+<p>C. bool 类型中有多少个值？</p>
+<p>D. 有多少个项具有 bool 类型？</p>
+<p>E. 在 Typed Impcore
+中，全局变量可以具有数组类型。一共有多少种不同的数组类型？</p>
+<p>F. 在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ξ</mi></msub><annotation encoding="application/x-tex">\Gamma_\xi</annotation></semantics></math>
+中查找名字 x 时，会得到关于 x 的什么信息？</p>
+<p>G. 判断形式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e:\tau</annotation></semantics></math>
+应怎样读？</p>
+<p>H. 判断形式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Delta,\Gamma\vdash e:\tau</annotation></semantics></math>
+应怎样读？</p>
+<p>I. Typed Impcore 解释器检查 WHILE
+循环的类型时，类型检查是否保证终止？为什么？</p>
+<p>J. Typed Impcore 解释器检查 WHILE
+循环的类型时，循环体的类型如何影响循环的类型？</p>
+<p>K. 如果 WHILE 循环的循环体没有类型，会发生什么？</p>
+<p>L. 在 Typed Impcore 中，哪种语法形式是数组类型的引入形式？</p>
+<p>M. 在 Typed µScheme 中，哪种语法形式是函数类型的引入形式？</p>
+<p>N. 在 Typed µScheme 中，哪种语法形式是函数类型的消去形式？</p>
+<p>O. 在 Typed µScheme 中，哪种语法形式是多态类型的引入形式？</p>
+<p>P. 在 Typed µScheme 中，哪种语法形式是多态类型的消去形式？</p>
+<p>Q. 在 Typed µScheme 中，原语函数“null?”的类型是什么？</p>
+<p>R. 在 Typed µScheme 中，原语函数 cons
+并不具有函数类型，而是具有多态类型。怎样才能让它像函数一样工作？</p>
+<p>S. 在 Typed Impcore 和 Typed µScheme
+中，必须检查哪些类型以确保它们良构？不良构的类型可能从何而来？</p>
+<p>T. 在 Typed µScheme
+中，为什么没有列表类型的类型形成规则？类型检查器如何知道列表类型是否良构？</p>
+<p>U. 在 Typed µScheme 中，实例化与代换有什么关系？</p>
+<p>V. 为什么 Typed µScheme 需要复杂的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>≡</mo><annotation encoding="application/x-tex">\equiv</annotation></semantics></math>
+关系，而 Typed Impcore 不需要？</p>
+<h2 id="p412-type-system-fundamentals">6.9.2 类型系统基础</h2>
+<p><strong>1.</strong>
+类型错误与运行时错误的区别。研究编程语言的人擅长从计算阶段的角度思考。本章引入了类型检查阶段，它发生在求值阶段之前。不同阶段可能出现不同的问题；类型错误与运行时错误并不相同。为了确信自己理解各阶段可能出现的问题，请分别使用
+check-type-error 和 check-error 创建单元测试。</p>
+<ol type="a">
+<li><p>使用 array-at 原语，为每个阶段各创建一个测试。</p></li>
+<li><p>使用整数算术原语，为每个阶段各创建一个测试。</p></li>
+</ol>
+<p>四个测试都应通过。</p>
+<p><strong>2.</strong>
+引入形式与消去形式。在本练习中，你要辨认哪些语法形式（及其对应规则）属于引入形式，哪些属于消去形式。练习以
+PML/Pegasus、Concurrent ML 和 Haskell 等语言中的通信技术为模型。</p>
+<p>类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>PROTO</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{PROTO}(\tau)</annotation></semantics></math>
+的表达式是一组与远程服务器通信的指令，称为协议。一种特殊语法形式可以运行这样的表达式，与服务器通信。一次通信运行后，本地解释器得到一个类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的结果。以下给出文法及非形式化说明：</p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>语法</th>
+<th>非形式化含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mi>x</mi><mi>p</mi><mo>:</mo><mo>:=</mo><mstyle mathvariant="monospace"><mi>𝚜</mi><mi>𝚎</mi><mi>𝚗</mi><mi>𝚍</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mi>x</mi><mi>p</mi></mrow><annotation encoding="application/x-tex">exp ::= \mathtt{send}\ exp</annotation></semantics></math></td>
+<td>向服务器发送一个值</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∣</mo><mstyle mathvariant="monospace"><mi>𝚛</mi><mi>𝚎</mi><mi>𝚌</mi><mi>𝚎</mi><mi>𝚒</mi><mi>𝚟</mi><mi>𝚎</mi></mstyle></mrow><annotation encoding="application/x-tex">\mid \mathtt{receive}</annotation></semantics></math></td>
+<td>从服务器接收一个值</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∣</mo><mstyle mathvariant="monospace"><mi>𝚍</mi><mi>𝚘</mi></mstyle><mspace width="0.222em"></mspace><mi>x</mi><mo>←</mo><mi>e</mi><mi>x</mi><msub><mi>p</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mi>x</mi><msub><mi>p</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\mid \mathtt{do}\ x\leftarrow exp_1\ \mathtt{in}\ exp_2</annotation></semantics></math></td>
+<td>先执行结果为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+的协议
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mi>x</mi><msub><mi>p</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">exp_1</annotation></semantics></math>，再执行
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mi>x</mi><msub><mi>p</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">exp_2</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∣</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚘</mi><mi>𝚌</mi><mi>𝚊</mi><mi>𝚕</mi><mi>𝚕</mi><mi>𝚢</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mi>x</mi><mi>p</mi></mrow><annotation encoding="application/x-tex">\mid \mathtt{locally}\ exp</annotation></semantics></math></td>
+<td>在本地产生结果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mi>x</mi><mi>p</mi></mrow><annotation encoding="application/x-tex">exp</annotation></semantics></math>，不进行通信</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∣</mo><mstyle mathvariant="monospace"><mi>𝚛</mi><mi>𝚞</mi><mi>𝚗</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mi>x</mi><mi>p</mi></mrow><annotation encoding="application/x-tex">\mid \mathtt{run}\ exp</annotation></semantics></math></td>
+<td>运行协议</td>
+</tr>
+</tbody>
+</table></div>
+<p>exp 的类型由下列规则给出（is a type 意为“是一个类型”）：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Proto</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>τ</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow><mrow><mo>PROTO</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Proto}\qquad\frac{\tau\text{ is a type}}{\operatorname{PROTO}(\tau)\text{ is a type}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Send</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mstyle mathvariant="monospace"><mi>𝚜</mi><mi>𝚎</mi><mi>𝚗</mi><mi>𝚍</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mo>:</mo><mo>PROTO</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="normal"><mi>U</mi><mi>N</mi><mi>I</mi><mi>T</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Send}\qquad\frac{\Gamma\vdash e:\tau}{\Gamma\vdash\mathtt{send}\ e:\operatorname{PROTO}(\mathrm{UNIT})}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Receive</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>τ</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mstyle mathvariant="monospace"><mi>𝚛</mi><mi>𝚎</mi><mi>𝚌</mi><mi>𝚎</mi><mi>𝚒</mi><mi>𝚟</mi><mi>𝚎</mi></mstyle><mo>:</mo><mo>PROTO</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Receive}\qquad\frac{\tau\text{ is a type}}{\Gamma\vdash\mathtt{receive}:\operatorname{PROTO}(\tau)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Do</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><mo>PROTO</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="1.0em"></mspace><mi>Γ</mi><mo>,</mo><mi>x</mi><mo>:</mo><mi>τ</mi><mo>⊢</mo><msub><mi>e</mi><mn>2</mn></msub><mo>:</mo><mo>PROTO</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mstyle mathvariant="monospace"><mi>𝚍</mi><mi>𝚘</mi></mstyle><mspace width="0.222em"></mspace><mi>x</mi><mo>←</mo><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo>:</mo><mo>PROTO</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Do}\qquad\frac{\Gamma\vdash e_1:\operatorname{PROTO}(\tau)\quad\Gamma,x:\tau\vdash e_2:\operatorname{PROTO}(\tau\prime)}{\Gamma\vdash\mathtt{do}\ x\leftarrow e_1\ \mathtt{in}\ e_2:\operatorname{PROTO}(\tau\prime)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Locally</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚘</mi><mi>𝚌</mi><mi>𝚊</mi><mi>𝚕</mi><mi>𝚕</mi><mi>𝚢</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mo>:</mo><mo>PROTO</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Locally}\qquad\frac{\Gamma\vdash e:\tau}{\Gamma\vdash\mathtt{locally}\ e:\operatorname{PROTO}(\tau)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Run</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mo>PROTO</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mstyle mathvariant="monospace"><mi>𝚛</mi><mi>𝚞</mi><mi>𝚗</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mo>:</mo><mi>τ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Run}\qquad\frac{\Gamma\vdash e:\operatorname{PROTO}(\tau)}{\Gamma\vdash\mathtt{run}\ e:\tau}
+</annotation></semantics></math></p>
+<p>把每条规则归为形成规则、引入规则或消去规则，并说明理由。</p>
+<p><strong>3.</strong> 计算类型中值的数量。bool 类型中有 #t 和 #f
+两个值。假设 lettergrade 类型中有 A、B、C、D 和 F 五个值。</p>
+<ol type="a">
+<li><p>列出积类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle><mo>×</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚎</mi><mi>𝚝</mi><mi>𝚝</mi><mi>𝚎</mi><mi>𝚛</mi><mi>𝚐</mi><mi>𝚛</mi><mi>𝚊</mi><mi>𝚍</mi><mi>𝚎</mi></mstyle></mrow><annotation encoding="application/x-tex">\mathtt{bool}\times\mathtt{lettergrade}</annotation></semantics></math>
+中的所有值。</p></li>
+<li><p>列出和类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle><mo>+</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚎</mi><mi>𝚝</mi><mi>𝚝</mi><mi>𝚎</mi><mi>𝚛</mi><mi>𝚐</mi><mi>𝚛</mi><mi>𝚊</mi><mi>𝚍</mi><mi>𝚎</mi></mstyle></mrow><annotation encoding="application/x-tex">\mathtt{bool}+\mathtt{lettergrade}</annotation></semantics></math>
+中的所有值。</p></li>
+<li><p>你的结果与“和”“积”这两个名称是否一致？说明理由。</p></li>
+</ol>
+<h2 id="p413-extending-monomorphic">6.9.3 扩展单态语言</h2>
+<p><strong>4.</strong> Typed Impcore 中列表的规则。在本练习中，你要给
+Typed Impcore
+添加列表。请采用我们处理数组时的相同技术：设计支持列表的新抽象语法，并编写恰当的类型形成、类型引入和类型消去规则。这些规则应与
+§6.4 中展示的规则相似。</p>
+<p>回顾第 347
+页边栏中关于规则的讨论，明确区分形成规则、引入规则和消去规则：将规则分成三组，并分别标注。</p>
+<ul>
+<li><p>有些规则只需看列表类型出现在哪里就能分类。例如，null?
+的规则应在前提中出现列表类型，而在结论中不出现，所以 null?
+必须是消去形式。同样，car
+的规则应在前提中出现列表类型，而结论中不一定出现，因此它也必须是消去形式。</p></li>
+<li><p>另一些规则在前提和结论中都出现列表类型。遇到 cons、cdr
+这类既接收又产生列表的形式时，就必须回到信息的角度来思考。某个形式是否把新信息放进值中，供另一个形式日后提取？若是，它就是引入形式。某个形式是否没有放入任何新信息，只提取已经存在的信息？若是，它就是消去形式。</p></li>
+</ul>
+<p>你的抽象语法应覆盖第 2
+章定义的所有列表原语：空列表、判断列表是否为空的测试、cons、car 和
+cdr。你的抽象语法可以不同于 µScheme 使用的抽象语法。</p>
+<p>务必保证规则具有确定性：仅凭表达式的语法和当前类型环境，就应能够计算出表达式的类型。</p>
+<p><strong>5.</strong> Typed Impcore 中记录的规则。按照练习 4
+的相同要求，为具有命名字段的记录给出类型规则。</p>
+<p><strong>6.</strong> Typed Impcore 中和类型的规则。按照练习 4
+的相同要求，为具有命名变体的和类型给出类型规则。</p>
+<p><strong>7.</strong> Typed Impcore
+中可变引用的规则。可变单元可以用类型构造器 ref 表示，相应的操作是 ref、!
+和 :=。函数 ref 类似于第 2 章的 allocate；将 ref 应用于值
+v，会分配一个新的可变单元，并将其初始化为保存 v。将 !
+应用于可变单元，返回单元中保存的值。将 :=
+应用于可变单元和一个值，会用该值替换单元的内容。（这些函数也是 Standard
+ML 的一部分。）</p>
+<p>为可变单元的类型构造器给出类型规则。（另见练习 13。）</p>
+<h2 id="p413-coding-polymorphic">6.9.4 用多态语言编程</h2>
+<p><strong>8.</strong> 折叠。在 Typed µScheme 中实现 foldl 和
+foldr。</p>
+<ol type="a">
+<li><p>两个函数应具有相同的多态类型。请给出这个类型。</p></li>
+<li><p>分别编写这两个函数的实现。</p></li>
+</ol>
+<p><strong>9.</strong> 高阶多态线性搜索。在 Typed µScheme 中实现 exists?
+和 all?。</p>
+<ol type="a">
+<li><p>两个函数应具有相同的多态类型。请给出这个类型。</p></li>
+<li><p>使用递归编写 exists? 的实现。</p></li>
+<li><p>使用你实现的 exists? 和德摩根定律，编写 all? 的实现。</p></li>
+</ol>
+<h2 id="p414-extending-polymorphic">6.9.5 扩展多态语言</h2>
+<p><strong>10.</strong> 给 Typed µScheme
+添加队列。多态类型系统的一大优点，是扩展语言时无须触动抽象语法、值、类型检查器或求值器。不改变
+Typed µScheme 的这些部分，为它扩展 queue 类型构造器以及多态值
+empty-queue、empty?、put、get-first 和
+get-rest。（更典型的函数式队列提供单一的 get
+操作，返回一个序对，其中同时包含队列的第一个元素和剩余元素。改为提供
+get-first 和 get-rest，就不必折腾序对类型。）</p>
+<ol type="a">
+<li><p>类型构造器 queue 的种类是什么？将它加入初始
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>。</p></li>
+<li><p>empty-queue、empty?、get-first、get-rest 和 put
+的类型分别是什么？</p></li>
+<li><p>将新的原语函数加入初始
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>。你需要用
+Standard ML 编写实现。</p></li>
+</ol>
+<p><strong>11.</strong> 给 Typed µScheme 添加序对。不改变 Typed µScheme
+的抽象语法、值、类型检查器或求值器，为它扩展 pair 类型构造器以及多态函数
+pair、fst 和 snd。</p>
+<ol type="a">
+<li><p>类型构造器 pair 的种类是什么？将它加入初始
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>。</p></li>
+<li><p>pair、fst 和 snd 的类型分别是什么？</p></li>
+<li><p>将新的原语函数加入初始
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>。将它们加入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+时，可以使用我们实现 cons、car、cdr 时的相同实现。</p></li>
+</ol>
+<p><strong>12.</strong> 给 Typed µScheme 添加和类型。不改变 Typed
+µScheme 的抽象语法、值、类型检查器或求值器，为它扩展 sum
+类型构造器以及多态函数 left、right 和 either。</p>
+<ol type="a">
+<li><p>类型构造器 sum 的种类是什么？将它加入初始
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>。</p></li>
+<li><p>left、right 和 either 的类型分别是什么？</p></li>
+<li><p>第 349 页给出了单态语言中 pair 原语的代数定律。如果给单态语言添加
+sum 原语，LEFT、RIGHT 和 EITHER 之间应满足什么定律？</p></li>
+<li><p>left、right 和 either 具有第 12(b)
+问中的多态类型时，它们之间满足什么定律？</p></li>
+<li><p>将 left、right 和 either 加入 Typed µScheme 的初始
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>。试着将和类型的值表示为包含一个标记和一个值的
+PAIR。</p></li>
+</ol>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>τ</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\tau\text{ is a type}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">UnitType</mtext><mspace width="2.0em"></mspace><mfrac><mrow></mrow><mrow><mstyle mathvariant="normal"><mi>U</mi><mi>N</mi><mi>I</mi><mi>T</mi></mstyle><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{UnitType}\qquad\frac{}{\mathrm{UNIT}\text{ is a type}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">IntType</mtext><mspace width="2.0em"></mspace><mfrac><mrow></mrow><mrow><mstyle mathvariant="normal"><mi>I</mi><mi>N</mi><mi>T</mi></mstyle><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{IntType}\qquad\frac{}{\mathrm{INT}\text{ is a type}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">BoolType</mtext><mspace width="2.0em"></mspace><mfrac><mrow></mrow><mrow><mstyle mathvariant="normal"><mi>B</mi><mi>O</mi><mi>O</mi><mi>L</mi></mstyle><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{BoolType}\qquad\frac{}{\mathrm{BOOL}\text{ is a type}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">ArrayType</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>τ</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow><mrow><mo>ARRAY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{ArrayType}\qquad\frac{\tau\text{ is a type}}{\operatorname{ARRAY}(\tau)\text{ is a type}}
+</annotation></semantics></math></p>
+<p>图 6.6：Typed Impcore 的类型形成规则（is a type
+意为“是一个类型”）</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e:\tau}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Literal</mtext><mspace width="2.0em"></mspace><mfrac><mrow></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mstyle mathvariant="normal"><mi>I</mi><mi>N</mi><mi>T</mi></mstyle></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Literal}\qquad\frac{}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash \operatorname{LITERAL}(v):\mathrm{INT}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">FormalVar</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ρ</mi></msub></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{FormalVar}\qquad\frac{x\in\operatorname{dom}\Gamma_\rho}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash \operatorname{VAR}(x):\Gamma_\rho(x)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">GlobalVar</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mspace width="1.0em"></mspace><mi>x</mi><mo>∈</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ξ</mi></msub></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{GlobalVar}\qquad\frac{x\notin\operatorname{dom}\Gamma_\rho\quad x\in\operatorname{dom}\Gamma_\xi}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash \operatorname{VAR}(x):\Gamma_\xi(x)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">FormalAssign</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mspace width="1.0em"></mspace><msub><mi>Γ</mi><mi>ρ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>τ</mi><mspace width="1.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{FormalAssign}\qquad\frac{x\in\operatorname{dom}\Gamma_\rho\quad\Gamma_\rho(x)=\tau\quad \Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e:\tau}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash \operatorname{SET}(x,e):\tau}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">GlobalAssign</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mspace width="1.0em"></mspace><mi>x</mi><mo>∈</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mspace width="1.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>τ</mi><mspace width="1.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{GlobalAssign}\qquad\frac{x\notin\operatorname{dom}\Gamma_\rho\quad x\in\operatorname{dom}\Gamma_\xi\quad\Gamma_\xi(x)=\tau\quad \Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e:\tau}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash \operatorname{SET}(x,e):\tau}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">If</mtext><mspace width="2.0em"></mspace><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><mstyle mathvariant="normal"><mi>B</mi><mi>O</mi><mi>O</mi><mi>L</mi></mstyle><mspace width="1.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>2</mn></msub><mo>:</mo><mi>τ</mi><mspace width="1.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>3</mn></msub><mo>:</mo><mi>τ</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{If}\qquad\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_1:\mathrm{BOOL}\quad \Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_2:\tau\quad \Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_3:\tau}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash \operatorname{IF}(e_1,e_2,e_3):\tau}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">While</mtext><mspace width="2.0em"></mspace><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><mstyle mathvariant="normal"><mi>B</mi><mi>O</mi><mi>O</mi><mi>L</mi></mstyle><mspace width="1.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>2</mn></msub><mo>:</mo><mi>τ</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>WHILE</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mstyle mathvariant="normal"><mi>U</mi><mi>N</mi><mi>I</mi><mi>T</mi></mstyle></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{While}\qquad\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_1:\mathrm{BOOL}\quad \Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_2:\tau}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash \operatorname{WHILE}(e_1,e_2):\mathrm{UNIT}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Begin</mtext><mspace width="2.0em"></mspace><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mspace width="1.0em"></mspace><mi>⋯</mi><mspace width="1.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mi>n</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>BEGIN</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Begin}\qquad\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_1:\tau_1\quad\cdots\quad \Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_n:\tau_n}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash \operatorname{BEGIN}(e_1,\ldots,e_n):\tau_n}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">EmptyBegin</mtext><mspace width="2.0em"></mspace><mfrac><mrow></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>BEGIN</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mstyle mathvariant="normal"><mi>U</mi><mi>N</mi><mi>I</mi><mi>T</mi></mstyle></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{EmptyBegin}\qquad\frac{}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash \operatorname{BEGIN}():\mathrm{UNIT}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Apply</mtext><mspace width="2.0em"></mspace><mfrac><mrow><msub><mi>Γ</mi><mi>ϕ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi><mspace width="1.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Apply}\qquad\frac{\Gamma_\phi(f)=\tau_1\times\cdots\times\tau_n\to\tau\quad \Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_i:\tau_i,\ 1\le i\le n}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash \operatorname{APPLY}(f,e_1,\ldots,e_n):\tau}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Eq</mtext><mspace width="2.0em"></mspace><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><mi>τ</mi><mspace width="1.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>2</mn></msub><mo>:</mo><mi>τ</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>EQ</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mstyle mathvariant="normal"><mi>B</mi><mi>O</mi><mi>O</mi><mi>L</mi></mstyle></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Eq}\qquad\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_1:\tau\quad \Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_2:\tau}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash \operatorname{EQ}(e_1,e_2):\mathrm{BOOL}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Println</mtext><mspace width="2.0em"></mspace><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>PRINTLN</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mstyle mathvariant="normal"><mi>U</mi><mi>N</mi><mi>I</mi><mi>T</mi></mstyle></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Println}\qquad\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e:\tau}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash \operatorname{PRINTLN}(e):\mathrm{UNIT}}
+</annotation></semantics></math></p>
+<p>图 6.7：Typed Impcore 表达式的类型规则</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>t</mi><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mi>′</mi><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\langle t,\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\xi\prime,\Gamma_\phi\prime\rangle}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">NewVal</mtext><mspace width="2.0em"></mspace><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mspace width="1.0em"></mspace><mi>x</mi><mo>∉</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ξ</mi></msub></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>τ</mi><mo stretchy="false" form="postfix">}</mo><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{NewVal}\qquad\frac{\Gamma_\xi,\Gamma_\phi,\{\}\vdash e:\tau\quad x\notin\operatorname{dom}\Gamma_\xi}{\langle\operatorname{VAL}(x,e),\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\xi\{x\mapsto\tau\},\Gamma_\phi\rangle}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">OldVal</mtext><mspace width="2.0em"></mspace><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mspace width="1.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>τ</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{OldVal}\qquad\frac{\Gamma_\xi,\Gamma_\phi,\{\}\vdash e:\tau\quad\Gamma_\xi(x)=\tau}{\langle\operatorname{VAL}(x,e),\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\xi,\Gamma_\phi\rangle}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Exp</mtext><mspace width="2.0em"></mspace><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>EXP</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Exp}\qquad\frac{\Gamma_\xi,\Gamma_\phi,\{\}\vdash e:\tau}{\langle\operatorname{EXP}(e),\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\xi,\Gamma_\phi\rangle}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Define</mtext><mspace width="2.0em"></mspace><mfrac><mtable><mtr><mtd columnalign="center"><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> are types</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>τ</mi><mi>f</mi></msub><mo>=</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>f</mi><mo>∉</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="prefix">{</mo><mi>f</mi><mo>↦</mo><msub><mi>τ</mi><mi>f</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>DEFINE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="prefix">{</mo><mi>f</mi><mo>↦</mo><msub><mi>τ</mi><mi>f</mi></msub><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Define}\qquad\frac{\begin{gathered}\tau_1,\ldots,\tau_n\text{ are types}\\\tau_f=\tau_1\times\cdots\times\tau_n\to\tau\\f\notin\operatorname{dom}\Gamma_\phi\\\Gamma_\xi,\Gamma_\phi\{f\mapsto\tau_f\},\{x_1\mapsto\tau_1,\ldots,x_n\mapsto\tau_n\}\vdash e:\tau\end{gathered}}{\langle \operatorname{DEFINE}(f,(\langle x_1:\tau_1,\ldots,x_n:\tau_n\rangle,e:\tau)),\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\xi,\Gamma_\phi\{f\mapsto\tau_f\}\rangle}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Redefine</mtext><mspace width="2.0em"></mspace><mfrac><mtable><mtr><mtd columnalign="center"><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> are types</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>Γ</mi><mi>ϕ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="prefix">{</mo><mi>f</mi><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>DEFINE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Redefine}\qquad\frac{\begin{gathered}\tau_1,\ldots,\tau_n\text{ are types}\\\Gamma_\phi(f)=\tau_1\times\cdots\times\tau_n\to\tau\\\Gamma_\xi,\Gamma_\phi\{f\mapsto \tau_1\times\cdots\times\tau_n\to\tau\},\{x_1\mapsto\tau_1,\ldots,x_n\mapsto\tau_n\}\vdash e:\tau\end{gathered}}{\langle \operatorname{DEFINE}(f,(\langle x_1:\tau_1,\ldots,x_n:\tau_n\rangle,e:\tau)),\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\xi,\Gamma_\phi\rangle}
+</annotation></semantics></math></p>
+<p>图 6.8：Typed Impcore 定义的类型规则（are types 意为“都是类型”）</p>
+<p><strong>13.</strong> 给 Typed µScheme 添加引用。在 Typed µScheme
+中，要像练习 7 那样支持可变单元，无须增加任何特殊的抽象语法。请给出 ref
+构造器的种类，以及 ref、! 和 := 操作的类型。</p>
+<p><strong>14.</strong> 给 Typed µScheme 添加简单的多态记录。给 Typed
+µScheme
+扩展具有命名字段的多态记录。不指定字段的类型；扩展所创建的函数类似于第 2
+章的记录函数，只是这些函数具有多态性。</p>
+<ol type="a">
+<li>添加一种新的定义形式。它应具有以下具体语法：</li>
+</ol>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>e</mi><mi>f</mi><mo>:</mo><mo>:=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚛</mi><mi>𝚎</mi><mi>𝚌</mi><mi>𝚘</mi><mi>𝚛</mi><mi>𝚍</mi></mstyle><mspace width="0.222em"></mspace><mstyle mathvariant="italic"><mi>𝑟</mi><mi>𝑒</mi><mi>𝑐</mi><mi>𝑜</mi><mi>𝑟</mi><mi>𝑑</mi><mtext mathvariant="normal">-</mtext><mi>𝑛</mi><mi>𝑎</mi><mi>𝑚</mi><mi>𝑒</mi></mstyle><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="italic"><mi>𝑓</mi><mi>𝑖</mi><mi>𝑒</mi><mi>𝑙</mi><mi>𝑑</mi><mtext mathvariant="normal">-</mtext><mi>𝑛</mi><mi>𝑎</mi><mi>𝑚</mi><mi>𝑒</mi></mstyle><mo stretchy="false" form="postfix">}</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+def ::= (\mathtt{record}\ \mathit{record\text{-}name}\ (\{\mathit{field\text{-}name}\}))
+</annotation></semantics></math></p>
+<p>抽象语法可以是：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>RECORD <span class="kw">of</span> name * name <span class="dt">list</span></span></code></pre></div>
+<ol start="2" type="a">
+<li><p>修改 typdef，使之在返回新类型环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma\prime</annotation></semantics></math>
+的同时，也返回新种类环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Delta\prime</annotation></semantics></math>。</p></li>
+<li><p>record 定义应通过添加一个名为 record-name 的新类型构造器来扩展
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>；该构造器的种类为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>*</mo><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mo>*</mo><mi>n</mi></msub><mo>⇒</mo><mo>*</mo></mrow><annotation encoding="application/x-tex">*_1\times\cdots\times *_n\Rightarrow *</annotation></semantics></math>，其中
+n 是 field-name 的数量。</p></li>
+<li><p>record 定义应添加一个名为 make-record-name
+的新函数。这个函数应为每个字段接收一个实参，并构造记录值。</p></li>
+<li><p>对每个字段，record 定义应添加一个函数，其名字由 record-name 和
+field-name
+用短横线连接而成。这个函数应从结构中提取指定字段并返回其值。</p></li>
+</ol>
+<p>例如，我定义一个 assoc 记录，它具有 key 和 value 两个字段。以下
+exercise transcript（练习交互记录）展示其用法：</p>
+<p>393a. ⟨exercise transcript 393a⟩≡ 393b ▷</p>
+<pre class="text"><code>-&gt; (record assoc key value)
+-&gt; (val p ((@ make-assoc sym int) &#39;class 152))
+p : (assoc sym int)
+-&gt; ((@ assoc-key sym int) p)
+class : sym
+-&gt; ((@ assoc-value sym int) p)
+152 : int</code></pre>
+<p><strong>15.</strong> 给 Typed µScheme 添加表达能力更强的记录。给
+Typed µScheme
+扩展具有命名且带类型的字段的记录。此扩展会创建记录函数，其类型由记录规格中给出的类型决定。</p>
+<ol type="a">
+<li>添加一种新的定义。它应具有以下具体语法：</li>
+</ol>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mi>d</mi><mi>e</mi><mi>f</mi><mo>:</mo><mo>:=</mo><mo stretchy="false" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚝</mi><mi>𝚢</mi><mi>𝚙</mi><mi>𝚎</mi><mi>𝚍</mi><mtext mathvariant="normal">-</mtext><mi>𝚛</mi><mi>𝚎</mi><mi>𝚌</mi><mi>𝚘</mi><mi>𝚛</mi><mi>𝚍</mi></mstyle><mspace width="0.222em"></mspace></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="italic"><mi>𝑟</mi><mi>𝑒</mi><mi>𝑐</mi><mi>𝑜</mi><mi>𝑟</mi><mi>𝑑</mi><mtext mathvariant="normal">-</mtext><mi>𝑛</mi><mi>𝑎</mi><mi>𝑚</mi><mi>𝑒</mi></mstyle><mspace width="0.222em"></mspace><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="monospace"><mi>′</mi></mstyle><mstyle mathvariant="italic"><mi>𝑡</mi><mi>𝑦</mi><mi>𝑝</mi><mi>𝑒</mi><mtext mathvariant="normal">-</mtext><mi>𝑣</mi><mi>𝑎</mi><mi>𝑟</mi><mi>𝑖</mi><mi>𝑎</mi><mi>𝑏</mi><mi>𝑙</mi><mi>𝑒</mi><mtext mathvariant="normal">-</mtext><mi>𝑛</mi><mi>𝑎</mi><mi>𝑚</mi><mi>𝑒</mi></mstyle><mo stretchy="false" form="postfix">}</mo><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">{</mo><mrow><mo stretchy="true" form="prefix">[</mo><mstyle mathvariant="italic"><mi>𝑓</mi><mi>𝑖</mi><mi>𝑒</mi><mi>𝑙</mi><mi>𝑑</mi><mtext mathvariant="normal">-</mtext><mi>𝑛</mi><mi>𝑎</mi><mi>𝑚</mi><mi>𝑒</mi></mstyle><mo>:</mo><mi>t</mi><mi>y</mi><mi>p</mi><mi>e</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="false" form="postfix">}</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">)</mo></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}def ::= (\mathtt{typed\text{-}record}\ &amp;(\mathit{record\text{-}name}\ \{\mathtt{\prime}\mathit{type\text{-}variable\text{-}name}\})\\ &amp;(\{[\mathit{field\text{-}name}:type]\}))\end{aligned}
+</annotation></semantics></math></p>
+<p>这种记录也具有多态性，但控制更精细：显式列出类型参数，并声明每个字段的类型。</p>
+<p>抽象语法可以是：</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>TYPED_RECORD <span class="kw">of</span> name * name <span class="dt">list</span> * (name * tyex) <span class="dt">list</span></span></code></pre></div>
+<ol start="2" type="a">
+<li><p>修改 typdef，使之在返回新类型环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Gamma\prime</annotation></semantics></math>
+的同时，也返回新种类环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\Delta\prime</annotation></semantics></math>。</p></li>
+<li><p>typed-record 定义应通过添加一个名为 record-name
+的新类型构造器来扩展
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>；该构造器的种类为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>*</mo><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mo>*</mo><mi>n</mi></msub><mo>⇒</mo><mo>*</mo></mrow><annotation encoding="application/x-tex">*_1\times\cdots\times *_n\Rightarrow *</annotation></semantics></math>，其中
+n 是定义中 type-variable-name 的数量。</p></li>
+<li><p>typed-record 定义应添加一个名为 make-record-name
+的新函数。这个函数应为每个字段接收一个实参，并构造记录值。</p></li>
+<li><p>对每个字段，typed-record 定义应添加一个函数，其名字由 record-name
+和 field-name
+用短横线连接而成。这个函数应从结构中提取指定字段并返回其值。</p></li>
+</ol>
+<p>下面是续接同一练习交互记录的例子。</p>
+<p>393b. ⟨exercise transcript 393a⟩+≡ ◁393a</p>
+<pre class="text"><code>-&gt; (typed-record (assoc &#39;a) ([key : sym] [value : &#39;a]))
+-&gt; (val p ((@ make-assoc int) &#39;class 152))
+p : (assoc int)
+-&gt; ((@ assoc-key int) p)
+class : sym
+-&gt; ((@ assoc-value int) p)
+152 : int</code></pre>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>κ</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a kind</mtext></mrow></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\kappa\text{ is a kind}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">KindFormationType</mtext><mspace width="2.0em"></mspace><mfrac><mrow></mrow><mrow><mo>*</mo><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a kind</mtext></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{KindFormationType}\qquad\frac{}{*\text{ is a kind}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">KindFormationArrow</mtext><mspace width="2.0em"></mspace><mfrac><mrow><msub><mi>κ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>κ</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> are kinds</mtext></mrow><mspace width="1.0em"></mspace><mi>κ</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a kind</mtext></mrow></mrow><mrow><msub><mi>κ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>κ</mi><mi>n</mi></msub><mo>⇒</mo><mi>κ</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a kind</mtext></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{KindFormationArrow}\qquad\frac{\kappa_1,\ldots,\kappa_n\text{ are kinds}\quad\kappa\text{ is a kind}}{\kappa_1\times\cdots\times\kappa_n\Rightarrow\kappa\text{ is a kind}}
+</annotation></semantics></math></p>
+<p>图 6.9：Typed µScheme 的种类形成规则（is a kind、are kinds
+意为“是种类”）</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><mo>⊢</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta\vdash\tau::\kappa}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">KindIntroCon</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>μ</mi><mo>∈</mo><mo>dom</mo><mi>Δ</mi></mrow><mrow><mi>Δ</mi><mo>⊢</mo><mo>TYCON</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>μ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>Δ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>μ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{KindIntroCon}\qquad\frac{\mu\in\operatorname{dom}\Delta}{\Delta\vdash\operatorname{TYCON}(\mu)::\Delta(\mu)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">KindIntroVar</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>α</mi><mo>∈</mo><mo>dom</mo><mi>Δ</mi></mrow><mrow><mi>Δ</mi><mo>⊢</mo><mo>TYVAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>Δ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{KindIntroVar}\qquad\frac{\alpha\in\operatorname{dom}\Delta}{\Delta\vdash\operatorname{TYVAR}(\alpha)::\Delta(\alpha)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">KindApp</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>Δ</mi><mo>⊢</mo><mi>τ</mi><mo>:</mo><mo>:</mo><msub><mi>κ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>κ</mi><mi>n</mi></msub><mo>⇒</mo><mi>κ</mi><mspace width="1.0em"></mspace><mi>Δ</mi><mo>⊢</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>:</mo><mo>:</mo><msub><mi>κ</mi><mi>i</mi></msub><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mrow><mrow><mi>Δ</mi><mo>⊢</mo><mo>CONAPP</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>κ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{KindApp}\qquad\frac{\Delta\vdash\tau::\kappa_1\times\cdots\times\kappa_n\Rightarrow\kappa\quad\Delta\vdash\tau_i::\kappa_i,\ 1\le i\le n}{\Delta\vdash\operatorname{CONAPP}(\tau,[\tau_1,\ldots,\tau_n])::\kappa}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">KindFunction</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>Δ</mi><mo>⊢</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>:</mo><mo>:</mo><mo>*</mo><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi><mspace width="1.0em"></mspace><mi>Δ</mi><mo>⊢</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow><mrow><mi>Δ</mi><mo>⊢</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{KindFunction}\qquad\frac{\Delta\vdash\tau_i::*,\ 1\le i\le n\quad\Delta\vdash\tau::*}{\Delta\vdash\tau_1\times\cdots\times\tau_n\to\tau::*}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">KindAll</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>Δ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>1</mn></msub><mo>:</mo><mo>:</mo><mo>*</mo><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo>:</mo><mo>:</mo><mo>*</mo><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow><mrow><mi>Δ</mi><mo>⊢</mo><mo>FORALL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mo>*</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{KindAll}\qquad\frac{\Delta\{\alpha_1::*,\ldots,\alpha_n::*\}\vdash\tau::*}{\Delta\vdash\operatorname{FORALL}(\langle\alpha_1,\ldots,\alpha_n\rangle,\tau)::*}
+</annotation></semantics></math></p>
+<p>图 6.10：Typed µScheme 类型的种类判定规则</p>
+<h2 id="p418-typing-derivations">6.9.6 类型推导</h2>
+<p><strong>16.</strong> Typed µScheme 中多态函数的类型。</p>
+<ol type="a">
+<li>以下函数的类型是什么？</li>
+</ol>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(type-lambda (&#39;a) (type-lambda (&#39;b)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>   (<span class="kw">lambda</span> (<span class="op">[</span>f : (&#39;a -&gt; &#39;b)<span class="op">]</span> <span class="op">[</span>x : &#39;a<span class="op">]</span>) (f x))))</span></code></pre></div>
+<ol start="2" type="a">
+<li>使用本章的类型规则，给出一棵推导树，证明第 (a) 问答案的正确性。</li>
+</ol>
+<p><strong>17.</strong> 扩展后的 Typed µScheme
+中多态函数的类型。假设我们厌倦了到处书写 @ 符号，于是扩展 Typed
+µScheme，将 PAIR、FST 和 SND 变成抽象语法，而不再把它们当作函数。</p>
+<ol type="a">
+<li>以下函数的类型是什么？</li>
+</ol>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(type-lambda (&#39;a) (type-lambda (&#39;b)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>   (<span class="kw">lambda</span> (<span class="op">[</span>p : (pair &#39;a &#39;b)<span class="op">]</span>) (pair (snd p) (fst p)))))</span></code></pre></div>
+<ol start="2" type="a">
+<li>使用本章的类型规则，给出一棵推导树，证明第 (a) 问答案的正确性。</li>
+</ol>
+<h2 id="p418-implementing-type-checking">6.9.7 实现类型检查</h2>
+<p><strong>18.</strong> 数组的类型检查。完成 Typed Impcore
+的类型检查器，使之能够处理数组。只需实现代码片段 348 中的四种情况。</p>
+<p><strong>19.</strong> Typed µScheme 的类型检查。为 Typed µScheme
+编写类型检查器，也就是实现代码片段 366 中的 typdef。你可以复制并修改
+Typed Impcore 的类型检查器，但如果遵循 Typed µScheme
+的类型规则，从头编写检查器，结果会更好。这些规则见图 6.11 和图
+6.12。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Delta,\Gamma\vdash e:\tau}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Var</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>Γ</mi><mspace width="1.0em"></mspace><mi>Γ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>τ</mi></mrow><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Var}\qquad\frac{x\in\operatorname{dom}\Gamma\quad\Gamma(x)=\tau}{\Delta,\Gamma\vdash \operatorname{VAR}(x):\tau}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Set</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mspace width="1.0em"></mspace><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>Γ</mi><mspace width="1.0em"></mspace><mi>Γ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>τ</mi></mrow><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Set}\qquad\frac{\Delta,\Gamma\vdash e:\tau\quad x\in\operatorname{dom}\Gamma\quad\Gamma(x)=\tau}{\Delta,\Gamma\vdash \operatorname{SET}(x,e):\tau}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">While</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle><mspace width="1.0em"></mspace><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mn>2</mn></msub><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>WHILE</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mstyle mathvariant="monospace"><mi>𝚞</mi><mi>𝚗</mi><mi>𝚒</mi><mi>𝚝</mi></mstyle></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{While}\qquad\frac{\Delta,\Gamma\vdash e_1:\mathtt{bool}\quad \Delta,\Gamma\vdash e_2:\tau}{\Delta,\Gamma\vdash \operatorname{WHILE}(e_1,e_2):\mathtt{unit}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">If</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle><mspace width="1.0em"></mspace><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mn>2</mn></msub><mo>:</mo><mi>τ</mi><mspace width="1.0em"></mspace><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mn>3</mn></msub><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{If}\qquad\frac{\Delta,\Gamma\vdash e_1:\mathtt{bool}\quad \Delta,\Gamma\vdash e_2:\tau\quad \Delta,\Gamma\vdash e_3:\tau}{\Delta,\Gamma\vdash \operatorname{IF}(e_1,e_2,e_3):\tau}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Begin</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mrow><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>BEGIN</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Begin}\qquad\frac{\Delta,\Gamma\vdash e_i:\tau_i,\ 1\le i\le n}{\Delta,\Gamma\vdash \operatorname{BEGIN}(e_1,\ldots,e_n):\tau_n}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">EmptyBegin</mtext><mspace width="2.0em"></mspace><mfrac><mrow></mrow><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>BEGIN</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mstyle mathvariant="monospace"><mi>𝚞</mi><mi>𝚗</mi><mi>𝚒</mi><mi>𝚝</mi></mstyle></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{EmptyBegin}\qquad\frac{}{\Delta,\Gamma\vdash \operatorname{BEGIN}():\mathtt{unit}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Let</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi><mspace width="1.0em"></mspace><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>LET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Let}\qquad\frac{\Delta,\Gamma\vdash e_i:\tau_i,\ 1\le i\le n\quad\Delta,\Gamma\{x_1\mapsto\tau_1,\ldots,x_n\mapsto\tau_n\}\vdash e:\tau}{\Delta,\Gamma\vdash \operatorname{LET}(\langle x_1,e_1,\ldots,x_n,e_n\rangle,e):\tau}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">LetStar</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>LET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mo>LETSTAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi><mspace width="1.0em"></mspace><mi>n</mi><mo>&gt;</mo><mn>0</mn></mrow><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>LETSTAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{LetStar}\qquad\frac{\Delta,\Gamma\vdash \operatorname{LET}(\langle x_1,e_1\rangle,\operatorname{LETSTAR}(\langle x_2,e_2,\ldots,x_n,e_n\rangle,e)):\tau\quad n&gt;0}{\Delta,\Gamma\vdash \operatorname{LETSTAR}(\langle x_1,e_1,\ldots,x_n,e_n\rangle,e):\tau}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">EmptyLetStar</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>LETSTAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{EmptyLetStar}\qquad\frac{\Delta,\Gamma\vdash e:\tau}{\Delta,\Gamma\vdash \operatorname{LETSTAR}(\langle\rangle,e):\tau}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Letrec</mtext><mspace width="2.0em"></mspace><mfrac><mtable><mtr><mtd columnalign="center"><mi>Δ</mi><mo>⊢</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>:</mo><mo>:</mo><mo>*</mo><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><msub><mi>e</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr></mtable><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>LETREC</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Letrec}\qquad\frac{\begin{gathered}\Delta\vdash\tau_i::*,\ 1\le i\le n\\\Delta,\Gamma\{x_1\mapsto\tau_1,\ldots,x_n\mapsto\tau_n\}\vdash e_i:\tau_i,\ 1\le i\le n\\\Delta,\Gamma\{x_1\mapsto\tau_1,\ldots,x_n\mapsto\tau_n\}\vdash e:\tau\end{gathered}}{\Delta,\Gamma\vdash \operatorname{LETREC}(\langle x_1:\tau_1,e_1,\ldots,x_n:\tau_n,e_n\rangle,e):\tau}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Lambda</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>Δ</mi><mo>⊢</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>:</mo><mo>:</mo><mo>*</mo><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi><mspace width="1.0em"></mspace><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>LAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Lambda}\qquad\frac{\Delta\vdash\tau_i::*,\ 1\le i\le n\quad\Delta,\Gamma\{x_1\mapsto\tau_1,\ldots,x_n\mapsto\tau_n\}\vdash e:\tau}{\Delta,\Gamma\vdash \operatorname{LAMBDA}(\langle x_1:\tau_1,\ldots,x_n:\tau_n\rangle,e):\tau_1\times\cdots\times\tau_n\to\tau}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Apply</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi><mspace width="1.0em"></mspace><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mrow><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Apply}\qquad\frac{\Delta,\Gamma\vdash e:\tau_1\times\cdots\times\tau_n\to\tau\quad \Delta,\Gamma\vdash e_i:\tau_i,\ 1\le i\le n}{\Delta,\Gamma\vdash \operatorname{APPLY}(e,e_1,\ldots,e_n):\tau}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">TyLambda</mtext><mspace width="2.0em"></mspace><mfrac><mrow><msub><mi>α</mi><mi>i</mi></msub><mo>∉</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi><mspace width="1.0em"></mspace><mi>Δ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>1</mn></msub><mo>:</mo><mo>:</mo><mo>*</mo><mo>,</mo><mi>…</mi><msub><mi>α</mi><mi>n</mi></msub><mo>:</mo><mo>:</mo><mo>*</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>TYLAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{TyLambda}\qquad\frac{\alpha_i\notin\operatorname{ftv}(\Gamma),\ 1\le i\le n\quad\Delta\{\alpha_1::*,\ldots\alpha_n::*\},\Gamma\vdash e:\tau}{\Delta,\Gamma\vdash \operatorname{TYLAMBDA}(\alpha_1,\ldots,\alpha_n,e):\forall\alpha_1,\ldots,\alpha_n.\,\tau}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">TyApply</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi><mspace width="1.0em"></mspace><mi>Δ</mi><mo>⊢</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>:</mo><mo>:</mo><mo>*</mo><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mrow><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>TYAPPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>α</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{TyApply}\qquad\frac{\Delta,\Gamma\vdash e:\forall\alpha_1,\ldots,\alpha_n.\,\tau\quad\Delta\vdash\tau_i::*,\ 1\le i\le n}{\Delta,\Gamma\vdash \operatorname{TYAPPLY}(e,\tau_1,\ldots,\tau_n):\tau[\alpha_1\mapsto\tau_1,\ldots,\alpha_n\mapsto\tau_n]}
+</annotation></semantics></math></p>
+<p>图 6.11：Typed µScheme 表达式的类型规则</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mi>′</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\langle d,\Delta,\Gamma\rangle\to\Gamma\prime}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Val</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>τ</mi><mo stretchy="false" form="postfix">}</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Val}\qquad\frac{\Delta,\Gamma\vdash e:\tau}{\langle\operatorname{VAL}(x,e),\Delta,\Gamma\rangle\to\Gamma\{x\mapsto\tau\}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Valrec</mtext><mspace width="2.0em"></mspace><mfrac><mtable><mtr><mtd columnalign="center"><mi>Δ</mi><mo>⊢</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mtd></mtr><mtr><mtd columnalign="center"><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>τ</mi><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>e</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> has the form </mtext><mspace width="0.333em"></mspace></mrow><mo>LAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>⋯</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="normal">VAL-REC</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>τ</mi><mo stretchy="false" form="postfix">}</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Valrec}\qquad\frac{\begin{gathered}\Delta\vdash\tau::*\\\Delta,\Gamma\{x\mapsto\tau\}\vdash e:\tau\\e\text{ has the form }\operatorname{LAMBDA}(\cdots)\end{gathered}}{\langle\text{VAL-REC}(x,\tau,e),\Delta,\Gamma\rangle\to\Gamma\{x\mapsto\tau\}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Exp</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚝</mi></mstyle><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mi>′</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>EXP</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mi>′</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Exp}\qquad\frac{\langle\operatorname{VAL}(\mathtt{it},e),\Delta,\Gamma\rangle\to\Gamma\prime}{\langle\operatorname{EXP}(e),\Delta,\Gamma\rangle\to\Gamma\prime}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Define</mtext><mspace width="2.0em"></mspace><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="normal">VAL-REC</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi><mo>,</mo><mo>LAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mi>′</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>DEFINE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mi>′</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{Define}\qquad\frac{\langle\text{VAL-REC}(f,\tau_1\times\cdots\times\tau_n\to\tau,\operatorname{LAMBDA}(\langle x_1:\tau_1,\ldots,x_n:\tau_n\rangle,e)),\Delta,\Gamma\rangle\to\Gamma\prime}{\langle\operatorname{DEFINE}(f,\tau,\langle x_1:\tau_1,\ldots,x_n:\tau_n\rangle,e),\Delta,\Gamma\rangle\to\Gamma\prime}
+</annotation></semantics></math></p>
+<p>图 6.12：Typed µScheme 定义的类型规则（has the form
+意为“具有……形式”）</p>
+<ul>
+<li><p>程序中的某个类型应当是变量的类型时，规则要求它的种类为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math>。define、val-rec
+和 lambda 的语法中都包含这样的类型。可以用第 380 页的 asType
+函数来强制满足种类必须为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math>
+的要求。</p></li>
+<li><p>检查字面量的类型时，使用第 363
+页的规则。这些规则虽然不完整，但对语法分析器能够产生的任何内容应该都已足够。如果字面量
+PRIMITIVE 或 CLOSURE
+到达你的类型检查器，就意味着发生了不可能发生的事，你的代码应抛出恰当的异常。</p></li>
+</ul>
+<h2 id="p420-metatheory">6.9.8 元理论</h2>
+<p><strong>20.</strong> 类型唯一。证明 Typed Impcore
+中的表达式至多具有一个类型。也就是说，证明给定环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub></mrow><annotation encoding="application/x-tex">\Gamma_\xi,\Gamma_\phi,\Gamma_\rho</annotation></semantics></math>
+和抽象语法树 e，至多存在一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+使得
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e:\tau</annotation></semantics></math>。</p>
+<p><strong>21.</strong> 去语法糖变换保持类型。第 362
+页的边栏指出，我们真正需要的定义形式只有 val；define 和 val-rec
+都可以表示为语法糖。正文已经给出了 define 的去语法糖变换；本练习要求你对
+val-rec 进行去语法糖变换。</p>
+<ol type="a">
+<li><p>将 VAL-REC 表示为语法糖，即指定一种翻译，将任意 VAL-REC
+形式转换为 VAL 与 LETREC 形式的组合。</p></li>
+<li><p>证明你的翻译保持类型，也就是说，证明 VAL-REC
+形式类型正确，当且仅当其去语法糖变换结果类型正确。还要证明，当两者类型都正确时，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\to</annotation></semantics></math>
+判断右侧的最终类型环境相等。</p></li>
+</ol>
+<p><strong>22.</strong> Typed Impcore 表达式的类型良构。通过对 Typed
+Impcore 中类型推导的元理论论证，证明：如果存在类型判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e:\tau</annotation></semantics></math>
+的推导，那么也存在判断“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow><annotation encoding="application/x-tex">\tau\text{ is a type}</annotation></semantics></math>”的推导。对类型判断的推导进行结构归纳。</p>
+<p><strong>23.</strong> Typed µScheme 表达式的类型良构。在 Typed µScheme
+中，list 和 pair 这样的类型是良构的，种类分别为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>*</mo><mo>⇒</mo><mo>*</mo></mrow><annotation encoding="application/x-tex">*\Rightarrow *</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>*</mo><mo>×</mo><mo>*</mo><mo>→</mo><mo>*</mo></mrow><annotation encoding="application/x-tex">*\times *\to *</annotation></semantics></math>，但它们不是任何项的类型：没有表达式可以具有
+list 或 pair 类型。项的类型必须具有种类
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math>。通过对
+Typed µScheme 中类型推导的元理论论证，证明：如果存在类型判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Delta,\Gamma\vdash e:\tau</annotation></semantics></math>
+的推导，那么也存在判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>⊢</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow><annotation encoding="application/x-tex">\Delta\vdash\tau::*</annotation></semantics></math>
+的推导。对类型判断的推导进行结构归纳。</p>
+<p><strong>24.</strong> “类型等价”是一种等价关系。证明 §6.6.6（第 367
+页）定义的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>≡</mo><annotation encoding="application/x-tex">\equiv</annotation></semantics></math>
+是等价关系：</p>
+<ol type="a">
+<li><p>对任意
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>，有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≡</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau\equiv\tau</annotation></semantics></math>。</p></li>
+<li><p>对任意
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau\prime</annotation></semantics></math>，如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≡</mo><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau\equiv\tau\prime</annotation></semantics></math>，则
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi><mo>≡</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau\prime\equiv\tau</annotation></semantics></math>。</p></li>
+<li><p>对任意
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\tau_1</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\tau_2</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>3</mn></msub><annotation encoding="application/x-tex">\tau_3</annotation></semantics></math>，如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>1</mn></msub><mo>≡</mo><msub><mi>τ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\tau_1\equiv\tau_2</annotation></semantics></math>
+且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>2</mn></msub><mo>≡</mo><msub><mi>τ</mi><mn>3</mn></msub></mrow><annotation encoding="application/x-tex">\tau_2\equiv\tau_3</annotation></semantics></math>，则
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>1</mn></msub><mo>≡</mo><msub><mi>τ</mi><mn>3</mn></msub></mrow><annotation encoding="application/x-tex">\tau_1\equiv\tau_3</annotation></semantics></math>。</p></li>
+</ol>
+<p>每一种情况都应按如下方式组织证明：假设已有所假定事实的推导，再构造结论的推导。</p>
+<h2 id="p421-metatheory-implementation">6.9.9 关于实现的元理论</h2>
+<p><strong>25.</strong> 类型检查终止。通过对类型系统中规则的论证，证明
+Typed Impcore 的类型检查总会终止。</p>
+<p><strong>26.</strong> 类型检查可靠。证明：如果 Typed Impcore
+中的表达式具有类型，且值环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中保存的值属于相应类型环境中的类型，那么 eval 函数绝不会抛出
+BugInTypeChecking 异常。</p>
+<h2 id="p421-capture-avoiding-substitution">6.9.10 避免捕获的代换</h2>
+<p><strong>27.</strong> 代换终止的证明。第 374 页的 tysubst
+函数定义并调用内部递归函数 subst，而 tysubst 又与 subst
+相互递归。我们需要知道，无论程序员编写什么 Typed µScheme 代码，tysubst
+和 subst 都会终止。特别值得关注的是片段 375b 中的递归调用：给定 FORALL
+类型后，代码会对一个类似的 FORALL
+类型进行递归调用。这个过程会不会永远重复下去？</p>
+<p>证明 tysubst
+终止，方法是说明每次递归调用时，总有某种东西在变小。你可以考虑给每个类型赋予一对数，并证明这对数按字典序递减。其中一个值得考虑的数，是出现在代换值域中的绑定类型变量的数量。</p>
+<p><strong>28.</strong>
+重命名类型变量。在代换中重命名类型变量以避免捕获：给定类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi></mrow><annotation encoding="application/x-tex">\forall\alpha_1,\ldots,\alpha_n.\,\tau</annotation></semantics></math>
+和被捕获的类型变量集合 C，按需要重命名其中的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\alpha_i</annotation></semantics></math>，以避免与
+C 中的变量以及
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的自由变量冲突。请在函数 renameForallAvoiding
+的函数体中完成这一工作；此函数嵌套在第 374 页的 tysubst
+内部。以下片段给出该函数的定义原型（definition、prototype）：</p>
+<ol start="397" type="1">
+<li>⟨definition of renameForallAvoiding for Typed µScheme
+<strong>[[prototype]]</strong> 397⟩≡</li>
+</ol>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>renameForallAvoiding : name <span class="dt">list</span> * tyex * name set -&gt; tyex</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> renameForallAvoiding (alphas, tau, captured) =</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">raise</span> LeftAsExercise <span class="st">&quot;renameForallAvoiding&quot;</span></span></code></pre></div>
+<p>调用
+renameForallAvoiding(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[\alpha_1,\ldots,\alpha_n]</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>,
+C) 时，必须选择不在 C 中的变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>β</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\beta_i</annotation></semantics></math>，并返回满足以下性质的类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><msub><mi>β</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>β</mi><mi>n</mi></msub><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\forall\beta_1,\ldots,\beta_n.\,\tau\prime</annotation></semantics></math>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="center"><mo>∀</mo><msub><mi>β</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>β</mi><mi>n</mi></msub><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi><mi>′</mi><mo>≡</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi><mo>,</mo></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">{</mo><msub><mi>β</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>β</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>∩</mo><mi>C</mi><mo>=</mo><mi>∅</mi><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{gathered}\forall\beta_1,\ldots,\beta_n.\,\tau\prime\equiv\forall\alpha_1,\ldots,\alpha_n.\,\tau,\\\{\beta_1,\ldots,\beta_n\}\cap C=\emptyset.\end{gathered}
+</annotation></semantics></math></p>
+<p>对每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\alpha_i</annotation></semantics></math>，有两种情况：</p>
+<ul>
+<li><p>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>i</mi></msub><mo>∉</mo><mi>C</mi></mrow><annotation encoding="application/x-tex">\alpha_i\notin C</annotation></semantics></math>，则无须重命名。为尽量提高所得类型的可读性，令
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>i</mi></msub><mo>=</mo><msub><mi>α</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\beta_i=\alpha_i</annotation></semantics></math>。</p></li>
+<li><p>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>i</mi></msub><mo>∈</mo><mi>C</mi></mrow><annotation encoding="application/x-tex">\alpha_i\in C</annotation></semantics></math>，则
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>β</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\beta_i</annotation></semantics></math>
+必须是新变量：不在 C 中，不是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的自由变量，而且与每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\alpha_i</annotation></semantics></math>
+都不同。</p></li>
+</ul>
+<p>要寻找
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>β</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\beta_i</annotation></semantics></math>，请使用
+freshName 函数，它返回一个基于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+的名字，但该名字不在给定的类型变量集合中。以下 shared utility functions
+on sets of type variables 片段，是用于类型变量集合的共享工具函数。</p>
+<ol start="398" type="1">
+<li>⟨shared utility functions on sets of type variables 398⟩≡
+(S405a)</li>
+</ol>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>freshName : name * name set -&gt; name</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> freshName (alpha, avoid) =</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> <span class="kw">val</span> basename = stripNumericSuffix alpha</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>      <span class="kw">val</span> candidates =</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        streamMap (<span class="kw">fn</span> n =&gt; basename ^ <span class="st">&quot;-&quot;</span> ^ intString n) naturals</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>      <span class="kw">fun</span> ok beta = not (member beta avoid)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">in</span>  <span class="kw">case</span> streamGet (streamFilter ok candidates)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>        <span class="kw">of</span> SOME (beta, _) =&gt; beta</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>         | NONE =&gt; <span class="kw">raise</span> InternalError <span class="st">&quot;ran out of natural numbers&quot;</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>  <span class="kw">end</span></span></code></pre></div>
+<h2 id="p422-loopholes">6.9.11 类型系统的漏洞</h2>
+<p><strong>29.</strong>
+改变某个事物的类型会破坏类型系统。如果全局变量或函数已经定义，Typed
+Impcore
+就不允许你用不同的类型重新定义它。完成以下练习，说明为何不允许这样的定义：</p>
+<ol type="a">
+<li><p>解除 val
+绑定不得改变所绑定值的类型这一限制。（一种简单做法，是将片段 341c
+中的条件改成“if true”。）</p></li>
+<li><p>解除限制后，创建一个 Typed Impcore 程序，使求值抛出
+BugInTypeChecking，例如给数组加 1。</p></li>
+<li><p>恢复对 val 的限制，再解除 define
+绑定不得改变函数类型这一限制。</p></li>
+<li><p>解除限制后，创建一个 Typed Impcore 程序，使求值抛出
+BugInTypeChecking，例如对整数进行数组查找。</p></li>
+</ol>
+<p><strong>30.</strong> 多态可变引用单元不可靠。在多态系统中，ref
+构造器（练习
+13）会导致不可靠性：可以利用它突破类型系统。你可以用某种方式将 ref
+包裹在 type-lambda
+中，以便将一个多态的可变数据结构实例化为任意类型。然后，使用 :=
+时把它实例化为一种类型，使用 !
+时再实例化为另一种类型，这样就能编写出例如将布尔值转换为整数的函数。</p>
+<ol type="a">
+<li><p>使用多态和引用，在 Typed µScheme 中给 #t 加 1，从而触发
+BugInTypeChecking 异常。</p></li>
+<li><p>编写一个类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle><mo>→</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle></mrow><annotation encoding="application/x-tex">\mathtt{bool}\to\mathtt{int}</annotation></semantics></math>
+的恒等函数。</p></li>
+<li><p>编写一个类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>α</mi><mo>,</mo><mi>β</mi><mi>.</mi><mspace width="0.167em"></mspace><mi>α</mi><mo>→</mo><mi>β</mi></mrow><annotation encoding="application/x-tex">\forall\alpha,\beta.\,\alpha\to\beta</annotation></semantics></math>
+的多态函数。</p></li>
+<li><p>将 ref
+变成抽象语法，并只允许它实例化为没有自由类型变量的类型，从而堵住系统中这个可怕的漏洞。</p></li>
+</ol>
+<p><strong>31.</strong> type-lambda 不得对环境中的变量进行抽象。在 Typed
+µScheme 中，解除 type-lambda
+不得对类型环境中自由出现的类型变量进行抽象这一限制。然后：</p>
+<ol type="a">
+<li><p>编写类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>α</mi><mi>.</mi><mspace width="0.167em"></mspace><mi>α</mi><mo>→</mo><mo>∀</mo><mi>β</mi><mi>.</mi><mspace width="0.167em"></mspace><mi>β</mi><mo>→</mo><mi>α</mi></mrow><annotation encoding="application/x-tex">\forall\alpha.\,\alpha\to\forall\beta.\,\beta\to\alpha</annotation></semantics></math>
+的 const 函数。</p></li>
+<li><p>编写类似的 unsafe-const 函数，在两处都使用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>，而不是使用两个不同的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>。（把内层的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+改为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>。）</p></li>
+<li><p>使用 unsafe-const 定义一个类型为 int、值却为 #t 的变量。</p></li>
+<li><p>给这个变量加 1，触发 BugInTypeChecking。</p></li>
+</ol>
+<p><strong>32.</strong> 误用 type-lambda 可以赋予任意项任意类型。第 365
+页关于 Typed µScheme 的 TYLAMBDA
+规则的讨论指出，如果不强制执行侧条件，就会得到：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mi>α</mi><mo>:</mo><mo>:</mo><mo>*</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>:</mo><mi>α</mi><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mo>TYLAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>,</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>∀</mo><mi>α</mi><mi>.</mi><mspace width="0.167em"></mspace><mi>α</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\{\alpha::*\},\{x:\alpha\}\vdash\operatorname{TYLAMBDA}(\alpha,x):\forall\alpha.\,\alpha.
+</annotation></semantics></math></p>
+<p>这一观察提示我们：用代码包裹
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>TYLAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>,</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{TYLAMBDA}(\alpha,x)</annotation></semantics></math>，将
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+都引入种类环境，并将 x 引入类型环境，然后在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+处实例化
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>TYLAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>,</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{TYLAMBDA}(\alpha,x)</annotation></semantics></math>，就很可能定义出类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>α</mi><mo>,</mo><mi>β</mi><mi>.</mi><mspace width="0.167em"></mspace><mi>α</mi><mo>→</mo><mi>β</mi></mrow><annotation encoding="application/x-tex">\forall\alpha,\beta.\,\alpha\to\beta</annotation></semantics></math>
+的函数。</p>
+<ol type="a">
+<li><p>定义这样的函数，将其命名为 cast，或者 Obj.magic。</p></li>
+<li><p>为使解释器接受 cast，解除 type-lambda
+不得对类型环境中自由出现的类型变量进行抽象这一限制。</p></li>
+<li><p>使用 cast 触发 BugInTypeChecking。</p></li>
+</ol>
+<p><strong>33.</strong> 变量捕获会破坏类型系统。在 Typed µScheme
+中，修改片段 375b 的代码，使代换总是朴素地进行，从而允许捕获被
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+绑定的变量。（将 if null actual_captures 改为 if true 即可。）</p>
+<ol type="a">
+<li><p>为第 376 页的 flip-apply 函数定义一个带类型的多态版本；其类型应为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>β</mi><mi>.</mi><mspace width="0.167em"></mspace><mi>β</mi><mo>→</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>∀</mo><mi>α</mi><mi>.</mi><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>β</mi><mo>→</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>→</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\forall\beta.\,\beta\to(\forall\alpha.\,(\beta\to\alpha)\to\alpha)</annotation></semantics></math>。</p></li>
+<li><p>使用 type-lambda，并对 flip-apply
+作恰当的实例化，定义一个行为如恒等函数、类型却为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>α</mi><mo>,</mo><mi>β</mi><mi>.</mi><mspace width="0.167em"></mspace><mi>α</mi><mo>→</mo><mi>β</mi></mrow><annotation encoding="application/x-tex">\forall\alpha,\beta.\,\alpha\to\beta</annotation></semantics></math>
+的 cast 函数。这个函数不应被接受：在正确版本的 Typed µScheme
+中，它无法通过类型检查。但如果允许变量捕获，就可以写出这样的函数。</p></li>
+<li><p>使用 cast 引入一个类型为 int、值却为 #t 的变量。</p></li>
+<li><p>给这个变量加 1，触发 BugInTypeChecking。</p></li>
+</ol>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="6.8.html" title="6.8 小结">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="7.html" title="7 第 7 章 ML 与类型推断">下一章 →</a></nav>
+</main></body>
+</html>

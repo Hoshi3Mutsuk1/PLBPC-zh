@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.4 标记清扫收集</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="4.3.html" title="4.3 µScheme+ 中的托管堆">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.5.html" title="4.5 复制收集">下一章 →</a></nav>
+<p class="source">原 PDF 第 290-295 页 · 原书第 266、267、268、269、270、271 页</p>
+<h1 id="p290-mark-and-sweep-collection">4.4 标记清扫收集</h1>
+<p>最早的垃圾收集技术由 McCarthy（1960）为 Lisp
+发明，称为<em>标记清扫</em>。它从一种叫作<em>空闲链表</em>的数据结构中分配可用对象。为了跟踪对象何时变得可用，它为每个对象额外使用一个位，称为<em>标记位</em>。这些数据结构支持概念上很简单的对象分配和回收算法：</p>
+<ol type="1">
+<li>收到对象请求时，在空闲链表中寻找合适的对象。如果没有，就让收集器回收一些对象。</li>
+<li>从空闲链表中移除一个对象并返回它。</li>
+</ol>
+<p>收集器分两个阶段回收对象：</p>
+<ol type="1">
+<li>标记每个可达对象，即设置它所对应的标记位。这一阶段从根开始遍历堆。</li>
+<li>清扫堆中的每个对象。未标记的对象不可达。把每个不可达对象放入空闲链表，并清除每个可达对象所对应的标记位。</li>
+</ol>
+<p>如果直接实现这些算法，清扫阶段就会访问整个堆。对象数量庞大，很可能无法全部装进缓存。赋值器可能会停顿很久。也可以改由<em>分配器</em>执行清扫。它同样必须访问整个堆，但这些访问分散在许多次分配请求中。收集器只需执行标记，因此运行时间就缩短了。在这种称为<em>惰性清扫</em>的变体中，分配器维护一个指向托管堆内部的指针，将指针向前推进一个或多个对象，直到遇见可以复用的对象。下面给出这种分配器的一个概要；你将在练习
+8 中补全它。</p>
+<h2 id="p291-prototype-mark-and-sweep-allocator">4.4.1 µScheme
+的标记清扫分配器原型</h2>
+<p>标记清扫系统为每个堆位置关联一个标记位。为求简单，我不尝试把标记位紧密打包；而是把每个
+<code>Value</code> 包装在另一个结构中，该结构存放一个标记位
+<code>live</code>。把 <code>Value</code> 放在结构开头，就能保证在
+<code>Value*</code> 类型与 <code>Mvalue*</code>
+类型的值之间进行强制转换是安全的。</p>
+<p><strong>267a. ⟨private declarations for mark-and-sweep collection
+267a⟩ ≡</strong></p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> Mvalue Mvalue<span class="op">;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">struct</span> Mvalue <span class="op">{</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    Value v<span class="op">;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">unsigned</span> live<span class="op">:</span><span class="dv">1</span><span class="op">;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
+<p>片段名
+<code>private declarations for mark-and-sweep collection</code>
+意为“标记清扫收集的私有声明”。</p>
+<p>使用标记位这件事必须告知我的调试接口（§4.6.1）。</p>
+<p><strong>267b. ⟨ms.c 267b⟩ ≡</strong></p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="dt">bool</span> gc_uses_mark_bits <span class="op">=</span> true<span class="op">;</span></span></code></pre></div>
+<p>这些 <code>MValue</code>
+结构按<em>页</em>组织。一页容纳一个连续的对象数组；各页连接成链表，构成整个堆。页是堆增长的单位；堆太小时，收集器调用
+<code>malloc</code>，向堆中添加一页或多页。</p>
+<p><strong>267c. ⟨private declarations for mark-and-sweep collection
+267a⟩+≡</strong></p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#define GROWTH_UNIT 24 </span><span class="co">/* increment in which the heap grows, in objects */</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> Page Page<span class="op">;</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">struct</span> Page <span class="op">{</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    Mvalue pool<span class="op">[</span>GROWTH_UNIT<span class="op">];</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    Page <span class="op">*</span>tl<span class="op">;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
+<p>注释说明，<code>GROWTH_UNIT</code>
+是堆每次增长的增量，以对象数计。</p>
+<p><code>tl</code>
+字段把页连接成链表，多个指针指向这条链表的不同部分。<code>pagelist</code>
+指针指向链表头，也就是整个堆。“堆指针” <code>hp</code>
+指向下一个要分配的 <code>Mvalue</code>。而 <code>heaplimit</code>
+指向当前页 <code>curpage</code> <em>之后</em>的第一个
+<code>Mvalue</code>。</p>
+<p><strong>267d. ⟨private declarations for mark-and-sweep collection
+267a⟩+≡</strong></p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>Page <span class="op">*</span>pagelist<span class="op">,</span> <span class="op">*</span>curpage<span class="op">;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>Mvalue <span class="op">*</span>hp<span class="op">,</span> <span class="op">*</span>heaplimit<span class="op">;</span></span></code></pre></div>
+<p>这些指针和页链表如下所示：</p>
+<figure>
+<img src="../assets/4.4-page-list.png" alt="指针和页链表" />
+<figcaption aria-hidden="true">指针和页链表</figcaption>
+</figure>
+<p>图中的 <code>pagelist</code> 是页链表头指针，<code>curpage</code>
+指向当前页，<code>hp</code> 指向下一个待分配位置，<code>heaplimit</code>
+标记当前页的末端边界。从页内圆点出发的向右箭头表示 <code>tl</code>
+链接，指向下一页。白色区域已经分配；灰色菱形标出的区域可供分配。除当前页外，其余各页都已用满。当前页中尚未分配的单元数是
+<code>heaplimit - hp</code>。</p>
+<p><code>makecurrent</code> 把一个新页设为当前页。</p>
+<p><strong>267e. ⟨ms.c 267b⟩+≡</strong></p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> makecurrent<span class="op">(</span>Page <span class="op">*</span>page<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    assert<span class="op">(</span>page <span class="op">!=</span> NULL<span class="op">);</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    curpage <span class="op">=</span> page<span class="op">;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    hp <span class="op">=</span> <span class="op">&amp;</span>page<span class="op">-&gt;</span>pool<span class="op">[</span><span class="dv">0</span><span class="op">];</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    heaplimit <span class="op">=</span> <span class="op">&amp;</span>page<span class="op">-&gt;</span>pool<span class="op">[</span>GROWTH_UNIT<span class="op">];</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>堆每次增长一页。每个新页都用 <code>calloc</code>
+分配，因此标记位被清零。</p>
+<p><strong>268a. ⟨ms.c 267b⟩+≡</strong></p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> addpage<span class="op">(</span><span class="dt">void</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    Page <span class="op">*</span>page <span class="op">=</span> calloc<span class="op">(</span><span class="dv">1</span><span class="op">,</span> <span class="kw">sizeof</span><span class="op">(*</span>page<span class="op">));</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    assert<span class="op">(</span>page <span class="op">!=</span> NULL<span class="op">);</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    ⟨tell the debugging interface that each object on page has been acquired <span class="dv">282</span><span class="er">d</span>⟩</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>pagelist <span class="op">==</span> NULL<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>        pagelist <span class="op">=</span> page<span class="op">;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>        assert<span class="op">(</span>curpage <span class="op">!=</span> NULL <span class="op">&amp;&amp;</span> curpage<span class="op">-&gt;</span>tl <span class="op">==</span> NULL<span class="op">);</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>        curpage<span class="op">-&gt;</span>tl <span class="op">=</span> page<span class="op">;</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    makecurrent<span class="op">(</span>page<span class="op">);</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>代码中的片段引用意为“告知调试接口，<code>page</code>
+上的每个对象都已取得”（282d）。</p>
+<p>只有在 <code>pagelist</code> 为 <code>NULL</code>，或者
+<code>curpage</code> 指向链表末页时，才可以调用
+<code>addpage</code>；在其他情况下调用它属于受检查的运行时错误。</p>
+<p>编写分配器是你的任务（练习
+8）。不过，我提供了一个不执行垃圾收集的原型；它在空间耗尽时添加一个新页。</p>
+<p><strong>268b. ⟨ms.c [[prototype]] 268b⟩ ≡</strong></p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>Value<span class="op">*</span> allocloc<span class="op">(</span><span class="dt">void</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>hp <span class="op">==</span> heaplimit<span class="op">)</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>        addpage<span class="op">();</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    assert<span class="op">(</span>hp <span class="op">&lt;</span> heaplimit<span class="op">);</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    ⟨tell the debugging interface that <span class="op">&amp;</span>hp<span class="op">-&gt;</span>v is about to be allocated <span class="dv">282</span><span class="er">e</span>⟩</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="op">&amp;(</span>hp<span class="op">++)-&gt;</span>v<span class="op">;</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>片段名中的 <code>[[prototype]]</code>
+表示原型；代码中的片段引用意为“告知调试接口，即将分配
+<code>&amp;hp-&gt;v</code>”（282e）。</p>
+<h2 id="p292-marking-heap-objects">4.4.2 标记 µScheme 中的堆对象</h2>
+<p>如果把堆看成由不同类型的对象组成的有向图，那么收集器的标记阶段就是一次深度优先搜索。收集器从根开始，对每个对象访问其所指向的对象。当它访问堆上分配的
+<code>Value</code> 时，就设置标记位。如果访问这样的 <code>Value</code>
+时发现标记位已经设置，它就立即返回；这一检查保证了即使堆中存在环，标记阶段仍会终止。</p>
+<p>搜索本身很直接：对每种需要访问的对象类型，分别使用一个过程。§4.3.2
+中并非每种类型都需要访问过程，因为并非每种类型的对象都可达。例如，从根开始沿指针追踪，不可能到达
+<code>Valuelist</code> 类型的对象。</p>
+<p><strong>268c. ⟨private declarations for mark-and-sweep collection
+267a⟩+≡</strong></p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> visitloc          <span class="op">(</span>Value <span class="op">*</span>loc<span class="op">);</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> visitvalue        <span class="op">(</span>Value v<span class="op">);</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> visitenv          <span class="op">(</span>Env env<span class="op">);</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> visitexp          <span class="op">(</span>Exp exp<span class="op">);</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> visitexplist      <span class="op">(</span>Explist es<span class="op">);</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> visitframe        <span class="op">(</span>Frame <span class="op">*</span>fr<span class="op">);</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> visitstack        <span class="op">(</span>Stack s<span class="op">);</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> visittest         <span class="op">(</span>UnitTest t<span class="op">);</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> visittestlists    <span class="op">(</span>UnitTestlistlist uss<span class="op">);</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> visitregister     <span class="op">(</span>Register reg<span class="op">);</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> visitregisterlist <span class="op">(</span>Registerlist regs<span class="op">);</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> visitroots        <span class="op">(</span><span class="dt">void</span><span class="op">);</span></span></code></pre></div>
+<p>为了使 <code>visitenv</code>
+能够工作，我必须公开环境的表示。（在第二章中，这一表示是私有的。）</p>
+<p><strong>269a. ⟨structure definitions for µScheme+ 269a⟩
+≡</strong></p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">struct</span> Env <span class="op">{</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    Name name<span class="op">;</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    Value <span class="op">*</span>loc<span class="op">;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    Env tl<span class="op">;</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
+<p>片段名 <code>structure definitions for µScheme+</code> 意为“µScheme+
+的结构定义”。</p>
+<p>大多数“访问”过程都很容易编写。例如，环境的访问过程会访问其中所有的
+<code>loc</code> 指针。</p>
+<p><strong>269b. ⟨ms.c 267b⟩+≡</strong></p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> visitenv<span class="op">(</span>Env env<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(;</span> env<span class="op">;</span> env <span class="op">=</span> env<span class="op">-&gt;</span>tl<span class="op">)</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>        visitloc<span class="op">(</span>env<span class="op">-&gt;</span>loc<span class="op">);</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>其中最重要的过程会访问一个位置并设置其标记位。除非该位置已经被访问过，否则还要访问其中的值。</p>
+<p><strong>269c. ⟨ms.c [[prototype]] 268b⟩+≡</strong></p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> visitloc<span class="op">(</span>Value <span class="op">*</span>loc<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    Mvalue <span class="op">*</span>m <span class="op">=</span> <span class="op">(</span>Mvalue<span class="op">*)</span> loc<span class="op">;</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(!</span>m<span class="op">-&gt;</span>live<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>        m<span class="op">-&gt;</span>live <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>        visitvalue<span class="op">(</span>m<span class="op">-&gt;</span>v<span class="op">);</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>用三色标记的说法，如果 <code>m-&gt;live</code> 尚未设置，那么
+<code>m</code> 是白色的。设置 <code>m-&gt;live</code> 使 <code>m</code>
+变灰，而访问 <code>m-&gt;v</code> 之后，<code>m</code> 就变黑了。</p>
+<p>寄存器与堆位置不同：寄存器没有标记位。</p>
+<p><strong>269d. ⟨ms.c 267b⟩+≡</strong></p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> visitregister<span class="op">(</span>Value <span class="op">*</span>reg<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    visitvalue<span class="op">(*</span>reg<span class="op">);</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p><code>visitvalue</code> 函数访问一个值中类型为
+<code>Value *</code>、<code>Exp</code> 和 <code>Env</code>
+的各个组成部分。</p>
+<p><strong>269e. ⟨ms.c 267b⟩+≡</strong></p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> visitvalue<span class="op">(</span>Value v<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">switch</span> <span class="op">(</span>v<span class="op">.</span>alt<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> NIL<span class="op">:</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> BOOLV<span class="op">:</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> NUM<span class="op">:</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> SYM<span class="op">:</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> PRIMITIVE<span class="op">:</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> PAIR<span class="op">:</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>        visitloc<span class="op">(</span>v<span class="op">.</span>pair<span class="op">.</span>car<span class="op">);</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>        visitloc<span class="op">(</span>v<span class="op">.</span>pair<span class="op">.</span>cdr<span class="op">);</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> CLOSURE<span class="op">:</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>        visitexp<span class="op">(</span>v<span class="op">.</span>closure<span class="op">.</span>lambda<span class="op">.</span>body<span class="op">);</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>        visitenv<span class="op">(</span>v<span class="op">.</span>closure<span class="op">.</span>env<span class="op">);</span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">default</span><span class="op">:</span></span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>        assert<span class="op">(</span><span class="dv">0</span><span class="op">);</span></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>    assert<span class="op">(</span><span class="dv">0</span><span class="op">);</span></span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>其余访问过程见补篇（§N.1.1）。</p>
+<h2 id="p294-performance">4.4.3 性能</h2>
+<p>任何单次分配的成本都不容易预测：仅凭源代码，无法判断哪次分配可能触发垃圾收集，也无法判断当时可能有多少活数据。要恰当地核算成本，就需要进行<em>摊还分析</em>，考察一连串分配，也就是一个完整的垃圾收集周期。在这个周期中，垃圾收集器运行一次，分配器被调用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+次，一直持续到收集器下次运行之前。在一个周期中，分配器清扫全部
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>H</mi><annotation encoding="application/x-tex">H</annotation></semantics></math>
+个单元，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+个标记为存活，因此
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mi>H</mi><mo>−</mo><mi>L</mi></mrow><annotation encoding="application/x-tex">N=H-L</annotation></semantics></math>。</p>
+<p>作一个简化假设，设堆处于“稳态”，即
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>H</mi><annotation encoding="application/x-tex">H</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+在相邻周期之间保持不变。实际的堆往往会剧烈地增长和收缩，因此这一假设在实践中很少成立，但它仍有助于预测和比较不同垃圾收集技术的成本。</p>
+<ul>
+<li><em>分配成本。</em>
+对标记清扫而言，每次分配的成本包括一个常数（用于找到并返回一个未标记单元），再加上整个堆的清扫成本中的一部分。平均而言，清扫给每个对象带来的成本很小（练习
+14）。而且，以很高的概率，每个对象的成本都有一个很小的常数上界（练习
+16）。</li>
+<li><em>收集器开销。</em>
+垃圾收集器所做的工作量与活数据的大小成正比，而不是与整个堆的大小成正比。每次分配的工作量等于这部分工作量除以分配次数，因此与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mi>L</mi><mi>N</mi></mfrac><annotation encoding="application/x-tex">\frac{L}{N}</annotation></semantics></math>
+成正比。工作本身就是深度优先搜索和设置标记位。设置一个标记位似乎成本较低，但访问内存中标记位的模式可能很不规则，因此与清扫不同，标记对缓存并不友好。</li>
+<li><em>内存开销。</em> 标记清扫系统最多要付出五种内存开销：
+<ul>
+<li>每个对象都需要一个标记位。如果对象头中没有现成可用的位，就可以把标记位移到一张独立的位图中，不过位图不利于并行垃圾收集。</li>
+<li>标记阶段必须知道到哪里寻找堆对象中的指针。我们的实现使用辨别值类型时所用的同一个
+<code>alt</code>
+字段，因此没有额外开销。实际系统则采用各种技巧来保持较低的开销。</li>
+<li>要获得良好性能，标记清扫系统要求
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\gamma&gt;1</annotation></semantics></math>。虽然
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+可以在很大范围内调节，但让
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+过于接近 1 会导致性能低下。所必需的余量可以视为一种内存开销。</li>
+<li>用来分配大小不同的对象时，标记清扫系统可能产生<em>碎片</em>。也就是说，它可能有一些空闲内存块，但这些块太小，无法满足分配请求。动态内存分配器中关于碎片的经典分析（Knuth
+1973；Wilson 等，1995）也适用于标记清扫分配器。</li>
+<li>标记阶段需要存放灰色对象的地方。我们的标记阶段使用递归访问过程，因此把灰色对象存放在
+C
+调用栈上的局部变量中。只要堆对象图中没有很长的路径，这种技术就没有问题；不过，一种通常称为<em>工作表</em>的数据结构可以更紧凑地存放灰色对象。工作表通常是一个栈或队列。</li>
+</ul></li>
+<li><em>停顿时间。</em>
+平均而言，分配速度很快，即使分配器必须清扫并越过已标记对象也是如此。但当一次分配触发垃圾收集时，整个系统就要暂停足够长的时间，让收集器标记活数据。如果活数据很多，这种停顿对于实时响应而言可能太长，但仍优于朴素版本，后者必须等待收集器清扫整个堆。运行时间与活数据量成正比的收集器对许多应用都很有效。</li>
+</ul>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="4.3.html" title="4.3 µScheme+ 中的托管堆">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.5.html" title="4.5 复制收集">下一章 →</a></nav>
+</main></body>
+</html>

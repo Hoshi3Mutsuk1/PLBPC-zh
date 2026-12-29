@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.2 语言 I：值、语法与初始基</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="2.1.html" title="2.1 µScheme 与本章概览">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.3.html" title="2.3 实践 I：值列表上的递归函数">下一章 →</a></nav>
+<p class="source">原 PDF 第 115-122 页 · 原书第 91、92、93、94、95、96、97、98 页</p>
+<h1 id="p115-language-i">2.2 语言 I：值、语法与初始基</h1>
+<p><strong>图 2.1：µScheme 值的构成规则概要。</strong></p>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>值的类别</th>
+<th>所用规则</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>普通 S 表达式</td>
+<td>规则 1 和 2</td>
+</tr>
+<tr class="even">
+<td>完全一般的 S 表达式</td>
+<td>规则 1、2 和 4</td>
+</tr>
+<tr class="odd">
+<td>值</td>
+<td>规则 1 至 4</td>
+</tr>
+</tbody>
+</table></div>
+<ol type="1">
+<li>符号、数或布尔值是值。</li>
+<li>由值组成的列表是值。</li>
+<li>函数是值。</li>
+<li>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>2</mn></msub><annotation encoding="application/x-tex">v_2</annotation></semantics></math>
+是值，那么 <code>(cons v₁ v₂)</code> 产生一个值。</li>
+</ol>
+<p>Scheme
+的值不仅包括整数，还包括布尔值、函数、符号和值列表，下文会逐一介绍。其中容易直接写出来的值，也就是不涉及函数的值，称为
+<em>S 表达式</em>，是“符号表达式”的简称。</p>
+<p>Scheme
+的值中最不熟悉的一类可能是<em>符号</em>；符号是一种作为名字的值。借用
+Kelsey、Clinger 和
+Rees（1998）的说法，符号的关键性质是：两个符号相同，当且仅当它们的名字拼写相同。也就是说，符号的行为与
+Impcore 解释器中的 <code>Name</code> 值相同。符号也像 <code>Name</code>
+一样，常用于表示程序里的标识符；它们还具有 C、C++ 或 Java
+中枚举字面量的用途。</p>
+<p>µScheme
+的其他值较为熟悉：数、布尔值、列表和函数。它们由以下三条归纳规则描述，概要见前页图
+2.1：</p>
+<ol type="1">
+<li><p>符号是值，数也是值。布尔值 <code>#t</code> 和 <code>#f</code>
+是值；规范的真假表示是 <code>#t</code> 和 <code>#f</code>，不是 1 和
+0。</p>
+<p>这条规则定义的值是<em>原子的</em>：如古希腊物质学说中的原子一样，它们没有可观察的内部结构，无法再“拆开”。原子值也称为<em>原子</em>。</p></li>
+<li><p>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">v_1,\ldots,v_n</annotation></semantics></math>
+都是值，那么这
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+个值组成的列表也是值，记为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(v_1\cdots v_n)</annotation></semantics></math>。即使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">n=0</annotation></semantics></math>，写作
+<code>()</code>
+的空列表仍然是值。空列表既被视为列表，也被视为原子。</p></li>
+<li><p>每个函数都是值。</p></li>
+</ol>
+<p>规则 1 至 3 涵盖常见情形，但 µScheme
+还有另一种值，只能借助下文介绍的原语 <code>cons</code> 才能解释。</p>
+<p>由规则 1 和 2 构成的值是<em>普通 S 表达式</em>，通常简称“S
+表达式”。例如：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dv">3</span> <span class="dv">10</span> -<span class="dv">39</span> <span class="dv">44</span>                          <span class="co">; numbers</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span> <span class="dv">#f</span>                                <span class="co">; Booleans</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>hello frog                           <span class="co">; symbols</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>(<span class="dv">80</span> <span class="dv">87</span> <span class="dv">11</span>)                          <span class="co">; list of numbers</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>(frog newt salamander)              <span class="co">; list of symbols</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>(<span class="dv">10</span> lords a-leaping)                <span class="co">; list of mixed values</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>((<span class="dv">9</span> ladies dancing) (<span class="dv">8</span> maids a-milking)) <span class="co">; list of S-expressions</span></span></code></pre></div>
+<p>这些英文注释依次表示数、布尔值、符号、数的列表、符号的列表、混合值的列表和
+S 表达式的列表。普通 S
+表达式只需在前面加一个引号，就能直接写进源代码。</p>
+<p>说完值，再看语法，见对页的图 2.2。核心语法有许多内容应当已从 Impcore
+熟悉；新形式包括 <code>let</code>
+家族（§2.6）、<code>lambda</code>（§2.7）和许多新的字面量。还增加了一些语法糖。记录定义、短路条件表达式和
+<code>cond</code> 形式按 §2.13 所述展开；<code>when</code> 和
+<code>unless</code> 按第三章所述展开（图 3.3，原书第 204 页）。</p>
+<p><strong>图 2.2：µScheme 的具体语法。</strong> 星号标示语法糖。</p>
+<pre class="text"><code>def         ::= (val variable-name exp)
+             | exp
+             | (define function-name (formals) exp)
+           * | (record record-name [{field-name}])
+             | (use file-name)
+             | unit-test
+unit-test   ::= (check-expect exp exp)
+             | (check-assert exp)
+             | (check-error exp)
+exp         ::= literal
+             | variable-name
+             | (set variable-name exp)
+             | (if exp exp exp)
+             | (while exp exp)
+             | (begin {exp})
+             | (exp {exp})
+             | (let-keyword ({[variable-name exp]}) exp)
+             | (lambda (formals) exp)
+           * | (&amp;&amp; {exp}) | (|| {exp})
+           * | (cond {[question-exp answer-exp]})
+           * | (when exp {exp}) | (unless exp {exp})
+let-keyword ::= let | let* | letrec
+formals     ::= {variable-name}
+literal     ::= numeral | #t | #f | &#39;S-exp | (quote S-exp)
+S-exp       ::= symbol-name | numeral | #t | #f | ({S-exp})</code></pre>
+<p>这里
+<code>def</code>、<code>unit-test</code>、<code>exp</code>、<code>let-keyword</code>、<code>formals</code>、<code>literal</code>
+和 <code>S-exp</code> 依次是定义、单元测试、表达式、<code>let</code>
+关键字、形参、字面量及 S
+表达式的语法类别；文法中的花括号表示重复。<code>numeral</code>（数码串）是只由数字组成、前面可以带正号或负号的词元。<code>*-name</code>
+是不属于括号、数码串或等宽字体所示“保留”词的词元。词元的规则与 Impcore
+相同，只有一处例外：若引号 <code>'</code>
+出现在词元开头，它单独构成一个词元；例如 <code>'yellow</code>
+是两个词元。</p>
+<p>语法分析器把每个带引号的 S
+表达式（<code>S-exp</code>）转换成字面值。它也把每个记录定义展开成一串真正的定义；换言之，<code>record</code>
+定义是语法糖（§1.8，原书第 68
+页），图中以星号标示。五种条件表达式形式同样是语法糖。其他所有形式都由
+<code>eval</code> 函数处理。</p>
+<p>值和语法之后，语言的最后一个组成部分是初始基，先从原语说起。</p>
+<ul>
+<li>与 Impcore 共有的原语包括
+<code>+</code>、<code>-</code>、<code>*</code>、<code>/</code>、<code>&lt;</code>
+和
+<code>&gt;</code>，分别用于算术与比较。比较返回布尔值而不是数字：条件成立时返回
+<code>#t</code>，否则返回
+<code>#f</code>。把非数值传给这些函数会产生受检查的运行时错误；除以零也是如此。</li>
+</ul>
+<p>µScheme 新增的原语包括<em>类型谓词</em>，用于识别值的形式。</p>
+<ul>
+<li>类型谓词
+<code>symbol?</code>、<code>number?</code>、<code>boolean?</code>、<code>null?</code>
+或 <code>function?</code> 在实参属于其名称所指的形式时返回
+<code>#t</code>，否则返回
+<code>#f</code>。<code>symbol?</code>、<code>number?</code>、<code>boolean?</code>
+和 <code>null?</code> 识别原子，其中 <code>null?</code>
+判断值是否为空列表；<code>function?</code> 识别函数。<a href="#fn1"
+class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a></li>
+</ul>
+<p>其他新增原语用于处理列表：</p>
+<ul>
+<li>函数 <code>cons</code> 在列表<em>前端</em>添加一个元素。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">vs</annotation></semantics></math>（读作“veez”）是空列表，那么
+<code>(cons v vs)</code> 是只含元素 <code>v</code> 的单元素列表
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(v)</annotation></semantics></math>。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">vs</annotation></semantics></math>
+是非空列表
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(v_1\cdots v_n)</annotation></semantics></math>，那么
+<code>(cons v vs)</code> 是更长的列表
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mspace width="0.222em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(v\ v_1\cdots v_n)</annotation></semantics></math>。</li>
+</ul>
+<p>Scheme 的 <code>cons</code>
+有一项在其他函数式语言中不常见的特点：它可以应用于任意两个值，而不仅仅是一个元素和一个列表。因此，µScheme
+的值还需要第四条构成规则：</p>
+<ol start="4" type="1">
+<li>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>2</mn></msub><annotation encoding="application/x-tex">v_2</annotation></semantics></math>
+是值，那么 <code>(cons v₁ v₂)</code> 产生一个值。</li>
+</ol>
+<p>由规则 1、2 和 4 构成的 Scheme 值称为<em>完全一般的 S
+表达式</em>。</p>
+<p>调用 <code>(cons v₁ v₂)</code>
+总会产生值，但结果是<em>值列表</em>，当且仅当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>2</mn></msub><annotation encoding="application/x-tex">v_2</annotation></semantics></math>
+是值列表。由 <code>cons</code> 构成的值由类型谓词 <code>pair?</code>
+识别。（原书此句英文在 “the result” 后疑漏
+<code>is</code>，这里按句意译出。）</p>
+<ul>
+<li>调用 <code>(pair? v)</code> 返回 <code>#t</code>，当且仅当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+是由 <code>cons</code> 产生的值。</li>
+</ul>
+<p>其他原语可以检查列表：</p>
+<ul>
+<li>函数 <code>null?</code> 用于区分空列表与非空列表。</li>
+<li>函数 <code>car</code> 返回<em>非空</em>列表的第一个元素。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">vs</annotation></semantics></math>
+是非空列表
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(v_1\cdots v_n)</annotation></semantics></math>，那么
+<code>(car vs)</code> 是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">vs</annotation></semantics></math>
+是 <code>cons</code> 构成的其他值，例如 <code>(cons v₁ v₂)</code>，那么
+<code>(car vs)</code> 也等于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">vs</annotation></semantics></math>
+是 <code>()</code>，或不是由 <code>cons</code> 构成的值，对它应用
+<code>car</code> 就会产生受检查的运行时错误。</li>
+<li>函数 <code>cdr</code> 返回<em>非空</em>列表的其余元素。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">vs</annotation></semantics></math>
+是非空列表
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(v_1\cdots v_n)</annotation></semantics></math>，那么
+<code>(cdr vs)</code> 是列表
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mn>2</mn></msub><mi>⋯</mi><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(v_2\cdots v_n)</annotation></semantics></math>，其中包含
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">vs</annotation></semantics></math>
+除第一个元素外的全部元素。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">vs</annotation></semantics></math>
+是单元素列表
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(v_1)</annotation></semantics></math>，那么
+<code>(cdr vs)</code> 是 <code>()</code>。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">vs</annotation></semantics></math>
+是 <code>cons</code> 构成的其他值，例如 <code>(cons v₁ v₂)</code>，那么
+<code>(cdr vs)</code> 是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>2</mn></msub><annotation encoding="application/x-tex">v_2</annotation></semantics></math>。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">vs</annotation></semantics></math>
+是 <code>()</code>，或不是由 <code>cons</code> 构成的值，对它应用
+<code>cdr</code> 就会产生受检查的运行时错误。</li>
+</ul>
+<p><code>cdr</code> 的读音是英语单词 “could” 后接 “er”。</p>
+<p><code>car</code> 和 <code>cdr</code> 可以安全地应用于任何由
+<code>cons</code> 构成的值。</p>
+<p><code>cons</code> 是
+“construct”（构造）的缩写，多少说得通。相比之下，<code>car</code> 和
+<code>cdr</code>
+分别来自“寄存器地址部分的内容”和“寄存器减量部分的内容”，只有放在 IBM 704
+上 Lisp 的机器语言实现背景下才有意义。在 Scheme 的 Racket
+方言中，<code>car</code> 和 <code>cdr</code> 分别称为更易理解的
+<code>first</code> 和 <code>rest</code>（Felleisen 等，2018）。</p>
+<p>µScheme 还有一个不限于数字的相等性原语：</p>
+<ul>
+<li>函数 <code>=</code> 测试原子是否相等。当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>2</mn></msub><annotation encoding="application/x-tex">v_2</annotation></semantics></math>
+是同一个原子时，调用 <code>(= v₁ v₂)</code> 返回
+<code>#t</code>。具体来说，它们可以是同一个符号、同一个数、同一个布尔值，也可以都是空列表。任何两个不是同一个原子的值，包括函数和非空列表，都会使
+<code>(= v₁ v₂)</code> 返回
+<code>#f</code>。（比较非空列表时，使用非原语函数
+<code>equal?</code>，见代码片段 104a。）</li>
+</ul>
+<p>最后，打印原语与 Impcore 的打印原语类似。原语 <code>print</code> 和
+<code>println</code> 可用于任何值。</p>
+<ul>
+<li>调用 <code>(print v)</code> 会打印
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+的一种表示形式；通常更需要
+<code>(println v)</code>，它会打印值并换行。无论调用哪个，如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+是完全一般的 S 表达式，原语就会打印出关于它已知的全部内容；如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+是函数，原语则只打印 “&lt;function&gt;”。</li>
+<li>函数 <code>printu</code> 打印 UTF-8：如果数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+对应一个 Unicode 码位，<code>(printu n)</code> 就打印该码位的 UTF-8
+编码。<code>newline</code>、<code>space</code>、<code>semicolon</code>、<code>quotemark</code>、<code>left-round</code>、<code>right-round</code>、<code>left-curly</code>、<code>right-curly</code>、<code>left-square</code>
+和 <code>right-square</code> 等码位已预定义。</li>
+</ul>
+<p>与 Impcore 一样，只有 <code>println</code>、<code>print</code> 和
+<code>printu</code>
+有副作用；其他原语只计算新值，不改变任何东西。例如，对列表应用
+<code>cons</code>、<code>car</code> 或 <code>cdr</code>
+都不会改变这个列表。</p>
+<p>µScheme 与 Impcore
+共有的原语已在第一章演示。下面用写成字面量的值演示列表原语。字面量包括数码串、布尔字面量和带引号的
+S 表达式（图 2.2，原书第 93 页）。以下是
+<code>cons</code>、<code>car</code> 和 <code>cdr</code> 的示例：</p>
+<p><strong>95a.</strong> ⟨transcript 95a⟩≡（续见
+95b；片段名意为“交互记录”）</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">cons</span> &#39;a &#39;())</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>(a)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">cons</span> &#39;a &#39;(b))</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>(a b)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">cons</span> &#39;(a) &#39;(b))</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>((a) b)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">cdr</span> &#39;(a (b (c d))))</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>((b (c d)))</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">car</span> &#39;(a (b (c d))))</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>a</span></code></pre></div>
+<p>原语 <code>null?</code>
+能判断空列表为空，但含有一个空列表元素的单元素列表并不为空：</p>
+<p><strong>95b.</strong> ⟨transcript 95a⟩+≡（承接 95a；续见 98）</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">null?</span> &#39;())</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">null?</span> &#39;(()))</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span></code></pre></div>
+<p>在更复杂的例子中，必须仔细运用这些原语的定义：S
+表达式字面量看上去可能很长，实际上列表未必长。例如，列表
+<code>(a (b (c d)))</code> 看起来很长，却只有两个元素：符号
+<code>a</code> 和列表 <code>(b (c d))</code>。因此它的 <code>cdr</code>
+是单元素列表 <code>((b (c d)))</code>。</p>
+<p><code>cons</code>、<code>car</code> 和 <code>cdr</code>
+常借助图示解释。任何非空列表都可以画成一个含有两个指针的方框，一个指向
+<code>car</code>，另一个指向
+<code>cdr</code>。这种方框既有助于解释行为，也有助于说明 Scheme
+程序的运行代价，因此有个专名：<em>cons 单元</em>。如果 cons 单元的
+<code>cdr</code>
+是空列表，就没有东西可指，图中改用斜线表示。按这一约定，列表
+<code>(a b c)</code> 如图所示；图中第一个方框左侧指向
+<code>a</code>、右侧指向其余列表，末端斜线表示空列表。</p>
+<figure>
+<img src="../assets/2.2-cons-diagrams.png"
+alt="三个列表的 cons 单元结构" />
+<figcaption aria-hidden="true">三个列表的 cons 单元结构</figcaption>
+</figure>
+<p>非空列表的 <code>car</code> 或 <code>cdr</code>，只需沿第一个 cons
+单元左边或右边的方框发出的箭头寻找。中间的图展示 S 表达式
+<code>(a (b (c d)))</code>。它的 <code>cdr</code>
+正是第一个单元右侧箭头所指的对象，即上面得到的
+<code>((b (c d)))</code>；第三幅图展示这一结果。嵌套列表的各层连接均由箭头和末端斜线表示。</p>
+<p>复杂结构由 cons 单元构成时，经常需要连续应用数次 <code>car</code> 或
+<code>cdr</code>。这类调用有传统的缩写：</p>
+<p><strong>96a.</strong> ⟨predefined µScheme functions 96a⟩≡（续见
+96b；片段名意为“预定义 µScheme 函数”）</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> caar </span>(xs) (<span class="kw">car</span> (<span class="kw">car</span> xs)))</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> cadr </span>(xs) (<span class="kw">car</span> (<span class="kw">cdr</span> xs)))</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> cdar </span>(xs) (<span class="kw">cdr</span> (<span class="kw">car</span> xs)))</span></code></pre></div>
+<p>这些定义出现在片段 ⟨predefined µScheme functions 96a⟩
+中；它们被内置于 µScheme
+解释器，并在解释器启动时求值。所有深度不超过五的 <code>car</code> 和
+<code>cdr</code> 组合都有内置定义，最后一个是
+<code>cddddr</code>；其余定义放在补篇中。</p>
+<p>连续应用 <code>car</code> 或 <code>cdr</code> 会显得繁琐，连续应用
+<code>cons</code> 也一样。因此常见情形有更多预定义函数支持：</p>
+<p><strong>96b.</strong> ⟨predefined µScheme functions 96a⟩+≡（承接
+96a；续见 99b）</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> list1 </span>(x)     (<span class="kw">cons</span> x &#39;()))</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> list2 </span>(x y)   (<span class="kw">cons</span> x (list1 y)))</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> list3 </span>(x y z) (<span class="kw">cons</span> x (list2 y z)))</span></code></pre></div>
+<p><code>list4</code> 到 <code>list8</code> 的更多情形定义于补篇。在完整
+Scheme 中，所有可能情形都由单一的可变参数函数 <code>list</code>
+处理：它接受任意数量的实参，返回包含这些实参的列表（练习 56）。</p>
+<p>另有三个预定义函数与 Impcore 中的函数相似而不完全相同：布尔函数
+<code>and</code>、<code>or</code> 和
+<code>not</code>。它们返回布尔值，而不是 Impcore 中的 1 和 0。</p>
+<p><strong>96c.</strong> ⟨definitions of predefined µScheme functions
+and, or, and not 96c⟩≡（片段名意为“预定义布尔函数的定义”）</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> and </span>(b c) (<span class="kw">if</span> b  c  b))</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> or  </span>(b c) (<span class="kw">if</span> b  b  c))</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> not </span>(b)   (<span class="kw">if</span> b <span class="dv">#f</span> <span class="dv">#t</span>))</span></code></pre></div>
+<p>函数 <code>and</code> 和 <code>or</code>
+即使在第一个实参已决定结果时，也会对两个实参都求值，这不太方便。若只希望求值到足以作出决定为止，就用语法形式
+<code>&amp;&amp;</code> 和 <code>||</code>（练习 53）。</p>
+<p><strong>表 2.3：µScheme 的初始基。</strong></p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>名字</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>=</code>, <code>!=</code></td>
+<td>原子的相等与不等</td>
+</tr>
+<tr class="even">
+<td><code>equal?</code></td>
+<td>完全一般的 S 表达式的递归相等性（结构同构，而非对象身份）</td>
+</tr>
+<tr class="odd">
+<td><code>/</code>, <code>*</code>, <code>-</code>, <code>+</code>,
+<code>mod</code></td>
+<td>整数运算</td>
+</tr>
+<tr class="even">
+<td><code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>,
+<code>&lt;=</code></td>
+<td>整数比较</td>
+</tr>
+<tr class="odd">
+<td><code>lcm</code>, <code>gcd</code>, <code>min</code>,
+<code>max</code></td>
+<td>整数上的二元运算</td>
+</tr>
+<tr class="even">
+<td><code>lcm*</code>, <code>gcd*</code>, <code>max*</code>,
+<code>min*</code></td>
+<td>相同的运算，但接受一个非空整数列表作为实参</td>
+</tr>
+<tr class="odd">
+<td><code>not</code>, <code>and</code>, <code>or</code></td>
+<td>布尔值上的基本运算；与完整 Scheme
+中的对应形式不同，它们会对所有实参求值</td>
+</tr>
+<tr class="even">
+<td><code>symbol?</code>, <code>number?</code>, <code>boolean?</code>,
+<code>null?</code>, <code>pair?</code>, <code>function?</code></td>
+<td>类型谓词</td>
+</tr>
+<tr class="odd">
+<td><code>atom?</code></td>
+<td>判断值是否为原子的类型谓词（不是函数，也不是序对）</td>
+</tr>
+<tr class="even">
+<td><code>cons</code>, <code>car</code>, <code>cdr</code></td>
+<td>基本列表运算</td>
+</tr>
+<tr class="odd">
+<td><code>caar</code>, <code>cdar</code>, <code>cadr</code>,
+<code>cddr</code>, …</td>
+<td>列表运算组合的缩写，还包括
+<code>caaar</code>、<code>cdaar</code>、<code>caadr</code>、<code>cdadr</code>
+等，直到 <code>cddddr</code></td>
+</tr>
+<tr class="even">
+<td><code>list1</code>, <code>list2</code>, <code>list3</code>,
+<code>list4</code>, …</td>
+<td>构造列表的便捷函数，还包括 <code>list5</code> 至
+<code>list8</code></td>
+</tr>
+<tr class="odd">
+<td><code>append</code></td>
+<td>一个列表的元素，后接另一个列表的元素</td>
+</tr>
+<tr class="even">
+<td><code>revapp</code></td>
+<td>一个列表的元素逆序排列，后接另一个列表</td>
+</tr>
+<tr class="odd">
+<td><code>reverse</code></td>
+<td>列表的逆序版本</td>
+</tr>
+<tr class="even">
+<td><code>bind</code>, <code>find</code></td>
+<td>关联列表中的插入和查找</td>
+</tr>
+<tr class="odd">
+<td><code>filter</code></td>
+<td>列表中满足谓词的元素</td>
+</tr>
+<tr class="even">
+<td><code>exists?</code></td>
+<td>列表中是否有元素满足谓词？</td>
+</tr>
+<tr class="odd">
+<td><code>all?</code></td>
+<td>列表中是否所有元素都满足谓词？</td>
+</tr>
+<tr class="even">
+<td><code>map</code></td>
+<td>对列表每个元素应用函数所得结果组成的列表</td>
+</tr>
+<tr class="odd">
+<td><code>takewhile</code></td>
+<td>列表中满足谓词的最长前缀</td>
+</tr>
+<tr class="even">
+<td><code>dropwhile</code></td>
+<td><code>takewhile</code> 没有取走的部分</td>
+</tr>
+<tr class="odd">
+<td><code>foldl</code>, <code>foldr</code></td>
+<td>用运算符合并列表元素，分别左结合或右结合</td>
+</tr>
+<tr class="even">
+<td><code>o</code></td>
+<td>函数组合</td>
+</tr>
+<tr class="odd">
+<td><code>curry</code></td>
+<td>与某个二元函数等价的柯里化函数</td>
+</tr>
+<tr class="even">
+<td><code>uncurry</code></td>
+<td>与某个柯里化函数等价的二元函数</td>
+</tr>
+<tr class="odd">
+<td><code>println</code>, <code>print</code></td>
+<td>打印一个值的原语</td>
+</tr>
+<tr class="even">
+<td><code>printu</code></td>
+<td>打印一个 Unicode 字符的原语</td>
+</tr>
+<tr class="odd">
+<td><code>error</code></td>
+<td>带错误消息中止计算的原语</td>
+</tr>
+</tbody>
+</table></div>
+<p>以上函数都是 µScheme
+初始基的一部分。包含原语和预定义函数的完整初始基汇总在前页表
+2.3。原语已在上文讨论；µScheme 独有的预定义函数在本章名为 ⟨predefined
+µScheme functions 96a⟩ 的代码片段中展示。其他预定义函数的定义与 Impcore
+中完全相同，放在补篇中。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p>若你已经了解或正在学习
+Scheme，会注意到一些差别。例如，在完整 Scheme 中，函数称为“过程”，S
+表达式称为“数据项”。<code>define</code> 形式的语法不同，<code>val</code>
+形式使用 <code>define</code> 关键字。原语 <code>=</code>
+只用于数字；此外还有
+<code>eq?</code>、<code>eqv?</code>、<code>equal?</code>
+等相等性函数。完整 Scheme 中的 <code>and</code> 和 <code>or</code>
+形式是语法而非函数，因此会像 µScheme 的 <code>&amp;&amp;</code> 和
+<code>||</code> 一样短路求值。<a href="#fnref1" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="2.1.html" title="2.1 µScheme 与本章概览">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.3.html" title="2.3 实践 I：值列表上的递归函数">下一章 →</a></nav>
+</main></body>
+</html>

@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.13 用语法糖扩展 µScheme</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="2.12.html" title="2.12 解释器">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.14.html" title="2.14 真实的 Scheme">下一章 →</a></nav>
+<p class="source">原 PDF 第 186-192 页 · 原书第 162、163、164、165、166、167、168 页</p>
+<h1 id="p186-extending-uscheme-with-syntactic-sugar">2.13 用语法糖扩展
+µScheme</h1>
+<p>与 Impcore 一样，µScheme 分为两层：核心语言和语法糖（第 68
+页）。核心语言由操作语义定义，并由函数 <code>eval</code> 和
+<code>evaldef</code> 实现。语法糖则通过翻译成核心语言来定义和实现。在
+Scheme 中，核心语言甚至可以非常小：连 <code>let</code> 和
+<code>begin</code> 形式也能实现为语法糖。（但在 µScheme
+中，它们属于核心语言。）下面会展示 <code>let</code> 和
+<code>begin</code>
+的翻译，也会展示用于实现短路条件形式、<code>cond</code> 和
+<code>record</code>
+形式的翻译。这些翻译引出了两个重要的程序语言概念：<em>避免捕获的代换</em>和<em>卫生性</em>。</p>
+<h2 id="p187-syntactic-sugar-for-let-forms">2.13.1 <code>let</code>
+形式的语法糖</h2>
+<p><code>let</code> 表达式可以去语法糖，变成对一个 lambda 的应用：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚎𝚝</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mi>⋯</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mover><mo>=</mo><mo accent="false">△</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚊𝚖𝚋𝚍𝚊</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+(\texttt{let}\;([x_1\ e_1]\cdots[x_n\ e_n])\ e)
+\mathrel{\overset{\triangle}{=}}
+((\texttt{lambda}\;(x_1\cdots x_n)\ e)\ e_1\cdots e_n).
+</annotation></semantics></math></p>
+<p><code>let*</code> 表达式可以去语法糖，变成一串嵌套的 <code>let</code>
+表达式。该翻译对 <code>let*</code>
+的绑定列表做结构归纳，因此需要两个方程：一个对应基例（没有绑定），另一个对应归纳步骤（非空绑定序列）。空的
+<code>let*</code> 去语法糖后就是它的主体。非空的 <code>let*</code>
+则变成嵌套的 <code>let</code> 表达式序列：先用一个 <code>let</code>
+处理第一个绑定，再把其余绑定构成的 <code>let*</code> 去语法糖。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚎𝚝*</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mover><mo>=</mo><mo accent="false">△</mo></mover><mi>e</mi></mtd></mtr><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚎𝚝*</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mi>⋯</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mover><mo>=</mo><mo accent="false">△</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚎𝚝</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚎𝚝*</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mi>⋯</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+(\texttt{let*}\;()\ e)&amp;\mathrel{\overset{\triangle}{=}}e\\
+(\texttt{let*}\;([x_1\ e_1]\cdots[x_n\ e_n])\ e)&amp;\mathrel{\overset{\triangle}{=}}(\texttt{let}\;([x_1\ e_1])\ (\texttt{let*}\;([x_2\ e_2]\cdots[x_n\ e_n])\ e)).
+\end{aligned}
+</annotation></semantics></math></p>
+<p>这种翻译与其他递归函数一样工作，不过递归函数作用于<em>语法</em>，而不是值。其实现如下：</p>
+<p><strong>163. ⟨parse.c 163⟩≡</strong></p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>Exp desugarLetStar<span class="op">(</span>Namelist xs<span class="op">,</span> Explist es<span class="op">,</span> Exp body<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>xs <span class="op">==</span> NULL <span class="op">||</span> es <span class="op">==</span> NULL<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>        assert<span class="op">(</span>xs <span class="op">==</span> NULL <span class="op">&amp;&amp;</span> es <span class="op">==</span> NULL<span class="op">);</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> body<span class="op">;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> desugarLet<span class="op">(</span>mkNL<span class="op">(</span>xs<span class="op">-&gt;</span>hd<span class="op">,</span> NULL<span class="op">),</span> mkEL<span class="op">(</span>es<span class="op">-&gt;</span>hd<span class="op">,</span> NULL<span class="op">),</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>                         desugarLetStar<span class="op">(</span>xs<span class="op">-&gt;</span>tl<span class="op">,</span> es<span class="op">-&gt;</span>tl<span class="op">,</span> body<span class="op">));</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>去语法糖后的代码与 µScheme
+核心代码一样有效，而且你可以证明这一点（练习 44 和 45）。</p>
+<p>最后，<code>letrec</code> 可以去语法糖，变成一个引入所有变量的
+<code>let</code> 表达式，后面跟着一串赋值：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚎𝚝𝚛𝚎𝚌</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mi>⋯</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mover><mo>=</mo><mo accent="false">△</mo></mover></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚎𝚝</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mtext mathvariant="monospace">𝚞𝚗𝚜𝚙𝚎𝚌𝚒𝚏𝚒𝚎𝚍</mtext><mo stretchy="true" form="postfix">]</mo></mrow><mi>⋯</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>x</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><mtext mathvariant="monospace">𝚞𝚗𝚜𝚙𝚎𝚌𝚒𝚏𝚒𝚎𝚍</mtext><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚋𝚎𝚐𝚒𝚗</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚜𝚎𝚝</mtext><mspace width="0.222em"></mspace><msub><mi>x</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>⋯</mi><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚜𝚎𝚝</mtext><mspace width="0.222em"></mspace><msub><mi>x</mi><mi>n</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+&amp;(\texttt{letrec}\;([x_1\ e_1]\cdots[x_n\ e_n])\ e)\mathrel{\overset{\triangle}{=}}\\
+&amp;\quad(\texttt{let}\;([x_1\ \texttt{unspecified}]\cdots[x_n\ \texttt{unspecified}])\\
+&amp;\qquad(\texttt{begin}\;(\texttt{set}\ x_1\ e_1)\cdots(\texttt{set}\ x_n\ e_n)\ e)).
+\end{aligned}
+</annotation></semantics></math></p>
+<p>按照操作语义的要求，只有每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+都是 lambda 表达式时，这种翻译才成立。</p>
+<h2 id="p187-syntactic-sugar-for-cond">2.13.2 <code>cond</code>
+的语法糖（Lisp 最初的条件形式）</h2>
+<p>µScheme 用 <code>if</code>
+编写的条件表达式只能在两个备选分支中选择。但真实程序往往要在三个或更多分支中选择。对其中一些选择，C
+和类 Algol 语言提供 <code>switch</code>
+语句，不过它只能依据编译时已知的整数值做选择，通常是枚举字面量。麦卡锡最初的
+Lisp 提供了一种更灵活的多路选择语法形式：<code>cond</code> 表达式。一个
+<code>cond</code>
+表达式可包含任意长的问题—答案对序列，每个备选分支对应一对。我更喜欢
+<code>cond</code> 而非 <code>if</code>，因为 <code>cond</code>
+能清楚显示有多少分支，以及每个分支做什么。</p>
+<p><strong>164a. ⟨transcript for extended µScheme 164a⟩≡</strong> (next:
+164b)</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> compare-numbers </span>(n m)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">cond</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>(<span class="op">&lt;</span> n m) &#39;less<span class="op">]</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>(<span class="op">=</span> n m) &#39;equal<span class="op">]</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>(<span class="op">&gt;</span> n m) &#39;greater<span class="op">]</span>))</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>-&gt; (compare-numbers <span class="dv">3</span> <span class="dv">2</span>)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>greater</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>-&gt; (compare-numbers <span class="dv">3</span> <span class="dv">3</span>)</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>equal</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>-&gt; (compare-numbers <span class="dv">3</span> <span class="dv">4</span>)</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>less</span></code></pre></div>
+<p>再举一例，<code>cond</code> 可用于实现代码片段 102b 中的
+<code>remove-multiples</code>：</p>
+<p><strong>164b. ⟨transcript for extended µScheme 164a⟩+≡</strong>
+(previous: 164a; next: 167a)</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> divides? </span>(p n) (<span class="op">=</span> (<span class="kw">mod</span> n p) <span class="dv">0</span>))</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> remove-multiples </span>(p ns)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">cond</span> <span class="op">[</span>(<span class="kw">null?</span> ns)           &#39;()<span class="op">]</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>           <span class="op">[</span>(divides? p (<span class="kw">car</span> ns)) (remove-multiples p (<span class="kw">cdr</span> ns))<span class="op">]</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>           <span class="op">[</span><span class="dv">#t</span>                   (<span class="kw">cons</span> (<span class="kw">car</span> ns)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>                                       (remove-multiples p (<span class="kw">cdr</span> ns)))<span class="op">]</span>))</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>-&gt; (remove-multiples <span class="dv">3</span> &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span>))</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">4</span> <span class="dv">5</span>)</span></code></pre></div>
+<p>尽管 <code>cond</code> 更好，采用它的语言却很少，几乎仅限于类 Lisp
+语言；<code>if</code> 则无处不在。因此，在 µScheme 中，我选用了熟悉的
+<code>if</code>，而没有选更好的 <code>cond</code>。好在现在你已经了解
+<code>cond</code>，就可以使用它了：它是语法糖：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚌𝚘𝚗𝚍</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mover><mo>=</mo><mo accent="false">△</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚎𝚛𝚛𝚘𝚛</mtext><mspace width="0.278em"></mspace><mtext mathvariant="monospace">’𝚌𝚘𝚗𝚍:-𝚊𝚕𝚕-𝚚𝚞𝚎𝚜𝚝𝚒𝚘𝚗-𝚛𝚎𝚜𝚞𝚕𝚝𝚜-𝚠𝚎𝚛𝚎-𝚏𝚊𝚕𝚜𝚎</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚌𝚘𝚗𝚍</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>e</mi><mi>q</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>a</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mi>⋯</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mover><mo>=</mo><mo accent="false">△</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚒𝚏</mtext><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>q</mi></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>a</mi></msub><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚌𝚘𝚗𝚍</mtext><mi>⋯</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+(\texttt{cond})&amp;\mathrel{\overset{\triangle}{=}}(\texttt{error}\;\texttt{&#39;cond:-all-question-results-were-false})\\
+(\texttt{cond}\;[e_q\ e_a]\cdots)&amp;\mathrel{\overset{\triangle}{=}}(\texttt{if}\ e_q\ e_a\ (\texttt{cond}\cdots)).
+\end{aligned}
+</annotation></semantics></math></p>
+<h2 id="p188-avoiding-variable-capture">2.13.3
+条件表达式的语法糖：避免变量捕获</h2>
+<p>作为原语函数 <code>and</code> 的替代，µScheme 提供语法形式
+<code>&amp;&amp;</code>。调用 <code>and</code>
+前必须先求值其两个实参，而 <code>&amp;&amp;</code>
+只在必要时才求值第二个实参。实际上，<code>&amp;&amp;</code>
+还能接受两个以上的实参；它按下列方式去语法糖，变成 <code>if</code>
+表达式：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">&amp;&amp;</mtext><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mover><mo>=</mo><mo accent="false">△</mo></mover><mi>e</mi></mtd></mtr><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">&amp;&amp;</mtext><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mover><mo>=</mo><mo accent="false">△</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚒𝚏</mtext><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">&amp;&amp;</mtext><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mi>⋯</mi><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mtext mathvariant="monospace">#𝚏</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+(\texttt{\&amp;\&amp;}\ e)&amp;\mathrel{\overset{\triangle}{=}}e\\
+(\texttt{\&amp;\&amp;}\ e_1\cdots e_n)&amp;\mathrel{\overset{\triangle}{=}}(\texttt{if}\ e_1\ (\texttt{\&amp;\&amp;}\ e_2\cdots e_n)\ \texttt{\#f}).
+\end{aligned}
+</annotation></semantics></math></p>
+<p>µScheme 还提供 <code>||</code> 形式，它也会去语法糖为 <code>if</code>
+表达式，不过这里有个难题。下面的翻译并不总是成立：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">||</mtext><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mover><mo>≠</mo><mo accent="false">△</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚒𝚏</mtext><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mtext mathvariant="monospace">#𝚝</mtext><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+(\texttt{||}\ e_1\ e_2)\mathrel{\overset{\triangle}{\ne}}(\texttt{if}\ e_1\ \texttt{\#t}\ e_2).
+</annotation></semantics></math></p>
+<p>右侧的问题在于：如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+不是 <code>#f</code>，<code>(|| e1 e2)</code> 应像预定义函数
+<code>or</code> 一样返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+的值。但上述 <code>if</code> 翻译返回的是 <code>#t</code>：</p>
+<p><strong>164c. ⟨transcript 95a⟩+≡</strong> (previous: 143d; next:
+165a)</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">or</span> <span class="dv">7</span> &#39;seven)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="dv">7</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">if</span> <span class="dv">7</span> <span class="dv">#t</span> &#39;seven)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span></code></pre></div>
+<p>当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+不是 <code>#f</code> 时，可以让翻译返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>；但下面这种翻译也并不总是成立：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">||</mtext><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mover><mo>≠</mo><mo accent="false">△</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚒𝚏</mtext><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+(\texttt{||}\ e_1\ e_2)\mathrel{\overset{\triangle}{\ne}}(\texttt{if}\ e_1\ e_1\ e_2).
+</annotation></semantics></math></p>
+<p>这种翻译可能把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+求值两次，因此会失败。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+有副作用，翻译后的代码会执行两次副作用，导致错误结果。</p>
+<p><strong>165a. ⟨transcript 95a⟩+≡</strong> (previous: 164c; next:
+165b)</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val n <span class="dv">2</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">or</span> (<span class="op">&lt;</span> <span class="dv">0</span> (set n (<span class="op">-</span> n <span class="dv">1</span>))) &#39;finished)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>-&gt; (val n <span class="dv">2</span>)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">if</span> (<span class="op">&lt;</span> <span class="dv">0</span> (set n (<span class="op">-</span> n <span class="dv">1</span>))) (<span class="op">&lt;</span> <span class="dv">0</span> (set n (<span class="op">-</span> n <span class="dv">1</span>))) &#39;finished)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span></code></pre></div>
+<p><code>or</code>
+函数能够正常工作，是因为它是函数调用：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+都会求值，结果分别绑定到 <code>or</code> 的形参。使用 <code>let</code>
+绑定，去语法糖也几乎能取得相同效果：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">||</mtext><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is almost </mtext><mspace width="0.333em"></mspace></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚎𝚝</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>x</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚒𝚏</mtext><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+(\texttt{||}\ e_1\ e_2)\text{ is almost }(\texttt{let}\;([x\ e_1])\ (\texttt{if}\ x\ x\ e_2)).
+</annotation></semantics></math></p>
+<p>这种写法对目前给出的例子有效：</p>
+<p><strong>165b. ⟨transcript 95a⟩+≡</strong> (previous: 165a; next:
+165c)</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val n <span class="dv">2</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">or</span> (<span class="op">&lt;</span> <span class="dv">0</span> (set n (<span class="op">-</span> n <span class="dv">1</span>))) &#39;finished)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>-&gt; (val n <span class="dv">2</span>)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">let</span> (<span class="op">[</span>x (<span class="op">&lt;</span> <span class="dv">0</span> (set n (<span class="op">-</span> n <span class="dv">1</span>)))<span class="op">]</span>) (<span class="kw">if</span> x x &#39;finished))</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span></code></pre></div>
+<p>不过，绑定 <code>x</code> 并不总是有效；如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+用到了 <code>x</code>，翻译就可能失败：</p>
+<p><strong>165c. ⟨transcript 95a⟩+≡</strong> (previous: 165b; next:
+185b)</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val n <span class="dv">0</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>-&gt; (val x &#39;finished)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">or</span> (<span class="op">&lt;</span> <span class="dv">0</span> n) x)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>finished</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>-&gt; (val n <span class="dv">0</span>)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>-&gt; (val x &#39;finished)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">let</span> (<span class="op">[</span>x (<span class="op">&lt;</span> <span class="dv">0</span> n)<span class="op">]</span>) (<span class="kw">if</span> x x x))</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span></code></pre></div>
+<p>这种失败有一个名字：全局变量 <code>x</code>
+被去语法糖过程<em>捕获</em>了。为避免捕获
+<code>x</code>，只需选取一个不出现在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+中的名字
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>。这样的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+称为<em>新鲜</em>变量。于是，下面的翻译总是成立：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">||</mtext><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mover><mo>=</mo><mo accent="false">△</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚎𝚝</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>x</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚒𝚏</mtext><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="1.0em"></mspace><mrow><mtext mathvariant="normal">provided </mtext><mspace width="0.333em"></mspace></mrow><mi>x</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> does not appear in </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>e</mi><mn>2</mn></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">
+(\texttt{||}\ e_1\ e_2)\mathrel{\overset{\triangle}{=}}(\texttt{let}\;([x\ e_1])\ (\texttt{if}\ x\ x\ e_2)),\quad\text{provided }x\text{ does not appear in }e_2.
+</annotation></semantics></math></p>
+<p>依照这个思路，<code>||</code> 去语法糖的一般规则如下：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">||</mtext><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mover><mo>=</mo><mo accent="false">△</mo></mover><mi>e</mi></mtd></mtr><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">||</mtext><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mover><mo>=</mo><mo accent="false">△</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚎𝚝</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>x</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚒𝚏</mtext><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">||</mtext><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mi>⋯</mi><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+(\texttt{||}\ e)&amp;\mathrel{\overset{\triangle}{=}}e\\
+(\texttt{||}\ e_1\cdots e_n)&amp;\mathrel{\overset{\triangle}{=}}(\texttt{let}\;([x\ e_1])\ (\texttt{if}\ x\ x\ (\texttt{||}\ e_2\cdots e_n))),
+\end{aligned}
+</annotation></semantics></math></p>
+<p>其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+不出现在任何
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+中。</p>
+<p>变量捕获与新鲜名字是程序语言中反复出现的问题。</p>
+<h2 id="p189-hygienic-substitution">2.13.4
+卫生性代换：精确定义语法糖</h2>
+<p>去语法糖用一个表达式替换另一个表达式。为了精确定义替换，程序语言理论研究者提出了<em>代换</em>的概念。</p>
+<ul>
+<li>代换是最简单、最基础的表达式求值（或程序运行）解释中的计算引擎。如果你以后学习
+lambda 演算，就会看到代换是它唯一的计算机制。</li>
+<li>代换用于检查多态函数的类型。µScheme 的函数不做类型检查，C
+的函数也不是多态的，但许多程序语言同时支持多态与类型检查（第 6
+章）。使用多态函数时，会通过代换检查这一用法是否正确。这种代换必须避免捕获<em>类型变量</em>（§6.6.7）。即使类型是推断出来的，如在
+ML 和 Haskell 中，类型推断也会使用代换（第 7 章）。</li>
+<li>在 Prolog
+中，系统尝试回答查询或证明目标时，会通过代换产生子目标。</li>
+</ul>
+<p>能避免变量捕获的代换算法称为具有<em>卫生性</em>的算法。要正确实现它们并不容易。但如果你对程序语言基础感兴趣，就需要理解它们。如果你对语言设计感兴趣，还需要明白使用基于代换的语言并不愉快。（我举
+TeX 和 Tcl 为例。）你在越多不同的语境中见到代换，就越能理解它。</p>
+<p>现在用代换重新审视 µScheme 的条件表达式。表达式
+<code>(&amp;&amp; e1 e2)</code> 经过三步去语法糖，变成一个
+<code>if</code> 表达式：</p>
+<ol type="1">
+<li>替换用的表达式由<em>模板表达式</em> <code>(if □1 □2 #f)</code>
+产生。从数学上说，符号 <code>□1</code> 和 <code>□2</code>
+是普通的程序变量；方框记号提示我们打算对它们做代换。</li>
+<li>从 <code>&amp;&amp;</code> 表达式中取出子表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>。</li>
+<li>在模板中，同时用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+代换 <code>□1</code>，用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+代换
+<code>□2</code>。得到的表达式是模板的一个<em>实例</em>；“实例”指通过代换得到的东西。用这个模板实例
+<code>(if e1 e2 #f)</code> 替换原来的 <code>&amp;&amp;</code>
+表达式。</li>
+</ol>
+<p>原表达式与替换后的表达式具有相同语义：</p>
+<ul>
+<li>如果原来的 <code>&amp;&amp;</code> 表达式在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中求值，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+都应在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中求值。此外，原文称仅当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+求值得到 <code>#f</code> 时才应求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>。<a
+href="#fn1" class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a></li>
+<li>如果实例化的模板（即 <code>if</code> 表达式）在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中求值，原文又称
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+都在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中求值，并且仅当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+求值得到 <code>#f</code> 时才求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>。<a
+href="#fn2" class="footnote-ref" id="fnref2"
+role="doc-noteref"><sup>2</sup></a></li>
+</ul>
+<p><code>||</code> 表达式却不能这样轻易地去语法糖。</p>
+<ul>
+<li><p>如果原来的 <code>||</code> 表达式在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中求值，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+都应在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中求值。</p></li>
+<li><p>如果 <code>||</code> 的模板是</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">let</span> (<span class="op">[</span>x □1<span class="op">]</span>) (<span class="kw">if</span> x x □2))</span></code></pre></div>
+<p>且模板实例在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中求值，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中求值；但如果求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>，它是在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><msub><mi>v</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\rho\{x\mapsto v_1\}</annotation></semantics></math>
+中求值，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>
+是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+的值。</p></li>
+</ul>
+<p>使用这个模板时，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+在扩展后的环境中求值，变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+可能被捕获。例如，若
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mo>BOOLV</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">#𝚏</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e_1,\rho,\sigma\rangle\Downarrow\langle\operatorname{BOOLV}(\texttt{\#f}),\sigma&#39;\rangle</annotation></semantics></math>
+且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>，则
+<code>||</code> 表达式的值应为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sigma&#39;(\rho(x))</annotation></semantics></math>。但模板实例的值总是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>BOOLV</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">#𝚏</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{BOOLV}(\texttt{\#f})</annotation></semantics></math>。反之，若
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+中没有提及
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>，代换就不会捕获
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>，并且原书给出如下定理：<a
+href="#fn3" class="footnote-ref" id="fnref3"
+role="doc-noteref"><sup>3</sup></a></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="center"><mrow><mtext mathvariant="normal">If </mtext><mspace width="0.333em"></mspace></mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> if </mtext><mspace width="0.333em"></mspace></mrow><mi>x</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is not mentioned in </mtext><mspace width="0.333em"></mspace></mrow><mi>e</mi><mo>,</mo><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> and if </mtext><mspace width="0.333em"></mspace></mrow><mo>ℓ</mo><mo>∉</mo><mo>dom</mo><mi>σ</mi><mo>,</mo><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> then </mtext><mspace width="0.333em"></mspace></mrow></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mo>ℓ</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mi>σ</mi><mo stretchy="false" form="prefix">{</mo><mo>ℓ</mo><mo>↦</mo><mi>v</mi><mi>′</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{gathered}
+\text{If }\langle e,\rho,\sigma\rangle\Downarrow\langle v,\sigma\rangle,\text{ if }x\text{ is not mentioned in }e,\text{ and if }\ell\notin\operatorname{dom}\sigma,\text{ then }\\
+\langle e,\rho\{x\mapsto\ell\},\sigma\{\ell\mapsto v&#39;\}\rangle\Downarrow\langle v,\sigma\rangle.
+\end{gathered}
+</annotation></semantics></math></p>
+<p>这一定理可以从本章练习 52 或第 5 章练习 9 推出。</p>
+<p>因此，只要选好
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>，就能正确地把
+<code>||</code> 去语法糖。与其只给 <code>||</code>
+一个模板，不如考虑一整个模板<em>族</em>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚎𝚝</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>x</mi><mspace width="0.222em"></mspace><msub><mi>▫</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚒𝚏</mtext><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><msub><mi>▫</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>∣</mo><mi>x</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a variable</mtext></mrow><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\{(\texttt{let}\;([x\ \square_1])\ (\texttt{if}\ x\ x\ \square_2))\mid x\text{ is a variable}\}.
+</annotation></semantics></math></p>
+<p>每选定一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>，就确定了一个模板。对给定的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>，只要模板中的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+不出现在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+中，就可以用该模板去语法糖。</p>
+<h2 id="p191-syntactic-sugar-for-begin">2.13.5 <code>begin</code>
+的语法糖</h2>
+<p>对 <code>begin</code>
+去语法糖的规则也采用同样的卫生性思路：在模板中选择一个不会干扰被代换内容的变量：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚋𝚎𝚐𝚒𝚗</mtext><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mover><mo>=</mo><mo accent="false">△</mo></mover><mi>e</mi></mtd></mtr><mtr><mtd columnalign="right"><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚋𝚎𝚐𝚒𝚗</mtext><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mover><mo>=</mo><mo accent="false">△</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚕𝚎𝚝</mtext><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>x</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚋𝚎𝚐𝚒𝚗</mtext><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mi>⋯</mi><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+(\texttt{begin}\ e)&amp;\mathrel{\overset{\triangle}{=}}e\\
+(\texttt{begin}\ e_1\cdots e_n)&amp;\mathrel{\overset{\triangle}{=}}(\texttt{let}\;([x\ e_1])\ (\texttt{begin}\ e_2\cdots e_n)),
+\end{aligned}
+</annotation></semantics></math></p>
+<p>其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+不出现在任何
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+中。</p>
+<h2 id="p191-syntactic-sugar-for-records">2.13.6 记录的语法糖</h2>
+<p>Scheme 的记录包含一组固定的具名字段。现代完整 Scheme
+实现把记录作为原生的原语数据结构提供。在 µScheme 中，记录由
+<code>cons</code> 单元模拟。§2.4.1
+的记录定义形式去语法糖后，成为一串函数定义：</p>
+<p><strong>167a. ⟨transcript for extended µScheme 164a⟩+≡</strong>
+(previous: 164b; next: 167b)</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>-&gt; (record frozen-dinner <span class="op">[</span>protein starch vegetable dessert<span class="op">]</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>make-frozen-dinner</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>frozen-dinner?</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>frozen-dinner-protein</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>frozen-dinner-starch</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>frozen-dinner-vegetable</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>frozen-dinner-dessert</span></code></pre></div>
+<p>一个 <code>frozen-dinner</code>
+由一个五元素列表表示：第一个元素是符号
+<code>make-frozen-dinner</code>，后面依次是各字段的值。这个表示打印出来时，看起来像一段可以执行以重建记录的代码。</p>
+<p><strong>167b. ⟨transcript for extended µScheme 164a⟩+≡</strong>
+(previous: 167a)</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>-&gt; (make-frozen-dinner &#39;steak &#39;potato &#39;green-beans &#39;pie)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>(make-frozen-dinner steak potato green-beans pie)</span></code></pre></div>
+<p>采用这种表示，<code>record</code>
+定义去语法糖后变成一串定义，其中第一个大致如下：</p>
+<p><strong>167c. ⟨selected equivalent definitions for record
+frozen-dinner 167c⟩≡</strong> (next: 168)</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> make-frozen-dinner </span>(x y z w)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">cons</span> &#39;make-frozen-dinner (<span class="kw">cons</span> x (<span class="kw">cons</span> y (<span class="kw">cons</span> z (<span class="kw">cons</span> w &#39;()))))))</span></code></pre></div>
+<p>（其余定义见后文。）</p>
+<p>其余定义如下：</p>
+<p><strong>168. ⟨selected equivalent definitions for record
+frozen-dinner 167c⟩+≡</strong> (previous: 167c)</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> frozen-dinner? </span>(v)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  (&amp;&amp; (<span class="kw">pair?</span> v)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>      (<span class="op">=</span> &#39;make-frozen-dinner (<span class="kw">car</span> v))</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">pair?</span> (<span class="kw">cdr</span> v))</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">pair?</span> (<span class="kw">cddr</span> v))</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">pair?</span> (<span class="kw">cdddr</span> v))</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">pair?</span> (<span class="kw">cdr</span> (<span class="kw">cdddr</span> v)))</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">null?</span> (<span class="kw">cddr</span> (<span class="kw">cdddr</span> v)))))</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> frozen-dinner-protein </span>(r)</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">if</span> (frozen-dinner? r)</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">car</span> (<span class="kw">cdr</span> r))</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">error</span> (list2 r &#39;is-not-a-frozen-dinner-record))))</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> frozen-dinner-starch </span>(r)</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">if</span> (frozen-dinner? r)</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">car</span> (<span class="kw">cdr</span> (<span class="kw">cdr</span> r)))</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">error</span> (list2 r &#39;is-not-a-frozen-dinner-record))))</span></code></pre></div>
+<p>一般地，若记录名为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>、字段名为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>f</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">f_1,\ldots,f_n</annotation></semantics></math>，其记录定义按如下方式去语法糖：<a
+href="#fn4" class="footnote-ref" id="fnref4"
+role="doc-noteref"><sup>4</sup></a></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚛𝚎𝚌𝚘𝚛𝚍</mtext><mspace width="0.222em"></mspace><mi>r</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>f</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>f</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mover><mo>=</mo><mo accent="false">△</mo></mover></mrow><annotation encoding="application/x-tex">
+(\texttt{record}\ r\ (f_1\cdots f_n))\mathrel{\overset{\triangle}{=}}
+</annotation></semantics></math></p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> make-r </span>(x1 <span class="op">...</span> xn)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">cons</span> &#39;make-r (<span class="kw">cons</span> x1 (<span class="kw">cons</span> <span class="op">...</span> (<span class="kw">cons</span> xn &#39;())))))</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> r? </span>(x) (&amp;&amp; (<span class="kw">pair?</span> x) (<span class="op">=</span> (<span class="kw">car</span> x) &#39;make-r) <span class="op">...</span> ))</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> r-f1 </span>(x) (<span class="kw">if</span> (r? x) (<span class="kw">car</span> (<span class="kw">cdr</span> x)) (<span class="kw">error</span> <span class="op">...</span> )))</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> r-f2 </span>(x) (<span class="kw">if</span> (r? x) (<span class="kw">car</span> (<span class="kw">cdr</span> (<span class="kw">cdr</span> x))) (<span class="kw">error</span> <span class="op">...</span> )))</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="op">...</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> r-fn </span>(x) (<span class="kw">if</span> (r? x)</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>                      (<span class="kw">car</span> (<span class="kw">cdr</span> (<span class="kw">cdr</span> <span class="op">...</span> (<span class="kw">cdr</span> x))))</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>                      (<span class="kw">error</span> <span class="op">...</span> )))</span></code></pre></div>
+<p>在 <code>make-r</code> 中，卫生性要求
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">x_1,\ldots,x_n</annotation></semantics></math>
+彼此不同，并且都不同于 <code>cons</code>；否则 <code>cons</code>
+可能误指其中一个实参。§2.14.4 将更深入讨论卫生性。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p>原书此处两次写作
+<code>#f</code>；但前面的去语法糖规则与 <code>if</code>
+语义表明，<code>e₂</code> 应在 <code>e₁</code> 不为 <code>#f</code>
+时求值。<a href="#fnref1" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+<li id="fn2" role="doc-endnote"><p>原书此处两次写作
+<code>#f</code>；但前面的去语法糖规则与 <code>if</code>
+语义表明，<code>e₂</code> 应在 <code>e₁</code> 不为 <code>#f</code>
+时求值。<a href="#fnref2" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+<li id="fn3"
+role="doc-endnote"><p>以下定理保留原书写法，包括结果中不变的最终存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>。即使表达式没有副作用，结论仍把含新增位置的初始存储写成原来的最终存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>，与存储规则似乎不符；这里照录原书。<a
+href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn4" role="doc-endnote"><p>实际情况更复杂：去语法糖过程并不使用
+<code>cons</code>、<code>pair?</code>、<code>car</code>
+等名字，而是创建直接引用这些原语函数的字面量。<a href="#fnref4"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="2.12.html" title="2.12 解释器">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.14.html" title="2.14 真实的 Scheme">下一章 →</a></nav>
+</main></body>
+</html>

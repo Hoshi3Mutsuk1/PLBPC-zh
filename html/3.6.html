@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3.6 解释器</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="3.5.html" title="3.5 核心 µScheme+ 的语义">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.7.html" title="3.7 真实世界中的栈、控制与语义">下一章 →</a></nav>
+<p class="source">原 PDF 第 247-263 页 · 原书第 223、224、225、226、227、228、229、230、231、232、233、234、235、236、237、238、239 页</p>
+<h1 id="p247-b011">3.6 解释器</h1>
+<p>下面给出 µScheme+
+的求值器，它使用操作语义中描述的栈。栈本身是标准数据结构，放在附录 M
+实现。调试、内存管理和解析控制运算符的函数也集中在该附录。解释器其余部分，包括
+µScheme 解析器、初始基、原语等，都与第二章描述的 µScheme
+解释器共用。</p>
+<p>本书介绍的解释器中，µScheme+ 解释器与实际使用的解释器差别最大。为执行
+<code>long-goto</code>
+而检查栈是合理的，用栈辅助表达式求值也很常见，但用栈实现
+<code>break</code> 和 <code>continue</code>
+却很奇怪。合理的实现只用栈来管理过程之间的控制转移。</p>
+<h2 id="p247-b014">3.6.1 接口与插桩</h2>
+<h3 id="p247-b015">求值栈</h3>
+<p>求值栈是一列帧，每个帧的类型都是 <code>Frame</code>。</p>
+<p><strong>223. ⟨type definitions for µScheme+ 223⟩≡ (S358) 226b
+▷</strong> · µScheme+ 的类型定义</p>
+<pre class="text"><code>typedef struct Stack *Stack;
+typedef struct Frame Frame;</code></pre>
+<p><code>Frame</code> 的表示是公开的。帧由其 <code>form</code>
+表示，通常是一个含孔的表达式。如果表达式是函数应用，帧还会保存其原始语法，供错误消息使用，例如程序试图应用一个非函数值时。</p>
+<p><strong>224a. ⟨structure definitions for µScheme+ 224a⟩≡
+(S358)</strong> · µScheme+ 的结构定义</p>
+<pre class="text"><code>struct Frame {
+    struct Exp form;     // mutated in place during evaluation
+    Exp syntax;          // when not NULL, kept pristine for error messages
+};</code></pre>
+<p>代码说明：<code>form</code> 在求值期间原地修改。<code>syntax</code>
+非空时保留原样，供错误消息使用。</p>
+<p><code>Stack</code> 是可变数据类型。<code>emptystack</code> 创建
+<code>Stack</code>，<code>pushframe</code>、<code>popframe</code> 和
+<code>clearstack</code> 修改它（<code>clearstack</code>
+弹出所有剩余帧）。</p>
+<p><strong>224b. ⟨function prototypes for µScheme+ 224b⟩≡ (S358) 224c
+▷</strong> · µScheme+ 的函数原型</p>
+<pre class="text"><code>Stack  emptystack(void);
+Exp    pushframe (struct Exp e, Stack s);
+void   popframe  (Stack s);
+void   clearstack(Stack s);</code></pre>
+<p>函数 <code>pushframe</code> 压入的帧中 <code>syntax</code> 为
+<code>NULL</code>。</p>
+<p>函数 <code>topframe</code>
+返回指向栈顶帧的指针，即最新、最近压入的帧；栈为空时返回
+<code>NULL</code>。通过 <code>topframe(s)</code> 写入可以安全地修改栈
+<code>s</code>。</p>
+<p><strong>224c. ⟨function prototypes for µScheme+ 224b⟩+≡ (S358) ◁224b
+224d ▷</strong> · µScheme+ 的函数原型</p>
+<pre class="text"><code>Frame *topframe(Stack s);  // NULL if empty</code></pre>
+<p>代码说明：空栈返回 <code>NULL</code>。</p>
+<p>帧可以保存环境；专门的函数 <code>pushenv_opt</code>
+用于压入这类帧，并能优化尾调用（§3.6.11）。</p>
+<p><strong>224d. ⟨function prototypes for µScheme+ 224b⟩+≡ (S358) ◁224c
+225a ▷</strong> · µScheme+ 的函数原型</p>
+<pre class="text"><code>void pushenv_opt(Env env, SavedEnvTag tag, Stack s);  // may optimize</code></pre>
+<p>代码说明：压入环境帧时可以优化尾调用。</p>
+<p>最后，全局变量 <code>high_stack_mark</code>
+记录单次求值过程中栈的峰值帧数。</p>
+<p><strong>224e. ⟨global variables for µScheme+ 224e⟩≡ (S358) 224f
+▷</strong> · µScheme+ 的全局变量</p>
+<pre class="text"><code>extern int high_stack_mark;  // maximum number of frames</code></pre>
+<p>代码说明：此变量以帧数记录栈的最大大小。</p>
+<p>除印刷页238的§3.6.11所述 <code>pushenv_opt</code>
+之外，栈函数的实现都放在附录 M。</p>
+<h3 id="p248-b025">插桩</h3>
+<p>为帮助理解求值栈上发生的事情，µScheme+
+解释器通过三个选项进行插桩。每个选项都是一个 µScheme+
+变量，其值可以影响解释器的行为。</p>
+<ul>
+<li><p>选项 <code>&amp;optimize-tail-calls</code> 若设为
+<code>#f</code>，就阻止解释器优化尾调用。</p></li>
+<li><p>选项 <code>&amp;show-high-stack-mark</code> 若设为非
+<code>#f</code> 的值，就在每次定义求值后打印栈的峰值帧数。</p></li>
+<li><p>选项 <code>&amp;trace-stack</code> 若设为非负数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>，就显示抽象机状态，共
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+步。如果 <code>&amp;trace-stack</code> 为负数，就显示所有步骤。把
+<code>&amp;trace-stack</code>
+从数值改成非数值，是不受检查的运行时错误。</p></li>
+</ul>
+<p>选项 <code>&amp;optimize-tail-calls</code> 和
+<code>&amp;show-high-stack-mark</code>
+用来设置解释器内部的两个全局变量：</p>
+<p><strong>224f. ⟨global variables for µScheme+ 224e⟩+≡ (S358)
+◁224e</strong> · µScheme+ 的全局变量</p>
+<pre class="text"><code>extern bool optimize_tail_calls;
+extern bool show_high_stack_mark;</code></pre>
+<p>选项 <code>&amp;trace-stack</code> 触发对以下函数的调用：</p>
+<p><strong>225a. ⟨function prototypes for µScheme+ 224b⟩+≡ (S358) ◁224d
+225b ▷</strong> · µScheme+ 的函数原型</p>
+<pre class="text"><code>void stack_trace_init(int *countp);  // how many steps to show
+void stack_trace_current_expression(Exp e,   Env rho, Stack s);
+void stack_trace_current_value     (Value v, Env rho, Stack s);</code></pre>
+<p>代码说明：<code>stack_trace_init</code>
+的参数指向记录要显示多少步的计数器。</p>
+<p>为确定选项的值，解释器调用
+<code>getoption</code>。如果未设置该选项，<code>getoption</code> 返回
+<code>defaultval</code>。</p>
+<p><strong>225b. ⟨function prototypes for µScheme+ 224b⟩+≡ (S358) ◁225a
+225c ▷</strong> · µScheme+ 的函数原型</p>
+<pre class="text"><code>Value getoption(Name name, Env env, Value defaultval);</code></pre>
+<p>插桩函数在附录 M 中实现。</p>
+<h3 id="p249-b011">供第四章使用的诊断代码</h3>
+<p>µScheme+
+解释器不仅用于本章，也用于讲垃圾收集的第四章。为帮助调试垃圾收集器，解释器频繁调用
+<code>validate</code> 函数。只要实参 <code>v</code>
+表示有效的值，<code>validate(v)</code> 就返回 <code>v</code>。</p>
+<p><strong>225c. ⟨function prototypes for µScheme+ 224b⟩+≡ (S358) ◁225b
+231b ▷</strong> · µScheme+ 的函数原型</p>
+<pre class="text"><code>Value validate(Value v);</code></pre>
+<h2 id="p249-b015">3.6.2 抽象语法</h2>
+<p>定义的形式与 µScheme 完全一样。</p>
+<p><strong>225d. ⟨ast.t 225d⟩≡ 225e ▷</strong> · 抽象语法定义文件
+<code>ast.t</code></p>
+<pre class="text"><code>Def*  = VAL    (Name name, Exp exp)
+      | EXP    (Exp)
+      | DEFINE (Name name, Lambda lambda)
+
+XDef* = DEF    (Def)
+      | USE    (Name)
+      | TEST   (UnitTest)
+
+UnitTest* = CHECK_EXPECT (Exp check, Exp expect)
+          | CHECK_ASSERT (Exp)
+          | CHECK_ERROR  (Exp)</code></pre>
+<p>表达式分为四组。第一组包含 µScheme 中已有的形式：</p>
+<p><strong>225e. ⟨ast.t 225d⟩+≡ ◁225d 225f ▷</strong> · 抽象语法定义文件
+<code>ast.t</code></p>
+<pre class="text"><code>Exp* = LITERAL (Value)
+     | VAR     (Name)
+     | SET     (Name name, Exp exp)
+     | IFX     (Exp cond, Exp truex, Exp falsex)
+     | WHILEX  (Exp cond, Exp body)
+     | BEGIN   (Explist)
+     | LETX    (Letkeyword let, Namelist xs, Explist es, Exp body)
+     | LAMBDAX (Lambda)
+     | APPLY   (Exp fn, Explist actuals)</code></pre>
+<p>第二组包含新增的形式，它们都与控制有关：</p>
+<p><strong>225f. ⟨ast.t 225d⟩+≡ ◁225e 226a ▷</strong> · 抽象语法定义文件
+<code>ast.t</code></p>
+<pre class="text"><code>     | BREAKX
+     | CONTINUEX
+     | RETURNX    (Exp)
+     | THROW      (Name label, Exp exp)
+     | TRY_CATCH  (Exp body, Name label, Exp handler)
+     | LONG_LABEL (Name label, Exp body)
+     | LONG_GOTO  (Name label, Exp exp)</code></pre>
+<p>第三组包含两种只用于帧的形式：保存环境的帧以及孔。</p>
+<p><strong>226a. ⟨ast.t 225d⟩+≡ ◁225f 226c ▷</strong> · 抽象语法定义文件
+<code>ast.t</code></p>
+<pre class="text"><code>     | ENV (Env contents, SavedEnvTag tag)
+     | HOLE</code></pre>
+<p><strong>226b. ⟨type definitions for µScheme+ 223⟩+≡ (S358) ◁223 226d
+▷</strong> · µScheme+ 的类型定义</p>
+<pre class="text"><code>typedef enum { CALL, NONCALL } SavedEnvTag;</code></pre>
+<p>最后两种形式用来标记降低后的表达式。打印 <code>LOWERED</code>
+形式时显示其 <code>before</code> 分量，求值时则使用 <code>after</code>
+分量。<code>LOOPBACK</code>
+形式为第四章的垃圾收集器标记表达式；求值器对其内部内容求值。</p>
+<p><strong>226c. ⟨ast.t 225d⟩+≡ ◁226a</strong> · 抽象语法定义文件
+<code>ast.t</code></p>
+<pre class="text"><code>     | LOWERED (Exp before, Exp after)
+     | LOOPBACK (Exp)</code></pre>
+<h2 id="p250-b013">3.6.3 降低</h2>
+<p>表3.4（印刷页214）定义的降低变换还接收一个表中未显示的“降低上下文”参数。这个参数表示表达式是否出现在循环内、函数体内，或者同时处于两者之内。只有在适当的上下文中，才会降低
+<code>break</code>、<code>continue</code> 和 <code>return</code>
+运算符。</p>
+<p><strong>226d. ⟨type definitions for µScheme+ 223⟩+≡ (S358)
+◁226b</strong> · µScheme+ 的类型定义</p>
+<pre class="text"><code>typedef enum { LOOPCONTEXT = 0x01, FUNCONTEXT = 0x02 } LoweringContext;</code></pre>
+<p>对每一种可以包含表达式的语法形式——真正的定义、测试、扩展定义等——都定义一个降低函数。所有这些函数都调用降低表达式的
+<code>lower</code>。调用
+<code>lower(</code><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="italic"><mi>𝑐</mi><mi>𝑜</mi><mi>𝑛</mi><mi>𝑡</mi><mi>𝑒</mi><mi>𝑥</mi><mi>𝑡</mi></mstyle><mo>,</mo><mi>e</mi></mrow><annotation encoding="application/x-tex">\mathit{context},e</annotation></semantics></math><code>)</code>
+递归降低
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的所有子表达式。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的形式本身也需要降低，<code>lower</code> 就返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的 <code>LOWERED</code> 形式；否则返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>。代码较为重复，只是实现表3.4的规则，因此这里只展示两种情况，其余放在附录
+M。</p>
+<p><strong>226e. ⟨definition of private function lower 226e⟩≡
+(S350g)</strong> · 私有函数 <code>lower</code> 的定义</p>
+<pre class="text"><code>static Exp lower(LoweringContext c, Exp e) {
+    switch (e-&gt;alt) {
+    case SET:
+        e-&gt;set.exp = lower(c, e-&gt;set.exp);
+        return e;
+    case BREAKX:
+        if (c &amp; LOOPCONTEXT)
+            return mkLowered(e, mkLongGoto(strtoname(&quot;:break&quot;),
+                             mkLiteral(falsev)));
+        else
+            othererror(&quot;Lowering error: %e appeared outside of any loop&quot;, e);
+    ⟨other cases for lowering expression e S351f⟩
+    }
+}</code></pre>
+<p>代码说明：内嵌片段 S351f 按表达式其余形式给出降低代码。</p>
+<h2 id="p251-b002">3.6.4 求值器的结构与不变量</h2>
+<p>与第一、二章一样，操作语义的主要判断——状态转移
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mi>/</mi><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mi>′</mi><mi>/</mi><mi>v</mi><mi>′</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo>,</mo><mi>S</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e/v,\rho,\sigma,S\rangle\to\langle e&#39;/v&#39;,\rho&#39;,\sigma&#39;,S&#39;\rangle</annotation></semantics></math>——由函数
+<code>eval</code> 实现。它从表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+和空栈
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
+开始，反复进行转移，直到当前项为值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+且栈重新为空，然后返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>。<code>eval</code>
+的基本不变量如下：</p>
+<ul>
+<li><p>环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+始终保存在 <code>env</code> 中，栈始终保存在 <code>evalstack</code>
+中。作为状态转移的一部分，原地修改这两个变量，分别保存
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">S&#39;</annotation></semantics></math>。</p></li>
+<li><p>栈不为空时，局部变量 <code>fr</code>（frame
+的缩写）指向最新的帧，即“栈顶”。</p></li>
+<li><p>当前项为表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+时，它保存在参数 <code>e</code> 中，状态转移从标号 <code>exp</code>
+开始。</p></li>
+<li><p>当前项为值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+时，它保存在局部变量 <code>v</code> 中，状态转移从标号
+<code>value</code> 开始。</p></li>
+<li><p>每次状态转移都以 <code>goto exp</code> 或 <code>goto value</code>
+结束。在 <code>goto</code> 之前，把 <code>e</code> 或 <code>v</code>
+设为下一状态的当前项。同时设置变量 <code>env</code> 和
+<code>evalstack</code>。</p></li>
+</ul>
+<p><strong>227a. ⟨eval-stack.c 227a⟩≡ 238 ▷</strong> ·
+基于求值栈的源文件 <code>eval-stack.c</code></p>
+<pre class="text"><code>Value eval(Exp e, Env env) {
+    Value v;
+    Frame *fr;
+    ⟨definition of static Exp hole, which always has a hole S357c⟩
+    static Stack evalstack;
+
+    ⟨ensure that evalstack is initialized and empty S344b⟩
+    ⟨use the options in env to initialize the instrumentation S346e⟩
+
+    exp:
+        stack_trace_current_expression(e, env, evalstack);
+        ⟨take a step from state ⟨e, ρ, σ, S⟩ 228a⟩
+        assert(0);
+    value:
+        stack_trace_current_value(v, env, evalstack);
+        v = validate(v);
+        ⟨if evalstack is empty, return v; otherwise step from state ⟨v, ρ, σ, fr :: S⟩ 227b⟩
+        assert(0);
+}</code></pre>
+<p>代码说明：内嵌片段定义作为孔使用的静态
+<code>Exp</code>，保证求值栈已初始化且为空，并从 <code>env</code>
+读取插桩选项。随后按当前项是表达式还是值，分别转入相应的求值片段。</p>
+<p><strong>227b. ⟨if evalstack is empty, return v; otherwise step from
+state
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖿</mi><mi>𝗋</mi></mstyle><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle v,\rho,\sigma,\mathsf{fr} :: S\rangle</annotation></semantics></math>
+227b⟩≡ (227a)</strong> ·
+求值栈为空时返回当前值，否则从含栈顶帧的值状态转移</p>
+<pre class="text"><code>fr = topframe(evalstack);
+if (fr == NULL) {
+    ⟨if show_high_stack_mark is set, show maximum stack size S346g⟩
+    return v;
+} else {
+    ⟨take a step from state ⟨v, ρ, σ, fr :: S⟩ 228b⟩
+}</code></pre>
+<p>代码说明：设置 <code>show_high_stack_mark</code>
+时会显示栈的峰值帧数。栈非空时从当前值和栈顶帧继续转移。</p>
+<p>当前项为表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+时，µScheme+ 的22种表达式形式中有13种是合法的。</p>
+<p><strong>228a. ⟨take a step from state
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma,S\rangle</annotation></semantics></math>
+228a⟩≡ (227a)</strong> · 从表达式状态转移一步</p>
+<pre class="text"><code>switch (e-&gt;alt) {
+case LITERAL: ⟨start e-&gt;literal and step to the next state 229c⟩
+case VAR:     ⟨start e-&gt;var and step to the next state 229d⟩
+case SET:     ⟨start e-&gt;set and step to the next state 230a⟩
+case IFX:     ⟨start e-&gt;ifx and step to the next state 230c⟩
+case LETX:
+    if (⟨e-&gt;letx contains no bindings 234b⟩) {
+         ⟨continue by evaluating the body of the let or letrec 234c⟩
+    } else {
+        switch (e-&gt;letx.let) {
+           case LET:     ⟨start LET e-&gt;letx and step to the next state 234d⟩
+           case LETSTAR: goto want_lowered;
+           case LETREC:  ⟨start LETREC e-&gt;letx and step to the next state 235a⟩
+           default: assert(0);
+        }
+    }
+case LAMBDAX:    ⟨start e-&gt;lambdax and step to the next state 229e⟩
+case APPLY:      ⟨start e-&gt;apply and step to the next state 232c⟩
+case RETURNX:    ⟨start e-&gt;returnx and step to the next state 237c⟩
+case LONG_LABEL: ⟨start e-&gt;long_label and step to the next state 236d⟩
+case LONG_GOTO:  ⟨start e-&gt;long_goto and step to the next state 237a⟩
+case LOWERED:    ⟨replace e with its lowered form and continue in this state 229a⟩
+case LOOPBACK:   ⟨look inside LOOPBACK and continue in this state 229b⟩
+case WHILEX: case BEGIN: case BREAKX: case CONTINUEX:
+case THROW: case TRY_CATCH:
+want_lowered:   runerror(&quot;internal error: expression %e not lowered&quot;, e);
+⟨expression-evaluation cases for forms that appear only as frames S357a⟩
+}</code></pre>
+<p>代码说明：内嵌片段分别开始处理各表达式形式，或在空绑定时直接求值
+<code>let</code> / <code>letrec</code> 的主体。对 LOWERED
+用降低后的形式继续，对 LOOPBACK 取出内部表达式继续。片段 S357a
+处理只能作帧的形式。</p>
+<p>空 <code>LETX</code> 形式中没有放孔的位置，因此单独处理。</p>
+<p>当前项为值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+时，µScheme+ 的22种表达式形式中有9种可以合法地作为栈上最新的（栈顶）帧
+<code>fr</code>。</p>
+<p><strong>228b. ⟨take a step from state
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖿</mi><mi>𝗋</mi></mstyle><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle v,\rho,\sigma,\mathsf{fr} :: S\rangle</annotation></semantics></math>
+228b⟩≡ (227b)</strong> · 从含栈顶帧的值状态转移一步</p>
+<pre class="text"><code>switch (fr-&gt;form.alt) {
+case SET:   ⟨fill hole in fr-&gt;form.set and step to the next state 230b⟩
+case IFX:   ⟨fill hole in fr-&gt;form.ifx and step to the next state 231a⟩
+case APPLY: ⟨fill hole in fr-&gt;form.apply and step to the next state 233a⟩
+case LETX:
+    switch (fr-&gt;form.letx.let) {
+       case LET:     ⟨continue with let frame fr-&gt;form.letx 235b⟩
+       case LETSTAR: goto want_lowered;
+       case LETREC:  ⟨continue with letrec frame fr-&gt;form.letx 236a⟩
+       default:      assert(0);
+    }
+case ENV:   ⟨restore env from fr-&gt;form.env, pop the stack, and step 236c⟩
+case RETURNX:    ⟨return v from the current function (left as exercise)⟩
+case LONG_GOTO:  ⟨unwind v to the nearest matching long-label 237b⟩
+case LONG_LABEL: ⟨pop the stack and step to the next state 236e⟩
+⟨cases for forms that never appear as frames S357b⟩
+}</code></pre>
+<p>代码说明：内嵌片段分别填孔、继续处理局部绑定帧、恢复环境、从当前函数返回（留作练习）、展开至匹配标号，或弹出标号帧。片段
+S357b 处理从不作帧的形式。</p>
+<p>下面实现各状态的动作，先处理那些不查看栈的最简单形式。</p>
+<h2 id="p253-b002">3.6.5 解释不改变栈的形式</h2>
+<p>对已经降低的表达式求值，只需用降低后的形式替换它，不改变栈。</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p253-b004.png"
+alt="LOWER" /></span></p>
+<p>图解：LOWER（降低）以表达式可降低为另一形式为前提。转移只替换当前项，保持环境、存储与栈。</p>
+<p><strong>229a. ⟨replace e with its lowered form and continue in this
+state 229a⟩≡ (228a)</strong> · 把 <code>e</code>
+替换为降低后的形式，继续处理当前状态</p>
+<pre class="text"><code>e = e-&gt;lowered.after;
+goto exp;</code></pre>
+<p>对带 <code>LOOPBACK</code>
+标记的表达式求值，只需用去掉标记的形式替换带标记的形式，不改变栈。（<code>LOOPBACK</code>
+标记仅供第四章的垃圾收集器使用。）</p>
+<p><strong>229b. ⟨look inside LOOPBACK and continue in this state 229b⟩≡
+(228a)</strong> · 取出 <code>LOOPBACK</code>
+内的表达式，继续处理当前状态</p>
+<pre class="text"><code>e = e-&gt;loopback;
+goto exp;</code></pre>
+<p>对字面量表达式求值，从表达式中取出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+并把它作为当前项，不改变栈。</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p253-b013.png"
+alt="SMALL-STEP-LITERAL" /></span></p>
+<p>图解：SMALL-STEP-LITERAL 从字面量取出值并设为当前项。</p>
+<p>机器必须转移到形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle v,\rho,\sigma,S\rangle</annotation></semantics></math>
+的状态。环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+和存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+不变，因此只需更新 <code>v</code> 并跳转到 <code>value</code>。</p>
+<p><strong>229c. ⟨start e-&gt;literal and step to the next state 229c⟩≡
+(228a)</strong> · 开始处理 <code>e-&gt;literal</code>，转入下一状态</p>
+<pre class="text"><code>v = e-&gt;literal;
+goto value;</code></pre>
+<p>对变量求值，查出它的值并把它作为当前项，不改变栈。</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p253-b019.png"
+alt="SMALL-STEP-VAR" /></span></p>
+<p>图解：SMALL-STEP-VAR
+要求名字在环境的定义域内，所绑定的位置也在存储的定义域内。转移后，该位置的内容就是当前项。</p>
+<p><strong>229d. ⟨start e-&gt;var and step to the next state 229d⟩≡
+(228a)</strong> · 开始处理 <code>e-&gt;var</code>，转入下一状态</p>
+<pre class="text"><code>if (find(e-&gt;var, env) == NULL)
+    runerror(&quot;variable %n not found&quot;, e-&gt;var);
+v = *find(e-&gt;var, env);
+goto value;</code></pre>
+<p>对 LAMBDA 求值，分配一个闭包并把它作为当前项，不改变栈。</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p253-b026.png"
+alt="SMALL-STEP-MKCLOSURE" /></span></p>
+<p>图解：SMALL-STEP-MKCLOSURE 要求形参两两不同，以 LAMBDA
+及当前环境构造闭包。</p>
+<p>解析 <code>e</code> 时确认形参
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">x_1,\ldots,x_n</annotation></semantics></math>
+彼此不同。</p>
+<p><strong>229e. ⟨start e-&gt;lambdax and step to the next state 229e⟩≡
+(228a)</strong> · 开始处理 <code>e-&gt;lambdax</code>，转入下一状态</p>
+<pre class="text"><code>v = mkClosure(e-&gt;lambdax, env);
+goto value;</code></pre>
+<h2 id="p253-b030">3.6.6 求值栈的内存管理</h2>
+<p>与上述规则不同，大多数小步规则都从一个栈转移到另一个栈。实现只保留一个栈，并原地更新它。由于栈包含帧，而帧又可能由程序中的表达式构造，因此更新帧时不能覆写程序的语法。而且帧也需要分配内存，最好比每次压栈前调用
+<code>malloc</code> 更高效。</p>
+<p><code>Stack</code>
+抽象同时满足这两种需求：它一次为一大块帧分配内存。帧的表示见片段224a中的
+<code>struct Frame</code>。其 <code>form</code> 字段不是指针，而是
+<code>struct Exp</code>，它的内存是 <code>Frame</code>
+的一部分。<code>pushframe</code>（片段224b）压入的也是
+<code>struct Exp</code>，而不是指向它的指针。例如，要压入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖨</mi><mi>𝖥</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mo>•</mo><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{IF}(\bullet,e_2,e_3)</annotation></semantics></math>
+这样的帧，解释器用 <code>mkIfStruct</code> 而非 <code>mkIf</code>
+构造新帧：</p>
+<p><code>pushframe(mkIfStruct(hole,</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math><code>), evalstack).</code></p>
+<p><code>mkIfStruct</code> 和 <code>pushframe</code>
+都不分配内存。这段代码在 <code>evalstack</code>
+拥有的内存中构造帧。因此，帧的任何字段都可以覆写，而不会影响构造该帧的原表达式。实现
+SET 和 IF 只需要这一技术。</p>
+<p>译注：原书说明和示例中写作
+<code>mkIfStruct</code>，同页片段230c中的构造函数名是
+<code>mkIfxStruct</code>。</p>
+<h2 id="p254-b006">3.6.7 解释压入单个帧的形式</h2>
+<p>对 SET 求值，先压入一帧，再对右侧表达式求值。</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p254-b008.png"
+alt="SMALL-STEP-ASSIGN" /></span></p>
+<p>图解：SMALL-STEP-ASSIGN
+要求变量已绑定，将待赋值的名字压入带孔的帧，并开始求值右侧表达式。</p>
+<p>为实现这一转移，机器压入帧
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖲</mi><mi>𝖤</mi><mi>𝖳</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{SET}(x,\bullet)</annotation></semantics></math>，更新
+<code>e</code>，然后跳到 <code>exp</code>。环境和存储都不变。</p>
+<p><strong>230a. ⟨start e-&gt;set and step to the next state 230a⟩≡
+(228a)</strong> · 开始处理 <code>e-&gt;set</code>，转入下一状态</p>
+<pre class="text"><code>if (find(e-&gt;set.name, env) == NULL)
+    runerror(&quot;set unbound variable %n&quot;, e-&gt;set.name);
+pushframe(mkSetStruct(e-&gt;set.name, hole), evalstack);
+e = e-&gt;set.exp;
+goto exp;</code></pre>
+<p>SET 由 FINISH-ASSIGN 规则完成。当最新的栈帧为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖲</mi><mi>𝖤</mi><mi>𝖳</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{SET}(x,\bullet)</annotation></semantics></math>
+时，机器把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+赋给
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>，完成
+SET，然后弹出该帧。</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p254-b017.png"
+alt="FINISH-ASSIGN" /></span></p>
+<p>图解：FINISH-ASSIGN
+找到环境为名字绑定的位置，将当前值写入存储，并弹出赋值帧。</p>
+<p><strong>230b. ⟨fill hole in fr-&gt;form.set and step to the next
+state 230b⟩≡ (228b)</strong> · 填入 <code>fr-&gt;form.set</code>
+的孔，转入下一状态</p>
+<pre class="text"><code>assert(fr-&gt;form.set.exp-&gt;alt == HOLE);
+assert(find(fr-&gt;form.set.name, env) != NULL);
+*find(fr-&gt;form.set.name, env) = validate(v);
+popframe(evalstack);
+goto value;</code></pre>
+<p>由于 <code>pushframe</code> 不分配内存，<code>popframe</code>
+也不必释放内存。</p>
+<p>IF 的实现与 SET 一样：对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖨</mi><mi>𝖥</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{IF}(e_1,e_2,e_3)</annotation></semantics></math>
+求值，先压入帧
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖨</mi><mi>𝖥</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mo>•</mo><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{IF}(\bullet,e_2,e_3)</annotation></semantics></math>，再对条件
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+求值。</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p254-b025.png"
+alt="SMALL-STEP-IF" /></span></p>
+<p>图解：SMALL-STEP-IF 把保存两个分支的 IF 帧压栈，开始求值条件。</p>
+<p><strong>230c. ⟨start e-&gt;ifx and step to the next state 230c⟩≡
+(228a)</strong> · 开始处理 <code>e-&gt;ifx</code>，转入下一状态</p>
+<pre class="text"><code>pushframe(mkIfxStruct(hole, e-&gt;ifx.truex, e-&gt;ifx.falsex), evalstack);
+e = e-&gt;ifx.cond;
+goto exp;</code></pre>
+<p>当最新的栈帧是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖨</mi><mi>𝖥</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mo>•</mo><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{IF}(\bullet,e_2,e_3)</annotation></semantics></math>
+时，机器根据 <code>v</code> 继续对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math>
+求值。</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p255-b003.png"
+alt="SMALL-STEP-IF-TRUE and SMALL-STEP-IF-FALSE" /></span></p>
+<p>图解：SMALL-STEP-IF-TRUE 与 SMALL-STEP-IF-FALSE 均弹出 IF
+帧。当前值等于布尔值假时转去求值假分支，其他值均选择真分支。</p>
+<p><strong>231a. ⟨fill hole in fr-&gt;form.ifx and step to the next
+state 231a⟩≡ (228b)</strong> · 填入 <code>fr-&gt;form.ifx</code>
+的孔，转入下一状态</p>
+<pre class="text"><code>assert(fr-&gt;form.ifx.cond-&gt;alt == HOLE);
+e = istrue(v) ? fr-&gt;form.ifx.truex : fr-&gt;form.ifx.falsex;
+popframe(evalstack);
+goto exp;</code></pre>
+<p>接下来是函数应用，它需要能够更新帧中表达式列表的基础设施。</p>
+<h2 id="p255-b011">3.6.8 更新帧内的表达式列表</h2>
+<p>APPLY 和 LET 表达式按顺序对表达式求值。通过反复执行类似印刷页219的
+SMALL-STEP-APPLY-NEXT-ARG 规则的转移，逐步累积值：把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖠</mi><mi>𝖯</mi><mi>𝖯</mi><mi>𝖫</mi><mi>𝖸</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mi>f</mi></msub><mo>,</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><mo>•</mo><mo>,</mo><msub><mi>e</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{APPLY}(v_f,v_1,\ldots,v_{i-1},\bullet,e_{i+1},\ldots,e_n)</annotation></semantics></math>
+这样的帧变成
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖠</mi><mi>𝖯</mi><mi>𝖯</mi><mi>𝖫</mi><mi>𝖸</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mi>f</mi></msub><mo>,</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><mi>v</mi><mo>,</mo><mo>•</mo><mo>,</mo><msub><mi>e</mi><mrow><mi>i</mi><mo>+</mo><mn>2</mn></mrow></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{APPLY}(v_f,v_1,\ldots,v_{i-1},v,\bullet,e_{i+2},\ldots,e_n)</annotation></semantics></math>。在原帧中，序列
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><mo>•</mo><mo>,</mo><msub><mi>e</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">v_1,\ldots,v_{i-1},\bullet,e_{i+1},\ldots,e_n</annotation></semantics></math>
+可以表示为一个 <code>Explist</code> 类型的值，其中表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mi>…</mi><msub><mi>e</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">e_{i+1}\ldots e_n</annotation></semantics></math>
+来自原始语法，而值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">v_1,\ldots,v_{i-1}</annotation></semantics></math>
+则表示为 LITERAL 表达式。函数 <code>transition_explist</code>
+完成转移：用 <code>v</code>
+覆写孔，在右边一个位置写入新孔，并返回被新孔覆写的表达式。这个表达式保存在静态内存中，因此后续调用
+<code>transition_explist</code> 会覆写先前的结果。</p>
+<p><strong>231b. ⟨function prototypes for µScheme+ 224b⟩+≡ (S358) ◁225c
+231c ▷</strong> · µScheme+ 的函数原型</p>
+<pre class="text"><code>Exp transition_explist(Explist es, Value v); // pointer to static memory</code></pre>
+<p>代码说明：返回的指针指向静态内存。</p>
+<p>当孔处于最右位置时，<code>transition_explist</code> 用 <code>v</code>
+覆写孔，然后返回 <code>NULL</code>。</p>
+<p>如何在第一个位置放孔来初始化帧呢？函数
+<code>head_replaced_with_hole</code> 与 <code>transition_explist</code>
+很相似：它在首位置放一个孔，并返回指向该位置原有表达式的指针。如果列表为空、没有首位置，就返回
+<code>NULL</code>。</p>
+<p><strong>231c. ⟨function prototypes for µScheme+ 224b⟩+≡ (S358) ◁231b
+231d ▷</strong> · µScheme+ 的函数原型</p>
+<pre class="text"><code>Exp head_replaced_with_hole(Explist es); // shares memory
+                                         // with transition_explist</code></pre>
+<p>代码说明：与 <code>transition_explist</code> 共用静态内存。</p>
+<p><code>transition_explist</code> 这样的函数有助于实现 APPLY、LET 和
+LETREC，但必须小心使用：若要覆写
+<code>Explist</code>，它就不能是语法中原来的
+<code>Explist</code>，必须是副本。首次压入包含该 <code>Explist</code>
+的帧时就应复制。例如，解释器压入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖠</mi><mi>𝖯</mi><mi>𝖯</mi><mi>𝖫</mi><mi>𝖸</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mo>•</mo><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{APPLY}(\bullet,e_1,\ldots,e_n)</annotation></semantics></math>
+这样的帧时，用 <code>copyEL</code> 复制表达式列表：</p>
+<p><code>pushframe(mkApplyStruct(mkHole(), copyEL(</code><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">e_1,\ldots,e_n</annotation></semantics></math><code>)), evalstack).</code></p>
+<p>函数 <code>copyEL</code> 复制表达式列表；解释器用完副本后，由
+<code>freeEL</code> 回收内存。</p>
+<p><strong>231d. ⟨function prototypes for µScheme+ 224b⟩+≡ (S358) ◁231c
+232a ▷</strong> · µScheme+ 的函数原型</p>
+<pre class="text"><code>Explist copyEL(Explist es);
+void    freeEL(Explist es);</code></pre>
+<p>解释器弹出含有 <code>Explist</code> 副本的帧时，会调用
+<code>freeEL</code>。</p>
+<p>当 <code>Explist</code> 出现在 APPLY、LET 或 LETREC
+帧中时，每个元素都经历三个状态：</p>
+<ol type="1">
+<li><p>最初，它指向新分配的内存，其中存有原表达式语法的副本。</p></li>
+<li><p>在某一时刻，把语法复制到静态内存，并把元素自身的内存覆写为一个孔。</p></li>
+<li><p>最后，把元素自身的内存覆写为原表达式的求值结果。</p></li>
+</ol>
+<p>所有元素都达到最终状态后，<code>Explist</code>
+中就只剩字面量，可以转换成值列表：</p>
+<p><strong>232a. ⟨function prototypes for µScheme+ 224b⟩+≡ (S358) ◁231d
+232b ▷</strong> · µScheme+ 的函数原型</p>
+<pre class="text"><code>Valuelist asLiterals(Explist es);
+Value     asLiteral (Exp e);</code></pre>
+<p>函数 <code>asLiteral</code> 完成同样的转换，不过针对单个
+<code>Exp</code>。由于 <code>asLiterals</code> 必须分配内存，我提供了
+<code>freeVL</code> 来释放 <code>asLiterals</code> 分配的内存。</p>
+<p><strong>232b. ⟨function prototypes for µScheme+ 224b⟩+≡ (S358)
+◁232a</strong> · µScheme+ 的函数原型</p>
+<pre class="text"><code>void freeVL(Valuelist vs);</code></pre>
+<p>有了这些工具，就能解释按顺序对多个表达式求值的形式。</p>
+<h2 id="p256-b015">3.6.9 解释按顺序对表达式求值的形式</h2>
+<h3 id="p256-b016">函数应用</h3>
+<p>对函数应用求值，压入一个以孔替换函数表达式的 APPLY
+帧，然后开始对函数表达式求值。</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p256-b018.png"
+alt="SMALL-STEP-APPLY" /></span></p>
+<p>图解：SMALL-STEP-APPLY
+把函数位置替换为孔，压入所得帧，开始求值函数表达式。</p>
+<p>正如上一小节所述，帧中的实参列表 <code>actuals</code>
+必须是原语法中相应列表的副本。</p>
+<p><strong>232c. ⟨start e-&gt;apply and step to the next state 232c⟩≡
+(228a)</strong> · 开始处理 <code>e-&gt;apply</code>，转入下一状态</p>
+<pre class="text"><code>pushframe(mkApplyStruct(mkHole(), copyEL(e-&gt;apply.actuals)), evalstack);
+topframe(evalstack)-&gt;syntax = e;
+e = e-&gt;apply.fn;
+goto exp;</code></pre>
+<p>当最新的栈帧为 APPLY 时，下次状态转移由以下三条规则之一决定：</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p256-b025.png"
+alt="SMALL-STEP-APPLY-FIRST-ARG, SMALL-STEP-APPLY-NEXT-ARG, and SMALL-STEP-APPLY-LAST-ARG" /></span></p>
+<p>图解：SMALL-STEP-APPLY-FIRST-ARG
+用函数值填孔，开始求值第一个实参。SMALL-STEP-APPLY-NEXT-ARG
+填入当前实参值，再把孔右移并求值下一个实参。SMALL-STEP-APPLY-LAST-ARG
+在最后一个实参求值后应用闭包，要求为形参分配存储中尚未使用且彼此不同的位置，保存调用者环境，在扩展后的闭包环境中求值函数体。</p>
+<p>采用哪一条规则由孔的位置决定，分为函数位置、中间实参位置和最后的实参位置。此外还有语义中未给出的一种情况：实参列表可能为空。</p>
+<p><strong>233a. ⟨fill hole in fr-&gt;form.apply and step to the next
+state 233a⟩≡ (228b)</strong> · 填入 <code>fr-&gt;form.apply</code>
+的孔，转入下一状态</p>
+<pre class="text"><code>if (fr-&gt;form.apply.fn-&gt;alt == HOLE) {  // Small-Step-Apply-First-Arg
+    *fr-&gt;form.apply.fn = mkLiteralStruct(v);
+    e = head_replaced_with_hole(fr-&gt;form.apply.actuals);
+    if (e)
+        goto exp;                           // Small-Step-Apply-First-Arg
+    else
+        goto apply_last_arg;                // empty list of arguments
+} else {
+    e = transition_explist(fr-&gt;form.apply.actuals, v);
+    if (e)
+        goto exp;                           // Small-Step-Apply-Next-Arg
+    else goto
+        apply_last_arg;                     // Small-Step-Apply-Last-Arg
+}
+apply_last_arg:   // Small-Step-Apply-Last-Arg (or no arguments)
+    ⟨apply fr-&gt;form&#39;s fn to its actuals; free memory; step to next state 233b⟩</code></pre>
+<p>代码说明：注释分别标明开始求值首个实参、开始求值下一个实参及处理最后一个实参的规则分支。实参列表为空也进入
+<code>apply_last_arg</code>。</p>
+<p>把覆写后的 <code>fr-&gt;form.apply.actuals</code> 和
+<code>fr-&gt;form.apply.fn</code>
+转换成值后，就释放它们的内存，弹出帧，并应用函数。</p>
+<p><strong>233b. ⟨apply fr-&gt;form’s fn to its actuals; free memory;
+step to next state 233b⟩≡ (233a)</strong> ·
+把帧中的函数应用于实参，释放内存，转入下一状态</p>
+<pre class="text"><code>{
+    Value     fn = asLiteral (fr-&gt;form.apply.fn);
+    Valuelist vs = asLiterals(fr-&gt;form.apply.actuals);
+    free  (fr-&gt;form.apply.fn);
+    freeEL(fr-&gt;form.apply.actuals);
+
+    popframe(evalstack);
+
+    switch (fn.alt) {
+    case PRIMITIVE:
+        ⟨apply fn.primitive to vs and step to the next state 233c⟩
+    case CLOSURE:
+        ⟨save env; bind vs to fn.closure&#39;s formals; step to evaluation of fn&#39;s body 234a⟩
+    default:
+        runerror(&quot;%e evaluates to non-function %v in %e&quot;,
+                 fr-&gt;syntax-&gt;apply.fn, fn, fr-&gt;syntax);
+    }
+}</code></pre>
+<p>代码说明：<code>PRIMITIVE</code>
+分支直接应用原语。<code>CLOSURE</code>
+分支先保存环境、绑定闭包形参，再对函数体求值。</p>
+<p>原语按通常方式应用。</p>
+<p><strong>233c. ⟨apply fn.primitive to vs and step to the next state
+233c⟩≡ (233b)</strong> · 把 <code>fn.primitive</code> 应用于
+<code>vs</code>，转入下一状态</p>
+<pre class="text"><code>v = fn.primitive.function(fr-&gt;syntax, fn.primitive.tag, vs);
+freeVL(vs);
+goto value;</code></pre>
+<p>闭包也按照通常方式应用，依据以下规则：</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p257-b041.png"
+alt="SMALL-STEP-APPLY-LAST-ARG" /></span></p>
+<p>图解：SMALL-STEP-APPLY-LAST-ARG
+把各实参写入对应的新位置，随后在扩展后的闭包环境中求值函数体。保存调用者环境的帧带
+CALL 标签。</p>
+<p>译注：同 §3.5
+一样，原图进入函数体时使用带下标的新存储记号，规则内没有另行说明它与转移前记号的关系。</p>
+<p>对闭包体求值之前，先把环境保存在栈上。</p>
+<p><strong>234a. ⟨save env; bind vs to fn.closure’s formals; step to
+evaluation of fn’s body 234a⟩≡ (233b)</strong> · 保存环境，以
+<code>vs</code> 绑定闭包形参，转入函数体求值</p>
+<pre class="text"><code>{
+    Namelist xs = fn.closure.lambda.formals;
+
+    checkargc(e, lengthNL(xs), lengthVL(vs));
+    pushenv_opt(env, CALL, evalstack);
+    env = bindalloclist(xs, vs, fn.closure.env);
+    e   = fn.closure.lambda.body;
+    freeVL(vs);
+    goto exp;
+}</code></pre>
+<h3 id="p258-b014">解释 LET 和 LETREC</h3>
+<p>对没有绑定的 LET 或 LETREC 求值，只需在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中对其主体求值。</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p258-b016.png"
+alt="EMPTY-LET" /></span></p>
+<p>图解：EMPTY-LET 直接转向空绑定的 LET
+主体，沿用当前环境与存储。原图使用双下箭头和无栈的三元组。下面的代码也在没有绑定的
+LETREC 中直接对主体求值。</p>
+<p><strong>234b. ⟨e-&gt;letx contains no bindings 234b⟩≡ (228a)</strong>
+· 检查 <code>e-&gt;letx</code> 是否没有绑定</p>
+<pre class="text"><code>e-&gt;letx.xs == NULL &amp;&amp; e-&gt;letx.es == NULL</code></pre>
+<p><strong>234c. ⟨continue by evaluating the body of the let or letrec
+234c⟩≡ (228a)</strong> · 继续求值 <code>let</code> 或
+<code>letrec</code> 的主体</p>
+<pre class="text"><code>e = e-&gt;letx.body;
+goto exp;</code></pre>
+<p>对非空 LET 表达式求值，先压入一个以孔替换第一个右侧表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+的帧，再开始对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+求值。</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p258-b023.png"
+alt="SMALL-STEP-LET" /></span></p>
+<p>图解：SMALL-STEP-LET
+要求绑定的名字互异。把第一个右侧表达式替换为孔，将所得帧压栈，同时开始求值该表达式。</p>
+<p>帧由 <code>e-&gt;letx.es</code> 的副本构造，并通过调用
+<code>head_replaced_with_hole</code> 在副本中插入孔。</p>
+<p><strong>234d. ⟨start LET e-&gt;letx and step to the next state 234d⟩≡
+(228a)</strong> · 开始处理 <code>e-&gt;letx</code> 的 LET
+情形，转入下一状态</p>
+<pre class="text"><code>pushframe(mkLetxStruct(e-&gt;letx.let, e-&gt;letx.xs,
+                       copyEL(e-&gt;letx.es), e-&gt;letx.body),
+          evalstack);
+fr = topframe(evalstack);
+e  = head_replaced_with_hole(fr-&gt;form.letx.es);
+assert(e);
+goto exp;</code></pre>
+<p>LETREC 几乎与 LET 相同：</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p258-b035.png"
+alt="SMALL-STEP-LETREC" /></span></p>
+<p>图解：SMALL-STEP-LETREC 要求名字互异且右侧表达式均为
+LAMBDA。为每个名字分配不同的全新位置，以未指定值初始化，压入带 NONCALL
+标签的环境帧以保存原环境，再在扩展后的环境中求值第一个右侧表达式。</p>
+<p>对 LETREC
+求值，先把环境保存在栈上，再用新鲜位置扩展环境，并给这些位置未指定的值。然后，像
+LET 一样压入 LETREC
+帧，用孔替换第一个右侧表达式，并开始对它求值。与第二章一样，在解析时确认各右侧表达式都是
+LAMBDA。</p>
+<p><strong>235a. ⟨start LETREC e-&gt;letx and step to the next state
+235a⟩≡ (228a)</strong> · 开始处理 <code>e-&gt;letx</code> 的 LETREC
+情形，转入下一状态</p>
+<pre class="text"><code>pushenv_opt(env, NONCALL, evalstack);
+⟨bind every name in e-&gt;letx.xs to an unspecified value in env S357d⟩
+pushframe(mkLetxStruct(e-&gt;letx.let, e-&gt;letx.xs,
+                       copyEL(e-&gt;letx.es), e-&gt;letx.body),
+          evalstack);
+fr = topframe(evalstack);
+e  = head_replaced_with_hole(fr-&gt;form.letx.es);
+assert(e);
+goto exp;</code></pre>
+<p>代码说明：内嵌片段将 <code>e-&gt;letx.xs</code>
+的每个名字绑定到环境中新分配的位置，各位置先存入未指定值。</p>
+<p>正在求值的 LET 表达式受以下规则约束：</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p259-b013.png"
+alt="SMALL-STEP-NEXT-LET-EXP and SMALL-STEP-LET-BODY" /></span></p>
+<p>图解：SMALL-STEP-NEXT-LET-EXP
+保存当前结果、右移孔并求值下一个右侧表达式。SMALL-STEP-LET-BODY
+为各名字分配互异的新位置，在存储中写入已求出的值，压入带 NONCALL
+标签的环境帧，然后在扩展后的环境中求值主体。</p>
+<p>译注：同 §3.5 一样，图中在进入 LET
+主体时为存储及最后一个右侧表达式的值使用了带下标的记号。规则内没有将其与转移前的相应记号联系起来。</p>
+<p>这两条规则均由 <code>transition_explist</code> 实现，它把
+<code>v</code> 放入孔中并移动孔。但孔在最后一个位置时，实现
+SMALL-STEP-LET-BODY 规则比较棘手。在弹出帧
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖤</mi><mi>𝖳</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>,</mo><mo>•</mo><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{LET}(\langle x_1,v_1,\ldots,x_n,\bullet\rangle,e)</annotation></semantics></math>
+之前，要先取出用于更新环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+的名字
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">x_1,\ldots,x_n</annotation></semantics></math>。弹出
+LET 帧之后，又必须把原来的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+保存在栈上。代码中的编号注释显示了这些步骤。</p>
+<p><strong>235b. ⟨continue with let frame fr-&gt;form.letx 235b⟩≡
+(228b)</strong> · 继续处理 <code>fr-&gt;form.letx</code> 的
+<code>let</code> 帧</p>
+<pre class="text"><code>e = transition_explist(fr-&gt;form.letx.es, v);
+if (e) {         // Small-Step-Next-Let-Exp
+    goto exp;
+} else {         // Small-Step-Let-Body
+    Namelist xs  = fr-&gt;form.letx.xs;       // 1. Remember x&#39;s and v&#39;s
+    Explist  es  = fr-&gt;form.letx.es;
+    Valuelist vs = asLiterals(es);
+    e = fr-&gt;form.letx.body;                // 2. Update e
+    popframe(evalstack);                   // 3. Pop the LET frame
+    pushenv_opt(env, NONCALL, evalstack);  // 4. Push env
+    env = bindalloclist(xs, vs, env);      // 5. Make new env
+    freeEL(es);                            // 6. Recover memory
+    freeVL(vs);
+    goto exp;                              // 7. Step to next state
+}</code></pre>
+<p>代码说明：两个分支分别对应求值下一个右侧表达式和开始求值 LET
+主体。编号注释标明代码中的执行顺序，依次是记下名字和值、更新
+<code>e</code>、弹出 LET
+帧、压入旧环境、建立新环境、释放内存、转入下一状态。</p>
+<p>LETREC
+中的表达式已经在扩展后的环境中求值，因此最后一个表达式求值完成后，在对主体求值之前只需更新存储。</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p259-b038.png"
+alt="SMALL-STEP-NEXT-LETREC-EXP and SMALL-STEP-LETREC-BODY" /></span></p>
+<p>图解：SMALL-STEP-NEXT-LETREC-EXP
+保存当前结果，把孔移到下一个右侧表达式处并开始对它求值。SMALL-STEP-LETREC-BODY
+将各右侧表达式的值写入事先绑定的位置，然后在当前环境中求值主体。</p>
+<p><strong>236a. ⟨continue with letrec frame fr-&gt;form.letx 236a⟩≡
+(228b)</strong> · 继续处理 <code>fr-&gt;form.letx</code> 的
+<code>letrec</code> 帧</p>
+<pre class="text"><code>e = transition_explist(fr-&gt;form.letx.es, v);
+if (e) {  // Small-Step-Next-Letrec-Exp
+    goto exp;
+} else {  // Small-Step-Letrec-Body
+    ⟨put values in fr-&gt;form.letx.es in locations bound to fr-&gt;form.letx.xs 236b⟩;
+    freeEL(fr-&gt;form.letx.es);
+    e = fr-&gt;form.letx.body;
+    popframe(evalstack);
+    goto exp;
+}</code></pre>
+<p>代码说明：两个分支分别对应求值下一个右侧表达式和开始求值 LETREC
+主体。后一分支的内嵌片段将各右侧表达式的值写入对应名字已绑定的位置。</p>
+<p><strong>236b. ⟨put values in fr-&gt;form.letx.es in locations bound
+to fr-&gt;form.letx.xs 236b⟩≡ (236a)</strong> · 把
+<code>fr-&gt;form.letx.es</code> 中的值写入
+<code>fr-&gt;form.letx.xs</code> 中各名字所绑定的位置</p>
+<pre class="text"><code>{
+    Namelist xs = fr-&gt;form.letx.xs;
+    Explist  es = fr-&gt;form.letx.es;
+    while (es || xs) {
+        assert(es &amp;&amp; xs);
+        assert(find(xs-&gt;hd, env));
+        *find(xs-&gt;hd, env) = asLiteral(es-&gt;hd);
+        es = es-&gt;tl;
+        xs = xs-&gt;tl;
+    }
+}</code></pre>
+<p>LET 和 APPLY 形式都把环境保存在栈上。当最新的栈帧为 ENV
+时，把保存的环境赋给 <code>env</code>
+来恢复它。在此上下文中忽略标签。</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p260-b026.png"
+alt="SMALL-STEP-RESTORE-ENVIRONMENT" /></span></p>
+<p>图解：SMALL-STEP-RESTORE-ENVIRONMENT 弹出 ENV
+帧并恢复其中保存的环境，保持当前值及存储。</p>
+<p><strong>236c. ⟨restore env from fr-&gt;form.env, pop the stack, and
+step 236c⟩≡ (228b)</strong> · 从 <code>fr-&gt;form.env</code>
+恢复环境，弹栈并转移</p>
+<pre class="text"><code>env = fr-&gt;form.env.contents;
+popframe(evalstack);
+goto value;</code></pre>
+<h2 id="p260-b031">3.6.10 解释控制运算符</h2>
+<p>在 <code>eval</code> 中只解释
+<code>long-label</code>、<code>long-goto</code> 和 <code>return</code>
+形式。其他控制运算符通过降低实现。</p>
+<p>对标号求值，先把当前环境和标号保存在栈上，再对主体求值。</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p260-b033.png"
+alt="LABEL" /></span></p>
+<p>图解：LABEL 依次压入保存环境的 NONCALL 帧和带孔的 LONG-LABEL
+帧，再求值标号的主体。</p>
+<p><strong>236d. ⟨start e-&gt;long_label and step to the next state
+236d⟩≡ (228a)</strong> · 开始处理
+<code>e-&gt;long_label</code>，转入下一状态</p>
+<pre class="text"><code>pushenv_opt(env, NONCALL, evalstack);
+pushframe(mkLongLabelStruct(e-&gt;long_label.label, hole), evalstack);
+e = e-&gt;long_label.body;
+goto exp;</code></pre>
+<p>当最新的栈帧是 LONG-LABEL 时，直接把它弹出。</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p260-b040.png"
+alt="LABEL-UNUSED" /></span></p>
+<p>图解：LABEL-UNUSED 在主体正常求值后弹出 LONG-LABEL
+帧，保持当前值、环境及存储。</p>
+<p><strong>236e. ⟨pop the stack and step to the next state 236e⟩≡
+(228b)</strong> · 弹栈并转入下一状态</p>
+<pre class="text"><code>popframe(evalstack);
+goto value;</code></pre>
+<p>标号的作用是作为 LONG-GOTO 的目标。对 LONG-GOTO 求值，先压入
+LONG-GOTO 帧，再对主体求值。（另一种语义见练习12。）</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p261-b003.png"
+alt="GOTO" /></span></p>
+<p>图解：GOTO 先压入记有目标标号的 LONG-GOTO
+帧，再求值要传给目标的表达式。</p>
+<p><strong>237a. ⟨start e-&gt;long_goto and step to the next state
+237a⟩≡ (228a)</strong> · 开始处理
+<code>e-&gt;long_goto</code>，转入下一状态</p>
+<pre class="text"><code>pushframe(mkLongGotoStruct(e-&gt;long_goto.label, hole), evalstack);
+e = e-&gt;long_goto.exp;
+goto exp;</code></pre>
+<p>LONG-GOTO 的主体求值完毕且最新的栈帧为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖦</mi><mi>𝖮</mi><mi>𝖳</mi><mi>𝖮</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mo>,</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{LONG\text{-}GOTO}(L,\bullet)</annotation></semantics></math>
+后，机器开始寻找目标标号。它使用这两条规则：</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p261-b009.png"
+alt="GOTO-UNWIND and GOTO-TRANSFER" /></span></p>
+<p>图解：若 LONG-GOTO 帧下方的帧与目标标号不匹配，GOTO-UNWIND
+丢弃下方帧，保留 LONG-GOTO 帧以继续寻找目标。GOTO-TRANSFER
+找到匹配的标号帧后，弹出 LONG-GOTO 帧和标号帧，完成转移。</p>
+<p>为实现这些规则，解释器弹栈，并使 <code>fr</code>
+指向原来紧靠栈顶的帧。如果 <code>fr</code> 指向标号
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>，就连它也弹出，控制转移完成。否则，用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖦</mi><mi>𝖮</mi><mi>𝖳</mi><mi>𝖮</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mo>,</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{LONG\text{-}GOTO}(L,\bullet)</annotation></semantics></math>
+覆写 <code>*fr</code>，相当于在展开栈时丢弃一帧，然后继续求值。</p>
+<p><strong>237b. ⟨unwind v to the nearest matching long-label 237b⟩≡
+(228b)</strong> · 携值 <code>v</code> 展开栈，直到最近的匹配标号</p>
+<pre class="text"><code>{ Name label = fr-&gt;form.long_goto.label;
+  popframe(evalstack);        // remove the LONG_GOTO frame
+  fr = topframe(evalstack);   // fr now points to the next youngest frame
+  if (fr == NULL) {
+      runerror(&quot;long-goto %n with no active long-label for %n&quot;,
+               label, label);
+  } else if (fr-&gt;form.alt == LONG_LABEL &amp;&amp;
+             fr-&gt;form.long_label.label == label) {
+      popframe(evalstack);
+      goto value;
+  } else {
+      fr-&gt;form = mkLongGotoStruct(label, hole);
+      goto value;
+  }
+}</code></pre>
+<p>代码说明：首先弹出 LONG_GOTO 帧，然后让 <code>fr</code>
+指向新的栈顶帧。</p>
+<p>像 <code>long-goto</code> 一样，<code>return</code>
+先压入一帧，再对它的表达式求值。</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p261-b030.png"
+alt="RETURN" /></span></p>
+<p>图解：RETURN 在求值返回表达式前压入带孔的返回帧。</p>
+<p><strong>237c. ⟨start e-&gt;returnx and step to the next state 237c⟩≡
+(228a)</strong> · 开始处理 <code>e-&gt;returnx</code>，转入下一状态</p>
+<pre class="text"><code>pushframe(mkReturnxStruct(hole), evalstack);
+e = e-&gt;returnx;
+goto exp;</code></pre>
+<p><code>return</code> 的表达式求值完毕且最新的栈帧为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖱</mi><mi>𝖤</mi><mi>𝖳</mi><mi>𝖴</mi><mi>𝖱</mi><mi>𝖭</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{RETURN}(\bullet)</annotation></semantics></math>
+后，机器展开栈，直到找到带 <code>CALL</code> 标签的 ENV
+帧。实现留给读者，作为练习20。</p>
+<p><strong>237d. ⟨return v from the current function [[prototype]]
+237d⟩≡</strong> · 从当前函数返回 <code>v</code>（原型）</p>
+<pre class="text"><code>runerror(&quot;Implementation of (return e) is left as an exercise&quot;);</code></pre>
+<h2 id="p262-b003">3.6.11 实现正确尾调用</h2>
+<p>环境帧带有标签，以便优化尾调用（§2.14.2，印刷页170）。这一优化保证：在尾语境中被调用的函数复用调用者的栈空间。尾语境由函数体的语法结构确定，但其中的表达式是在动态上下文，即运行时机器状态中求值的；此时栈顶保存一个或多个
+ENV 帧，其中至少一个带 <code>CALL</code> 标签（练习16）。</p>
+<p>用本章语义很容易表述尾调用优化：如果求值栈永不保存连续的 ENV
+帧，尾调用就得到了优化。例如，任何形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho_2,\mathsf{CALL}) :: \mathsf{ENV}(\rho_1,\mathsf{CALL}) :: S</annotation></semantics></math>
+的求值栈都应优化为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho_1,\mathsf{CALL}) :: S</annotation></semantics></math>。（环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\rho_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\rho_2</annotation></semantics></math>
+按压栈顺序编号。）因此，如果最新的栈帧为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho_1,\mathsf{CALL})</annotation></semantics></math>，解释器就不压入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho_2,\mathsf{CALL})</annotation></semantics></math>。</p>
+<p>这一优化由两个元理论断言支持：</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p262-b005.png"
+alt="Tail-call equivalence with a value and two CALL frames" /></span></p>
+<p>图解：以值为当前项，从栈顶有两个 CALL 帧的状态出发。</p>
+<p>当且仅当</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p262-b007.png"
+alt="Tail-call equivalence with a value and one CALL frame" /></span></p>
+<p>图解：仍以值为当前项，去掉较新的 CALL 帧后可以到达同一终态。</p>
+<p>并且</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p262-b009.png"
+alt="Tail-call equivalence with an expression and two CALL frames" /></span></p>
+<p>图解：以表达式为当前项，从栈顶有两个 CALL 帧的状态出发。</p>
+<p>当且仅当</p>
+<p><span class="rule-figure"><img src="../assets/3.6-rule-p262-b011.png"
+alt="Tail-call equivalence with an expression and one CALL frame" /></span></p>
+<p>图解：仍以表达式为当前项，去掉较新的 CALL 帧后可以到达同一终态。</p>
+<p>这些断言可在练习13中证明，这里值得考察证明思路。首先，当前项为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+时，直接利用操作语义便很容易验证第一个断言。当前项为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+时，有三种可能：</p>
+<ul>
+<li><p>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值得到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，那么对任意栈
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">S&#39;</annotation></semantics></math>，都有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><msup><mo>→</mo><mo>*</mo></msup><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo>,</mo><mi>S</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma,S&#39;\rangle\to^*\langle v,\rho&#39;,\sigma&#39;,S&#39;\rangle</annotation></semantics></math>，接着就可以应用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+的情况。</p></li>
+<li><p>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的求值卡住或永远转移下去，那么栈上有什么都无关紧要。</p></li>
+<li><p>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+试图展开栈，<code>long-goto</code>
+展开两个调用帧与展开一个一样容易。<code>return</code>
+在这两种情况下的行为略有不同，但最终会到达同一状态。</p></li>
+</ul>
+<p>在上述例子中，每个 ENV 帧都带 <code>CALL</code>
+标签。但要在所有情况下都实现真正正确的尾调用，还必须优化含有任意标签组合的栈。确定其语义是练习14；代码如下：</p>
+<p>代码说明：启用尾调用优化且栈顶已有 ENV
+帧时，沿用该帧，省去一次压栈。如果要压入的是 CALL 帧且已有帧带 NONCALL
+标签，就把已有帧改标为 CALL。</p>
+<p><strong>238. ⟨eval-stack.c 227a⟩+≡ ◁227a</strong> ·
+基于求值栈的源文件 <code>eval-stack.c</code>（续）</p>
+<pre class="text"><code>void pushenv_opt(Env env, SavedEnvTag tag, Stack s) {
+    assert(s);
+    Frame *f = optimize_tail_calls ? topframe(s) : NULL;
+    if (f &amp;&amp; f-&gt;form.alt == ENV) {   // don&#39;t push a new frame
+        if (tag == CALL &amp;&amp; f-&gt;form.env.tag == NONCALL)
+            f-&gt;form.env.tag = CALL;
+    } else {
+        pushframe(mkEnvStruct(env, tag), s);
+    }
+}</code></pre>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="3.5.html" title="3.5 核心 µScheme+ 的语义">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.7.html" title="3.7 真实世界中的栈、控制与语义">下一章 →</a></nav>
+</main></body>
+</html>

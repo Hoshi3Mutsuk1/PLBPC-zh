@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5.4 定义与嵌入原语</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="5.3.html" title="5.3 求值">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="5.5.html" title="5.5 ML 与 C 的显著差异">下一章 →</a></nav>
+<p class="source">原 PDF 第 336-338 页 · 原书第 312、313、314 页</p>
+<h1 id="p336-defining-and-embedding-primitives">5.4 定义与嵌入原语</h1>
+<p>µScheme 的 <code>+</code>、<code>cons</code> 等原语，在 ML 中有
+<code>+</code>、<code>PAIR</code> 等对应物。但是，ML 中的对应物操作 ML
+值，而 µScheme 版本必须操作 µScheme 值。每个 µScheme 原语的实现方式与第
+2 章（片段 161b）相同：接收 µScheme 值作为实参，把它们投影为 ML
+值，应用一个 ML 原语，再把 ML 结果嵌入
+µScheme。不过，代码的组织方式有所不同：我嵌入的是<em>函数</em>，由此完成实参的投影与结果的嵌入。编写每个原语函数时，都采用它自身最自然的
+ML 类型，然后把它嵌入 µScheme
+原语的类型：<code>exp * value list -&gt; value</code>。嵌入过程负责处理函数的实参和结果。（由于
+µScheme 函数从来不会充当 ML 函数，因此无需相应的投影。）</p>
+<p>一个函数的嵌入方式取决于它的类型。每种嵌入都由其他函数组合而成，逐步把原语函数从它原本的
+ML 类型“提升”为 <code>exp * value list -&gt; value</code>
+类型。例如，原语函数 <code>+</code> 依次经过以下类型：</p>
+<ul>
+<li>ML 原语 <code>+</code> 的类型为
+<code>int * int -&gt; int</code>。</li>
+<li>将这个原语嵌入一个操作 µScheme 值的函数；此时，它的类型被提升为
+<code>value * value -&gt; value</code>。</li>
+<li>将提升后的函数嵌入一个可应用于值列表的函数；经过这第二次提升，它的类型变为
+<code>value list -&gt; value</code>。</li>
+<li>最后，将提升两次后的函数嵌入另一个函数。这个函数接收的既有值列表，也有
+µScheme 原语所在表达式的语法；它的最终类型是
+<code>exp * value list -&gt; value</code>，也就是求值器所用原语的类型。</li>
+</ul>
+<p>下面按照从后到前的顺序，逆向考察这些提升步骤。</p>
+<p>下面的 ⟨utility functions for building primitives in µScheme 313a⟩
+片段收集“构建 µScheme 原语的工具函数”。最后一步提升接收一个类型为
+<code>value list -&gt; value</code> 的函数
+<code>f</code>，产生一个类型为 <code>exp * value list -&gt; value</code>
+的新函数 <code>inExp f</code>。新函数会应用 <code>f</code>；如果应用
+<code>f</code> 引发了 <code>RuntimeError</code>
+异常，它就处理这个异常，在错误消息中补充信息，再次引发异常。</p>
+<p><strong>313a.</strong> ⟨utility functions for building primitives in
+µScheme 313a⟩ ≡ (S382a) 313b ▷</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>inExp : (value <span class="dt">list</span> -&gt; value) -&gt; (exp * value <span class="dt">list</span> -&gt; value)</span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> inExp f =</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">fn</span> (e, vs) =&gt; f vs</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>                 <span class="kw">handle</span> RuntimeError msg =&gt;</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>                   <span class="kw">raise</span> RuntimeError (<span class="st">&quot;in &quot;</span> ^ expString e ^ <span class="st">&quot;, &quot;</span> ^ msg)</span></code></pre></div>
+<p>中间一步提升接收一个函数 <code>f</code>，它接收一或两个
+<code>value</code> 类型的实参，并返回一个 <code>value</code>
+类型的结果。这一步产生一个类型为 <code>value list -&gt; value</code>
+的新函数 <code>unaryOp f</code> 或
+<code>binaryOp f</code>。新函数用模式匹配提取预期数量的实参，并将它们传给
+<code>f</code>。如果实参数量不符，函数 <code>arityError</code> 就引发
+<code>RuntimeError</code>。</p>
+<p><strong>313b.</strong> ⟨utility functions for building primitives in
+µScheme 313a⟩ +≡ (S382a) ◁ 313a 313c ▷</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>unaryOp  : (value         -&gt; value) -&gt; (value <span class="dt">list</span> -&gt; value)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>binaryOp : (value * value -&gt; value) -&gt; (value <span class="dt">list</span> -&gt; value)</span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> arityError n args =</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">raise</span> RuntimeError (<span class="st">&quot;expected &quot;</span> ^ intString n ^</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>                            <span class="st">&quot; but got &quot;</span> ^ intString (length args) ^ <span class="st">&quot; arguments&quot;</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> unaryOp  f = (<span class="kw">fn</span> [a]    =&gt; f a      | args =&gt; arityError <span class="dv">1</span> args)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> binaryOp f = (<span class="kw">fn</span> [a, b] =&gt; f (a, b) | args =&gt; arityError <span class="dv">2</span> args)</span></code></pre></div>
+<p>函数 <code>unaryOp</code> 和 <code>binaryOp</code>
+有助于实现任何属于“一元运算符”或“二元运算符”的 µScheme 原语。</p>
+<p>第一步提升接收一个像 <code>+</code> 这样以 ML
+整数为输入和返回值的函数，产生一个类型为
+<code>value list -&gt; value</code> 的新函数
+<code>arithOp +</code>。传给 <code>binaryOp</code> 的匿名函数具有类型
+<code>value * value -&gt; value</code>。</p>
+<p><strong>313c.</strong> ⟨utility functions for building primitives in
+µScheme 313a⟩ +≡ (S382a) ◁ 313b 314a ▷</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>arithOp: (<span class="dt">int</span> * <span class="dt">int</span> -&gt; <span class="dt">int</span>) -&gt; (value <span class="dt">list</span> -&gt; value)</span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> arithOp f = binaryOp (<span class="kw">fn</span> (NUM n1, NUM n2) =&gt; NUM (f (n1, n2))</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>                          | (NUM n, v) =&gt; ⟨report v is not an integer 314b⟩</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>                          | (v, _)     =&gt; ⟨report v is not an integer 314b⟩</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>                        )</span></code></pre></div>
+<p>现在，只要对 ML 中的对应物先应用 <code>arithOp</code>、再应用
+<code>inExp</code>，就能定义 µScheme 的 <code>+</code>、<code>*</code>
+等原语。</p>
+<p>µScheme 原语在 Noweb 代码片段 ⟨primitives for µScheme ::
+313d⟩（µScheme
+原语列表）中组织成一个由（名字，函数）序对构成的列表。列表中每个原语的类型都是
+<code>value list -&gt; value</code>。在片段 S382a 中，每个原语都传给
+<code>inExp</code>，所得结果用于构建 µScheme 的初始环境。<a href="#fn1"
+class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>
+这个原语列表以如下四个元素开头：</p>
+<p><strong>313d.</strong> ⟨primitives for µScheme :: 313d⟩ ≡ (S382a)
+314c ▷</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;+&quot;</span>, arithOp <span class="kw">op</span> +  ) ::</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;-&quot;</span>, arithOp <span class="kw">op</span> -  ) ::</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;*&quot;</span>, arithOp <span class="kw">op</span> *  ) ::</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;/&quot;</span>, arithOp <span class="kw">op</span> div) ::</span></code></pre></div>
+<p>ML 关键字 <code>op</code> 把中缀标识符转换成普通值，因此
+<code>arithOp op +</code> 把值 <code>+</code>（一个二元函数）传给函数
+<code>arithOp</code>。</p>
+<p><code>&lt;</code>、<code>null?</code>
+这样的原语返回布尔值，因而无法用 <code>arithOp</code>
+来提升。对于这样的原语，第一步和中间一步提升由函数
+<code>predOp</code>、<code>comparison</code> 和 <code>intcompare</code>
+完成。</p>
+<p><strong>314a.</strong> ⟨utility functions for building primitives in
+µScheme 313a⟩ +≡ (S382a) ◁ 313c</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>predOp     : (value         -&gt; <span class="dt">bool</span>) -&gt; (value <span class="dt">list</span> -&gt; value)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>comparison : (value * value -&gt; <span class="dt">bool</span>) -&gt; (value <span class="dt">list</span> -&gt; value)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>intcompare : (<span class="dt">int</span>   * <span class="dt">int</span>   -&gt; <span class="dt">bool</span>) -&gt; (value <span class="dt">list</span> -&gt; value)</span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> predOp f     = unaryOp  (embedBool o f)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> comparison f = binaryOp (embedBool o f)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> intcompare f = comparison (<span class="kw">fn</span> (NUM n1, NUM n2) =&gt; f (n1, n2)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>                               | (NUM n, v) =&gt; ⟨report v is not an integer 314b⟩</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>                               | (v, _)     =&gt; ⟨report v is not an integer 314b⟩</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>                             )</span></code></pre></div>
+<p>片段 ⟨report v is not an integer 314b⟩ 用于“报告 <code>v</code>
+不是整数”：错误消息说明预期得到整数，并显示实际得到的值。</p>
+<p><strong>314b.</strong> ⟨report v is not an integer 314b⟩ ≡ (313c
+314a)</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">raise</span> RuntimeError (<span class="st">&quot;expected an integer, but got &quot;</span> ^ valueString v)</span></code></pre></div>
+<p>µScheme 的原语谓词由 ML 原语（<code>&lt;</code> 和
+<code>&gt;</code>）、函数 <code>equalatoms</code>（定义于附录
+O）以及匿名函数实现。</p>
+<p><strong>314c.</strong> ⟨primitives for µScheme :: 313d⟩ +≡ (S382a) ◁
+313d</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;&lt;&quot;</span>, intcompare <span class="kw">op</span> &lt;) ::</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;&gt;&quot;</span>, intcompare <span class="kw">op</span> &gt;) ::</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;=&quot;</span>, comparison equalatoms) ::</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;null?&quot;</span>,    predOp (<span class="kw">fn</span> (NIL    ) =&gt; <span class="kw">true</span> | _ =&gt; <span class="kw">false</span>)) ::</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;boolean?&quot;</span>, predOp (<span class="kw">fn</span> (BOOLV _) =&gt; <span class="kw">true</span> | _ =&gt; <span class="kw">false</span>)) ::</span></code></pre></div>
+<p>其余的类型谓词、列表原语和打印原语定义于附录 O。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"
+role="doc-endnote"><p>实际上，这个列表包含除一个原语以外的所有原语：<code>error</code>
+原语不能包装在 <code>inExp</code> 中。<a href="#fnref1"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="5.3.html" title="5.3 求值">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="5.5.html" title="5.5 ML 与 C 的显著差异">下一章 →</a></nav>
+</main></body>
+</html>

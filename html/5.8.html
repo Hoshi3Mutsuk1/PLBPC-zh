@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5.8 练习</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="5.7.html" title="5.7 小结">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.html" title="6 第 6 章 Impcore 与 µScheme 的类型系统">下一章 →</a></nav>
+<p class="source">原 PDF 第 344-349 页 · 原书第 320、321、322、323、324、325 页</p>
+<h1 id="p344-exercises">5.8 练习</h1>
+<p>第 321 页的表 5.3 概括了所有练习。下面几道重点练习鼓励你扩展或改进
+µScheme：</p>
+<ul>
+<li>在练习 2 中，你将扩展 µScheme，使函数能够接受任意多个实参。</li>
+<li>在练习 6 中，你将开发另一种把 ML 函数用作 µScheme
+原语的技术：不是把函数应用于 ML 函数，而是把每个 ML
+函数与嵌入函数和投影函数进行<em>组合</em>。这是一种非常注重类型的解释器构建方式。</li>
+<li>在练习 10
+中，你将利用自由变量的性质改变闭包的表示，并通过测量判断这一改变是否有影响。</li>
+</ul>
+<p>练习 2 和练习 10 都很有成就感。</p>
+<p>表 5.3：所有练习的概览及最相关的小节</p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>练习</th>
+<th>小节</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1 和 2</td>
+<td>5.2、5.3</td>
+<td>处理语法和语义：添加 <code>cond</code>，支持可变参数函数。</td>
+</tr>
+<tr class="even">
+<td>3 至 6</td>
+<td>5.3、5.4</td>
+<td>用 ML 函数表示 µScheme 闭包；嵌入函数和投影函数。</td>
+</tr>
+<tr class="odd">
+<td>7 和 8</td>
+<td>1.7、5.2</td>
+<td>用 ML 数据结构表示操作语义的推导。</td>
+</tr>
+<tr class="even">
+<td>9 和 10</td>
+<td>5.6</td>
+<td>证明闭包只使用自由变量，并利用该证明改进实现（§5.3）。</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="p345-retrieval-practice">5.8.1 提取练习及其他简短问题</h2>
+<p><strong>A.</strong> 怎样生成一个类型为 <code>name * int</code> 的 ML
+值？给出一种方法。</p>
+<p><strong>B.</strong> 类型 <code>(name * int) list</code> 包含哪些 ML
+值？</p>
+<p><strong>C.</strong> 在类型 <code>'a env</code> 中，<code>'a</code>
+可以代表什么？</p>
+<p><strong>D.</strong> <code>[]</code> 和 <code>::</code>
+是什么？它们怎么读？</p>
+<p><strong>E.</strong> 在 ML 中，任何接受两个实参的函数都可以定义为
+<code>infix</code>（中缀）。你已经知道函数 <code>+</code> 和
+<code>*</code>。函数 <code>@</code> 和 <code>^</code> 做什么？</p>
+<p><strong>F.</strong> 在函数 <code>bind</code> 中，ML 表达式
+<code>(name, v) :: rho</code> 生成哪一种值？</p>
+<p><strong>G.</strong> µScheme 的哪一种定义形式对应于 ML 的
+<code>fun</code>？</p>
+<p><strong>H.</strong> 为什么 ML 对 <code>find</code>
+的定义分为两个子句？ML
+求值器怎样决定执行哪一个子句？每个子句分别做什么？</p>
+<p><strong>I.</strong> 在求值期间，什么情况会引发异常
+<code>BindListLength</code>？</p>
+<p><strong>J.</strong> 在本章中，对象语言是什么？元语言是什么？</p>
+<p><strong>K.</strong> 类型为 <code>int</code> 的 ML 值总能嵌入为
+µScheme 值吗？如果能，怎样嵌入？如果不能，为什么？</p>
+<p><strong>L.</strong> µScheme 值总能投影为类型为 <code>int</code> 的 ML
+值吗？如果能，怎样投影？如果不能，为什么？</p>
+<p><strong>M.</strong> 类型为 <code>int * int -&gt; int</code> 的 ML
+函数总能嵌入为类型为 <code>exp * value list -&gt; value</code> 的
+µScheme 原语吗？如果能，怎样嵌入？如果不能，为什么？</p>
+<p><strong>N.</strong> 假设你想改变 µScheme 的语义，使 <code>if</code>
+表达式和 <code>while</code> 循环像 JavaScript
+一样，把数值零视为假。你要修改解释器的哪些代码？怎样修改？</p>
+<p><strong>O.</strong> 在代码片段 ⟨<em>apply closure</em>
+<code>clo</code> <em>to</em> <code>args</code> 310c⟩（将闭包
+<code>clo</code> 应用于 <code>args</code>）中，解释
+<code>bindList</code> 构造了什么，以及为什么这样构造。</p>
+<p><strong>P.</strong> 表达式 <code>(lambda (n) (+ 1 n))</code>
+中有哪些自由名字？</p>
+<p><strong>Q.</strong> 表达式 <code>(lambda (x) (f (g x)))</code>
+中有哪些自由名字？</p>
+<p><strong>R.</strong> 表达式
+<code>(lambda (f g) (lambda (x) (f (g x))))</code>
+中有哪些自由名字？</p>
+<p><strong>S.</strong> 除了
+<code>lambda</code>，还有哪一种表达式语法形式能够引入新名字，并使这些名字在该表达式中受到绑定？</p>
+<h2 id="p346-syntax-semantics">5.8.2 处理语法和语义</h2>
+<p><strong>1. <code>cond</code> 的语法糖。</strong> 第 2.13.2 节（第 163
+页）介绍了 Lisp 最初的条件表达式 <code>cond</code> 形式的语法糖。为
+µScheme 添加 <code>cond</code> 形式。以下列代码为起点：</p>
+<ol start="322" type="1">
+<li>⟨<em>rows added to ML µScheme’s</em> <code>exptable</code> <em>in
+exercises</em> <strong>[[prototype]]</strong> 322⟩ ≡</li>
+</ol>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>, (<span class="st">&quot;(cond ([q a] ...))&quot;</span>,</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>   <span class="kw">let</span> <span class="kw">fun</span> desugarCond qas = <span class="kw">raise</span> LeftAsExercise <span class="st">&quot;desugar cond&quot;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>       <span class="kw">val</span> qa = bracket (<span class="st">&quot;[question answer]&quot;</span>, pair &lt;$&gt; exp &lt;*&gt; exp)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>   <span class="kw">in</span>  desugarCond &lt;$&gt; many qa</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>   <span class="kw">end</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>desugarCond : (exp * exp) <span class="dt">list</span> -&gt; exp</span></code></pre></div>
+<p>片段名意为“练习中添加到 ML µScheme 的 <code>exptable</code>
+的行”，<code>[[prototype]]</code> 表示原型；<code>desugarCond</code>
+的类型如上。</p>
+<p><strong>2. 可变参数函数。</strong> 扩展
+µScheme，使它支持实参数量可变的函数。为此，当名字
+<code>...</code>（三个点）出现在 <code>lambda</code>
+的最后一个形参位置时，赋予它特殊含义。例如：</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val f (<span class="kw">lambda</span> (x y <span class="op">...</span>)) (<span class="op">+</span> x (<span class="op">+</span> y (foldl <span class="op">+</span> <span class="dv">0</span> <span class="op">...</span>)))</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>-&gt; (f <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>) <span class="co">; in f, rho = { x |-&gt; 1, y |-&gt; 2, ... |-&gt; &#39;(3 4 5) }</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="dv">15</span></span></code></pre></div>
+<p>注释说明，在 <code>f</code> 中，<code>rho</code> 将 <code>x</code>
+映射到 <code>1</code>、<code>y</code> 映射到 <code>2</code>，并将
+<code>...</code> 映射到列表 <code>'(3 4 5)</code>。</p>
+<p>在这个例子中，如果 <code>f</code>
+得到的实参少于两个，就发生受检查的运行时错误。如果 <code>f</code>
+得到至少两个实参，就将其余实参放入一个普通列表，并用这个列表初始化与
+<code>...</code> 对应的形参所绑定的位置。</p>
+<ol type="a">
+<li>实现这个新特性。首先，把第 306 页 <code>lambda</code>
+的定义改为</li>
+</ol>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">and</span> lambda = name <span class="dt">list</span> * { varargs : <span class="dt">bool</span> } * exp</span></code></pre></div>
+<p>现在重新编译；类型错误消息会告诉你还需要修改哪些代码。</p>
+<p>对于语法分析器，下面的函数可能有用：</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> newLambda (formals, body) =</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>   <span class="kw">case</span> reverse formals</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>      <span class="kw">of</span> <span class="st">&quot;...&quot;</span> :: fs&#39; =&gt; LAMBDA (reverse fs&#39;, {varargs=<span class="kw">true</span>},</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>                                body)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>       | _           =&gt; LAMBDA (formals, {varargs=<span class="kw">false</span>}, body)</span></code></pre></div>
+<p>这个函数的类型是</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>name <span class="dt">list</span> * exp -&gt; name <span class="dt">list</span> * { varargs : <span class="dt">bool</span> } * exp</span></code></pre></div>
+<p>它旨在帮助你把旧语法适配为新语法；在语法分析器中原先使用
+<code>LAMBDA</code> 的各处换用它即可。</p>
+<ol start="2" type="a">
+<li>作为可变参数 <code>lambda</code> 的补充，编写一个新的
+<code>apply</code> 原语，使</li>
+</ol>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(apply f &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>))</span></code></pre></div>
+<p>等价于</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(f <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>)</span></code></pre></div>
+<p>遗憾的是，这里不能使用
+<code>PRIMITIVE</code>；你必须发明一种能访问内部 <code>eval</code>
+的新东西。</p>
+<ol start="3" type="a">
+<li>编写一个高阶 µScheme 函数 <code>cons-logger</code>，在私有变量中记录
+<code>cons</code>
+的调用次数，以展示这些功能。它应按下面的方式工作：</li>
+</ol>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val cl (cons-logger))</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>-&gt; (val log-cons (<span class="kw">car</span> cl))</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>-&gt; (val conses-logged (<span class="kw">cdr</span> cl))</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>-&gt; (conses-logged)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="dv">0</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>-&gt; (log-cons f e1 e2 <span class="op">...</span> en) <span class="co">; returns (f e1 e2 ... en),</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>                            <span class="co">; incrementing private counter</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>                            <span class="co">; whenever cons is called</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>-&gt; (conses-logged)</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="dv">99</span>  <span class="co">; or whatever else is the number of times cons is called</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    <span class="co">; during the call to log-cons</span></span></code></pre></div>
+<p>注释说明，<code>log-cons</code> 返回 <code>(f e1 e2 ... en)</code>
+的结果，并在每次调用 <code>cons</code> 时递增私有计数器。末尾的
+<code>99</code> 只是示例，实际应为此次 <code>log-cons</code> 调用期间
+<code>cons</code> 的调用次数。</p>
+<ol start="4" type="a">
+<li>重写 ApplyClosure 规则（第 316
+页，即应用闭包的规则），使其体现新的抽象语法和行为。</li>
+</ol>
+<h2 id="p347-higher-order-embedding">5.8.3 高阶函数、嵌入与投影</h2>
+<p><strong>3. 用 ML 函数表示 µScheme 闭包。</strong> 改变
+<code>lambda</code> 表达式的求值，使 <code>LAMBDA</code> 求值得到类型为
+<code>exp * value list -&gt; value</code> 的 ML 函数。（应忽略
+<code>exp</code>
+参数。）这与原语函数的类型相同，因此经过这一改动，<code>LAMBDA</code>
+求值就可以产生 <code>PRIMITIVE</code>，而不是
+<code>CLOSURE</code>。利用这个技巧，把 <code>PRIMITIVE</code> 重命名为
+<code>FUNCTION</code>，并从解释器中去掉 <code>CLOSURE</code>。</p>
+<p>指出这种简化的优点，也指出它的缺点。</p>
+<p><strong>4. 列表的嵌入与投影。</strong></p>
+<ol type="a">
+<li><p>定义类型为 <code>value -&gt; value list</code> 的函数
+<code>projectList</code>。如果投影失败，<code>projectList</code> 应引发
+<code>RuntimeError</code> 异常。</p></li>
+<li><p>用 <code>foldr</code> 重写函数 <code>embedList</code>。</p></li>
+</ol>
+<p><strong>5. 可复用的整数函数嵌入。</strong> 在第 5.4 节中，函数
+<code>arithOp</code> 和 <code>comparison</code>
+使用相同的代码片段，嵌入那些以整数为输入的函数。把这种嵌入提取为独立的函数
+<code>intBinary</code>，类型为
+<code>(int * int -&gt; 'a) -&gt; (value * value -&gt; 'a)</code>。重写
+<code>arithOp</code> 和 <code>comparison</code>，使其使用
+<code>intBinary</code>。</p>
+<p><strong>6. 通过组合一阶函数实现嵌入。</strong> 第 5.4 节（第 312
+页）通过把高阶嵌入函数应用于 ML 原语来定义原语函数。在本题中，改为在 ML
+原语的右侧组合一阶投影函数，在左侧组合一阶嵌入函数。嵌入函数应当是全函数；也就是说，嵌入函数的应用总应成功。但投影函数可以是部分函数；投影函数的应用可以失败，此时应引发
+<code>RuntimeError</code>。</p>
+<ol type="a">
+<li><p>定义一个类型为 <code>value list -&gt; value * value</code>
+的投影函数，以及另一个类型为 <code>value list -&gt; value</code>
+的投影函数。</p></li>
+<li><p>定义一个类型为 <code>value * value -&gt; int * int</code>
+的投影函数。</p></li>
+<li><p>找出一个类型为 <code>int -&gt; value</code>
+的嵌入函数；如果找不到，就定义一个。</p></li>
+<li><p>找出一个类型为 <code>bool -&gt; value</code>
+的嵌入函数；如果找不到，就定义一个。</p></li>
+<li><p>利用你的嵌入函数和投影函数，通过函数组合重新定义 µScheme
+原语。例如，在 ML 的 <code>PAIR</code>
+右侧组合投影函数、左侧组合嵌入函数，以此定义 µScheme 的
+<code>cons</code>。</p></li>
+</ol>
+<p>对于任何原语，它右侧使用的投影应只取决于它的实参类型，左侧使用的嵌入应只取决于它的结果类型。</p>
+<p>继续使用 <code>inExp</code> 构建 <code>initialBasis</code>。</p>
+<h2 id="p348-proofs-as-data">5.8.4 把证明作为数据</h2>
+<p><strong>7. 在 ML 中表示判断和推导。</strong></p>
+<ol type="a">
+<li><p>设计一种 Standard ML 表示，用于表示 µScheme
+操作语义中的判断。</p></li>
+<li><p>设计一种 Standard ML 表示，用于表示使用 µScheme
+操作语义的推导。</p></li>
+<li><p>修改 µScheme 解释器的 <code>eval</code>
+函数，使它返回一个<em>推导</em>，而不是一个值。</p></li>
+</ol>
+<p>你可能需要重温第 1.7 节（第 55 页）中有关证明和推导的内容。</p>
+<p><strong>8. 推导的有效性。</strong> 使用第 7(b)
+小题中的推导表示，编写一个<em>证明检查器</em>，判断给定的树是否表示一个有效推导。</p>
+<h2 id="p348-free-variables">5.8.5 自由变量</h2>
+<p><strong>9. 证明：闭包只需要其代码部分的自由变量。</strong>
+在本题中，你将证明，表达式的求值并不依赖环境中任意的绑定，而只依赖该表达式自由变量的绑定。</p>
+<p>设
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>
+是变量集合。我们可以问：如果从环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中去掉所有<em>不在</em>集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>
+中的名字的绑定，会怎样？修改后的环境记为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><msub><mo stretchy="false" form="prefix">|</mo><mi>X</mi></msub></mrow><annotation encoding="application/x-tex">\rho|_X</annotation></semantics></math>，称为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>
+上的<em>限制</em>。你将对推导作结构归纳，证明：如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma\rangle\Downarrow\langle v,\sigma\rangle</annotation></semantics></math>，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><msub><mo stretchy="false" form="prefix">|</mo><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msub><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho|_{\operatorname{fv}(e)},\sigma\rangle\Downarrow\langle v,\sigma\rangle</annotation></semantics></math>。（这个定理也为第
+2.13.3 节第 164 页介绍的短路 <code>||</code>
+语法糖提供了依据。它也与第二章第 195 页练习 52
+中的一个类似定理有关。）</p>
+<p>为了组织证明，我建议引入一个定义和一个引理。</p>
+<ul>
+<li>为了刻画“额外”或“不需要”的变量，定义关系
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>⊑</mo><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho\sqsubseteq\rho&#39;</annotation></semantics></math>（读作“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>
+扩展
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>”或“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>
+细化
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>”）。它表示
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>
+的定义域包含
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+的定义域，并且两者在共同定义域上的取值一致：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>dom</mo><mi>ρ</mi><mo>⊆</mo><mo>dom</mo><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\operatorname{dom}\rho\subseteq\operatorname{dom}\rho&#39;</annotation></semantics></math>，且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mo>:</mo><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>ρ</mi><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\forall x\in\operatorname{dom}\rho:\rho(x)=\rho&#39;(x)</annotation></semantics></math>。</li>
+<li>证明这个引理：如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>⊆</mo><mi>X</mi><mi>′</mi><mo>⊆</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">X\subseteq X&#39;\subseteq\operatorname{dom}\rho</annotation></semantics></math>，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><msub><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi></mi><mi>X</mi></msub><mo>⊑</mo><mi>ρ</mi><mo stretchy="true" form="postfix">|</mo></mrow><mrow><mi>X</mi><mi>′</mi></mrow></msub><mo>⊑</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\rho|_X\sqsubseteq\rho|_{X&#39;}\sqsubseteq\rho</annotation></semantics></math>。</li>
+</ul>
+<p>这些工具之所以有用，是因为除了 <code>LET</code> 形式和
+<code>LAMBDA</code> 表达式以外，如果表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+有子表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{fv}(e_i)\subseteq\operatorname{fv}(e)</annotation></semantics></math>。</p>
+<p>现在对推导作结构归纳，证明：如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma\rangle\Downarrow\langle v,\sigma\rangle</annotation></semantics></math>，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><msub><mo stretchy="false" form="prefix">|</mo><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msub><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho|_{\operatorname{fv}(e)},\sigma\rangle\Downarrow\langle v,\sigma\rangle</annotation></semantics></math>。一个合理的归纳假设可以是：如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma\rangle\Downarrow\langle v,\sigma\rangle</annotation></semantics></math>，且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><msub><mo stretchy="false" form="prefix">|</mo><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msub><mo>⊑</mo><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho|_{\operatorname{fv}(e)}\sqsubseteq\rho&#39;</annotation></semantics></math>，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho&#39;,\sigma\rangle\Downarrow\langle v,\sigma\rangle</annotation></semantics></math>。</p>
+<p><strong>10. 更小的闭包及其性能。</strong> 练习 9
+中证明的结论可以用于优化代码。在代码片段 310a 中，对 <code>LAMBDA</code>
+表达式求值时会捕获整个环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>。</p>
+<ol type="a">
+<li><p>修改代码，捕获一个只包含 <code>LAMBDA</code>
+表达式自由变量的受限环境。也就是说，不再分配闭包
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">|</mo><mo>LAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">|</mo></mrow><mspace width="-0.167em"></mspace><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle\!|\operatorname{LAMBDA}(\langle x_1,\ldots,x_n\rangle,e),\rho|\!\rangle</annotation></semantics></math>，而是分配更小的闭包
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mspace width="-0.167em"></mspace><msub><mrow><mo stretchy="true" form="prefix">|</mo><mo>LAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">|</mo></mrow><mi>X</mi></msub><mo stretchy="false" form="prefix">|</mo><mspace width="-0.167em"></mspace><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle\!|\operatorname{LAMBDA}(\langle x_1,\ldots,x_n\rangle,e),\rho|_X|\!\rangle</annotation></semantics></math>，其中集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>
+定义为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>LAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">X=\operatorname{fv}(\operatorname{LAMBDA}(\langle x_1,\ldots,x_n\rangle,e))</annotation></semantics></math>。</p></li>
+<li><p>测量修改后的解释器，看看这项优化是否产生了影响。为了获得运行时间足够长的计算，可以尝试对很长的列表作二次时间排序，或以指数时间计算某个整数序列中和为零的不同子序列的个数。也可以使用第
+E.1 节的元循环求值器运行一项计算。</p></li>
+</ol>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="5.7.html" title="5.7 小结">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.html" title="6 第 6 章 Impcore 与 µScheme 的类型系统">下一章 →</a></nav>
+</main></body>
+</html>

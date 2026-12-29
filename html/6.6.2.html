@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.6.2 类型形成规则的替代：种类</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="6.6.1.html" title="6.6.1 具体语法">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.3.html" title="6.6.3 多态的核心：量化类型">下一章 →</a></nav>
+<p class="source">原 PDF 第 376-380 页 · 原书第 352、353、354、355、356 页</p>
+<h1 id="p376-kinds">6.6.2 类型形成规则的替代：种类</h1>
+<p>源代码中的类型由程序员编写，不能轻信。像 <code>(int int)</code>
+这样的“类型”形式不合法，必须拒绝。在 Typed Impcore
+中，类型形成规则决定类型的形式是否合法。对于类型和类型构造器集合固定不变的语言，这样做没有问题。但在
+Typed µScheme
+中，我们希望能够添加新的类型构造器，而无需添加新规则。因此，Typed
+µScheme
+只用少数几条规则就涵盖任意多个类型构造器。这些规则依赖于每个类型构造器都有一个<em>种类</em>。</p>
+<p>种类对类型（以及类型构造器）的分类，很像类型对项的分类。种类表明类型构造器可以如何使用。例如，<code>int</code>
+和 <code>array</code> 都是 Typed µScheme
+的类型构造器，但二者的用法必须不同。<code>int</code>
+构造器本身就是一个类型；<code>array</code>
+构造器则必须应用于一个元素类型，才能构成另一个类型。前一种种类写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math>，读作“类型”；后一种种类写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>*</mo><mo>⇒</mo><mo>*</mo></mrow><annotation encoding="application/x-tex">*\Rightarrow *</annotation></semantics></math>，读作“类型箭头类型”。通过形式判断为类型赋予种类：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">\tau::\kappa</annotation></semantics></math>
+表示类型构造器
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+具有种类
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>。特别地，判断“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow><annotation encoding="application/x-tex">\tau::*</annotation></semantics></math>”等价于
+Typed Impcore
+中使用的判断“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow><annotation encoding="application/x-tex">\tau\text{ is a type}</annotation></semantics></math>”（即“τ
+是一个类型”）。</p>
+<p>与类型一样，种类也是归纳定义的：只有一个基本种类“类型”（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math>），其他种类用箭头（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>⇒</mo><annotation encoding="application/x-tex">\Rightarrow</annotation></semantics></math>）构成。具体记法如下：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>:</mo><mo>:=</mo><mo>*</mo><mo>∣</mo><msub><mi>κ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>κ</mi><mi>n</mi></msub><mo>⇒</mo><mi>κ</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\kappa ::= * \mid \kappa_1\times\cdots\times\kappa_n\Rightarrow\kappa.
+</annotation></semantics></math></p>
+<p>有值属于其中的类型，例如 <code>int</code> 或
+<code>(list bool)</code>，种类为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math>。具有其他种类的类型，例如
+<code>list</code> 和 <code>array</code>，最终都是用来构成种类为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math>
+的类型的。</p>
+<p>下面列出一些常见的种类，以及具有这些种类的类型构造器示例：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>种类</th>
+<th>类型构造器示例</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math></td>
+<td><code>int</code>、<code>bool</code>、<code>unit</code></td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>*</mo><mo>⇒</mo><mo>*</mo></mrow><annotation encoding="application/x-tex">*\Rightarrow *</annotation></semantics></math></td>
+<td><code>list</code>、<code>array</code>、<code>option</code></td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>*</mo><mo>×</mo><mo>*</mo><mo>⇒</mo><mo>*</mo></mrow><annotation encoding="application/x-tex">*\times *\Rightarrow *</annotation></semantics></math></td>
+<td><code>pair</code>、<code>sum</code>、Standard ML 的
+<code>-&gt;</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>在 Haskell 等语言中还能找到更特别的种类。Haskell
+不仅包含“单子”（monad），这些都是种类为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>*</mo><mo>⇒</mo><mo>*</mo></mrow><annotation encoding="application/x-tex">*\Rightarrow *</annotation></semantics></math>
+的类型，还包含“单子变换器”（monad transformer），这些是种类为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mo>*</mo><mo>⇒</mo><mo>*</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>⇒</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>*</mo><mo>⇒</mo><mo>*</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(*\Rightarrow *)\Rightarrow(*\Rightarrow *)</annotation></semantics></math>
+的类型。</p>
+<p>任何语法上能够表达的种类
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>，其形式都是合法的：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mo>*</mo><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a kind</mtext></mrow></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">KindFormationType</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{}{*\text{ is a kind}}
+\quad(\text{KindFormationType})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>κ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>κ</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> are kinds</mtext></mrow><mspace width="2.0em"></mspace><mi>κ</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a kind</mtext></mrow></mrow><mrow><msub><mi>κ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>κ</mi><mi>n</mi></msub><mo>⇒</mo><mi>κ</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a kind</mtext></mrow></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">KindFormationArrow</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\kappa_1,\ldots,\kappa_n\text{ are kinds}\qquad\kappa\text{ is a kind}}
+     {\kappa_1\times\cdots\times\kappa_n\Rightarrow\kappa\text{ is a kind}}
+\quad(\text{KindFormationArrow})
+</annotation></semantics></math></p>
+<p>KindFormationType 说明“类型”是一个种类；KindFormationArrow
+说明，若各参数及结果都是种类，那么由它们组成的箭头也是种类。</p>
+<p>如何知道哪些类型构造器具有哪些种类？每个类型构造器的种类都保存在<em>种类环境</em>中，记作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>。下面的示例环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Δ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\Delta_0</annotation></semantics></math>
+给出了 Typed µScheme 原语类型构造器的种类。每个绑定使用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>:</mo><mo>:</mo></mrow><annotation encoding="application/x-tex">::</annotation></semantics></math>
+符号书写，以此代替
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>↦</mo><annotation encoding="application/x-tex">\mapsto</annotation></semantics></math>；它读作“具有种类”。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><msub><mi>Δ</mi><mn>0</mn></msub><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mspace width="0.278em"></mspace></mtd><mtd columnalign="left"><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle><mo>:</mo><mo>:</mo><mo>*</mo><mo>,</mo><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle><mo>:</mo><mo>:</mo><mo>*</mo><mo>,</mo><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚞</mi><mi>𝚗</mi><mi>𝚒</mi><mi>𝚝</mi></mstyle><mo>:</mo><mo>:</mo><mo>*</mo><mo>,</mo><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚙</mi><mi>𝚊</mi><mi>𝚒</mi><mi>𝚛</mi></mstyle><mo>:</mo><mo>:</mo><mo>*</mo><mo>×</mo><mo>*</mo><mo>⇒</mo><mo>*</mo><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mstyle mathvariant="monospace"><mi>𝚜</mi><mi>𝚞</mi><mi>𝚖</mi></mstyle><mo>:</mo><mo>:</mo><mo>*</mo><mo>×</mo><mo>*</mo><mo>⇒</mo><mo>*</mo><mo>,</mo><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚊</mi><mi>𝚛</mi><mi>𝚛</mi><mi>𝚊</mi><mi>𝚢</mi></mstyle><mo>:</mo><mo>:</mo><mo>*</mo><mo>⇒</mo><mo>*</mo><mo>,</mo><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mo>:</mo><mo>:</mo><mo>*</mo><mo>⇒</mo><mo>*</mo><mspace width="0.278em"></mspace><mo stretchy="false" form="postfix">}</mo></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\Delta_0=\{\;&amp;\mathtt{int}::*,\;\mathtt{bool}::*,\;\mathtt{unit}::*,\;\mathtt{pair}::*\times *\Rightarrow *,\\
+&amp;\mathtt{sum}::*\times *\Rightarrow *,\;\mathtt{array}::*\Rightarrow *,\;\mathtt{list}::*\Rightarrow *\;\}
+\end{aligned}
+</annotation></semantics></math></p>
+<p>种类环境决定 <code>int</code> 和 <code>array</code>
+各自可以如何使用。只要把新的类型构造器加入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Δ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\Delta_0</annotation></semantics></math>，就能将其添加到
+Typed µScheme 中（练习 10 至 13）。</p>
+<p>种类环境用来判定哪些类型的形式合法。不管定义了多少个类型构造器，只用三条类型形成规则就能处理它们：</p>
+<ul>
+<li><p>写出一个类型构造器就能形成一个类型。在抽象语法中，类型构造器写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>TYCON</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>μ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{TYCON}(\mu)</annotation></semantics></math>，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
+是构造器的名字。在具体语法中，只写它的名字，例如 <code>int</code> 或
+<code>list</code>。一个类型构造器的形式合法，当且仅当它在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>
+中有绑定。</p></li>
+<li><p>将一个类型应用于其他类型，也能形成一个类型。在抽象语法中，类型应用写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>CONAPP</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{CONAPP}(\tau,[\tau_1,\ldots,\tau_n])</annotation></semantics></math>，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\tau_1,\ldots,\tau_n</annotation></semantics></math>
+都是类型层表达式。在具体语法中，类型构造器应用与函数应用使用相同的具体语法。例如，<code>(list int)</code>
+表示“整数列表”类型。若构造器应用的实参具有它所预期的种类，该应用的形式就合法；下面的
+KindApp 规则将对此作出形式化规定。</p></li>
+<li><p>类型也可以是函数类型。在抽象语法中，它写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau_1\times\cdots\times\tau_n\to\tau</annotation></semantics></math>，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\tau_1,\ldots,\tau_n</annotation></semantics></math>
+是实参类型，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+是结果类型。在具体语法中，函数类型写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>⋯</mi><mspace width="0.278em"></mspace><msub><mi>τ</mi><mi>n</mi></msub><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mo>−</mo><mo>&gt;</mo></mstyle><mspace width="0.278em"></mspace><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\tau_1\;\cdots\;\tau_n\;\mathtt{-&gt;}\;\tau)</annotation></semantics></math>。<a
+href="#fn1" class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a> 函数类型的形式合法，当且仅当类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\tau_1</annotation></semantics></math>
+至
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>n</mi></msub><annotation encoding="application/x-tex">\tau_n</annotation></semantics></math>
+以及
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的种类全都是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math>。</p></li>
+</ul>
+<p>这些规则通过<em>种类判断</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>⊢</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mi>κ</mi></mrow><annotation encoding="application/x-tex">\Delta\vdash\tau::\kappa</annotation></semantics></math>
+来形式化。该判断表示，在种类环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>
+中，类型层表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+具有种类
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>。种类对类型的分类，很像类型对表达式的分类。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>μ</mi><mo>∈</mo><mo>dom</mo><mi>Δ</mi></mrow><mrow><mi>Δ</mi><mo>⊢</mo><mo>TYCON</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>μ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>Δ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>μ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">KindIntroCon</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\mu\in\operatorname{dom}\Delta}
+     {\Delta\vdash\operatorname{TYCON}(\mu)::\Delta(\mu)}
+\quad(\text{KindIntroCon})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Δ</mi><mo>⊢</mo><mi>τ</mi><mo>:</mo><mo>:</mo><msub><mi>κ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>κ</mi><mi>n</mi></msub><mo>⇒</mo><mi>κ</mi><mspace width="2.0em"></mspace><mi>Δ</mi><mo>⊢</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>:</mo><mo>:</mo><msub><mi>κ</mi><mi>i</mi></msub><mo>,</mo><mspace width="0.278em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mrow><mrow><mi>Δ</mi><mo>⊢</mo><mo>CONAPP</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>κ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">KindApp</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Delta\vdash\tau::\kappa_1\times\cdots\times\kappa_n\Rightarrow\kappa\qquad
+      \Delta\vdash\tau_i::\kappa_i,\;1\le i\le n}
+     {\Delta\vdash\operatorname{CONAPP}(\tau,[\tau_1,\ldots,\tau_n])::\kappa}
+\quad(\text{KindApp})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Δ</mi><mo>⊢</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>:</mo><mo>:</mo><mo>*</mo><mo>,</mo><mspace width="0.278em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi><mspace width="2.0em"></mspace><mi>Δ</mi><mo>⊢</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow><mrow><mi>Δ</mi><mo>⊢</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">KindFunction</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Delta\vdash\tau_i::*,\;1\le i\le n\qquad\Delta\vdash\tau::*}
+     {\Delta\vdash\tau_1\times\cdots\times\tau_n\to\tau::*}
+\quad(\text{KindFunction})
+</annotation></semantics></math></p>
+<p>无论向 Typed µScheme
+添加多少个类型构造器，这些种类判断规则都能告诉我们关于类型形成所需知道的一切。可以将这一情况与
+Typed Impcore 比较。在 Typed Impcore 中，<code>int</code> 和
+<code>bool</code> 需要 BaseTypes 规则；添加数组需要 ArrayFormation
+规则；添加列表又需要一条列表形成规则（第 389 页练习 4），依此类推。Typed
+µScheme 的类型系统则很容易用新的类型构造器扩展（练习 10 至
+13）。在允许<em>程序员</em>定义新类型构造器的语言中也使用了相似的思想，包括
+µML 和 Molecule（第八、九章）。</p>
+<h2 id="p379-implementing-kinds">种类的实现</h2>
+<p>种类用数据类型 <code>kind</code> 表示。</p>
+<p>355a. ⟨kinds for typed languages 355a⟩ ≡ (S405a) 355b ▷</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> kind = TYPE                         <span class="co">(* kind of all types *)</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>              | ARROW <span class="kw">of</span> kind <span class="dt">list</span> * kind   <span class="co">(* kind of many constructors *)</span></span></code></pre></div>
+<p>片段名意为“带类型语言的种类”。注释指出，<code>TYPE</code>
+是所有类型的种类，<code>ARROW</code> 是许多构造器的种类。</p>
+<p>两个种类相等，当且仅当它们完全相同。</p>
+<p>355b. ⟨kinds for typed languages 355a⟩ +≡ (S405a) ◁ 355a</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>eqKind  : kind      * kind      -&gt; <span class="dt">bool</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>eqKinds : kind <span class="dt">list</span> * kind <span class="dt">list</span> -&gt; <span class="dt">bool</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> eqKind (TYPE, TYPE) = <span class="kw">true</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  | eqKind (ARROW (args, result), ARROW (args&#39;, result&#39;)) =</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>      eqKinds (args, args&#39;) <span class="kw">andalso</span> eqKind (result, result&#39;)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  | eqKind (_, _) = <span class="kw">false</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">and</span> eqKinds (ks, ks&#39;) = ListPair.allEq eqKind (ks, ks&#39;)</span></code></pre></div>
+<p>构成初始种类环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Δ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\Delta_0</annotation></semantics></math>
+的原语类型构造器，其种类表示如下。</p>
+<ol start="356" type="1">
+<li>⟨primitive type constructors for Typed µScheme :: 356⟩ ≡ (382c)</li>
+</ol>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;int&quot;</span>,  TYPE) ::</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;bool&quot;</span>, TYPE) ::</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;sym&quot;</span>,  TYPE) ::</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;unit&quot;</span>, TYPE) ::</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;list&quot;</span>, ARROW ([TYPE], TYPE)) ::</span></code></pre></div>
+<p>片段名意为“Typed µScheme 的原语类型构造器 ::”。</p>
+<p>上面的种类系统和类型形成规则取代了 Typed Impcore
+的类型形成规则。不过，要获得多态性，我们还需要更多东西：量化类型。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"
+role="doc-endnote"><p>表示函数的箭头出现在括号<em>中间</em>，位于类型之间。换言之，函数箭头
+<code>-&gt;</code> 是一个<em>中缀</em>运算符。这样的中缀语法违反了 Lisp
+的<em>前缀</em>约定；按此约定，关键字、类型构造器和运算符总是放在最前面，紧跟在左括号后。前缀语法可能写成“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚏</mi><mi>𝚞</mi><mi>𝚗</mi><mi>𝚌</mi><mi>𝚝</mi><mi>𝚒</mi><mi>𝚘</mi><mi>𝚗</mi></mstyle><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><mi>…</mi><mspace width="0.278em"></mspace><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{function}\;(\tau_1\;\ldots\;\tau_n)\;\tau)</annotation></semantics></math>”。但当函数接受或返回其他函数时，前缀语法就太难读了。<a
+href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="6.6.1.html" title="6.6.1 具体语法">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.3.html" title="6.6.3 多态的核心：量化类型">下一章 →</a></nav>
+</main></body>
+</html>

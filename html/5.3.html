@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5.3 求值</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="5.2.html" title="5.2 抽象语法与值">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="5.4.html" title="5.4 定义与嵌入原语">下一章 →</a></nav>
+<p class="source">原 PDF 第 333-336 页 · 原书第 309、310、311、312 页</p>
+<h1 id="p333-evaluation">5.3 求值</h1>
+<p>有了上面的机制，就足以编写求值器了：它接收一个表达式和一个环境，产生一个值。由于环境很少改变，我把求值器组织成一对相互递归、彼此嵌套的函数。外层函数
+<code>eval</code> 接收表达式 <code>e</code> 和环境 <code>rho</code>
+两个参数。内层函数 <code>ev</code>
+只接收一个表达式参数；它使用外层函数的 <code>rho</code>。</p>
+<p>函数 <code>ev</code> 的第一个分支对 <code>LITERAL</code>
+形式求值，结果就是它所携带的值 <code>v</code>。</p>
+<p>309a. ⟨definitions of <code>eval</code> and <code>evaldef</code> for
+µScheme 309a⟩ ≡</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>eval : exp * value <span class="dt">ref</span> env -&gt; value</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>ev   : exp                 -&gt; value</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> eval (e, rho) =</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">fun</span> ev (LITERAL v) = v</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>            ⟨more alternatives for ev for µScheme 309b⟩</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">in</span>  ev e</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span></code></pre></div>
+<p><code>VAR</code> 或 <code>SET</code> 形式在 <code>rho</code>
+中查找名字
+<code>x</code>。这个名字应当绑定到一个可变的引用单元；它相当于 ML
+版的指针，指向堆上分配的位置。读写这种位置时，使用的是 Standard ML
+初始基中的函数 <code>!</code> 和 <code>:=</code>，而非 C 的
+<code>*</code> 那样的特殊语法。（与 <code>+</code>
+符号一样，<code>:=</code> 符号也是一个声明为中缀形式的普通 ML
+函数。）</p>
+<p>309b. ⟨more alternatives for <code>ev</code> for µScheme 309b⟩ ≡</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>| ev (VAR x) = !(find (x, rho))</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>| ev (SET (x, e)) =</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">val</span> v = ev e</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">in</span>  find (x, rho) := v;</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>        v</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span></code></pre></div>
+<p>因为 <code>SET</code> 的右侧表达式（这里称为 <code>e</code>）与
+<code>SET</code> 在同一个环境中求值，所以可以用 <code>ev</code>
+对它求值。</p>
+<p><code>IF</code> 或 <code>WHILE</code> 形式必须把 µScheme
+值解释为布尔值。这两种形式都使用投影函数 <code>projectBool</code>。</p>
+<p>309c. ⟨more alternatives for <code>ev</code> for µScheme 309b⟩ +≡</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>| ev (IFX (e1, e2, e3)) = ev (<span class="kw">if</span> projectBool (ev e1) <span class="kw">then</span> e2 <span class="kw">else</span> e3)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>| ev (WHILEX (guard, body)) =</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">if</span> projectBool (ev guard) <span class="kw">then</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>        (ev body; ev (WHILEX (guard, body)))</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">else</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        BOOLV <span class="kw">false</span></span></code></pre></div>
+<p>对 <code>while</code> 循环求值的代码，与第 3 章（第 214 页）降低
+<code>while</code> 循环的规则几乎完全相同。</p>
+<p>对 <code>BEGIN</code>
+形式求值时，依次对各个子表达式求值，并保留最后一个的值。辅助函数
+<code>b</code> 对子表达式求值，在累加参数 <code>lastval</code>
+中记住上一个表达式的值。为确保空的 <code>BEGIN</code>
+也能正确求值，<code>lastval</code> 的初值是 µScheme 的
+<code>#f</code>。</p>
+<p>309d. ⟨more alternatives for <code>ev</code> for µScheme 309b⟩ +≡</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>| ev (BEGIN es) =</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">fun</span> b (e::es, lastval) = b (es, ev e)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>          | b (   [], lastval) = lastval</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">in</span>  b (es, BOOLV <span class="kw">false</span>)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span></code></pre></div>
+<p><code>LAMBDA</code> 形式捕获一个闭包，做法与 C 中一样简单。</p>
+<p>310a. ⟨more alternatives for <code>ev</code> for µScheme 309b⟩ +≡</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>| ev (LAMBDA (xs, e)) = CLOSURE ((xs, e), rho)</span></code></pre></div>
+<p>对函数应用求值时，首先对出现在函数位置的表达式 <code>f</code>
+求值。如何应用求得的结果，取决于 <code>f</code>
+求值得到的是原语还是闭包。与 C 中一样，应用原语时，把语法 <code>e</code>
+和各个实参的值传给它。</p>
+<p>310b. ⟨more alternatives for <code>ev</code> for µScheme 309b⟩ +≡</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>| ev (e <span class="kw">as</span> APPLY (f, args)) =</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">case</span> ev f</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>       <span class="kw">of</span> PRIMITIVE prim =&gt; prim (e, map ev args)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>        | CLOSURE clo    =&gt; ⟨apply closure clo to args 310c⟩</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>        | v =&gt; <span class="kw">raise</span> RuntimeError</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>                     (<span class="st">&quot;Applied non-function &quot;</span> ^ valueString v)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    )</span></code></pre></div>
+<p>模式 <code>e as APPLY (f, args)</code> 匹配一个 <code>APPLY</code>
+节点。在右侧，<code>e</code> 代表整个节点，<code>f</code> 和
+<code>args</code> 则代表其子节点。</p>
+<p>应用闭包时，首先创建新鲜位置，保存实际参数的值。第 2 章用函数
+<code>allocate</code> 分配这些位置；这里则用内置函数
+<code>ref</code>。调用 <code>ref v</code>
+会分配一个新位置，并将其初始化为 <code>v</code>。ML 表达式
+<code>map ref actuals</code> 完成了第 2 章 <code>bindalloclist</code>
+一半的工作；另一半由 <code>bindList</code> 完成。</p>
+<p>310c. ⟨apply closure <code>clo</code> to <code>args</code> 310c⟩
+≡</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="kw">val</span> ((formals, body), savedrho) = clo</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">val</span> actuals = map ev args</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">in</span>  eval (body, bindList (formals, map <span class="dt">ref</span> actuals, savedrho))</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">handle</span> BindListLength =&gt;</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>        <span class="kw">raise</span> RuntimeError (<span class="st">&quot;Wrong number of arguments to closure; &quot;</span> ^</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>                            <span class="st">&quot;expected (&quot;</span> ^ spaceSep formals ^ <span class="st">&quot;)&quot;</span>)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div>
+<p>如果实际参数的个数与形式参数的个数不匹配，<code>bindList</code>
+就会抛出 <code>BindListLength</code> 异常，<code>eval</code> 用
+<code>handle</code> 捕获它。随后处理器抛出
+<code>RuntimeError</code>。</p>
+<p>对 <code>LET</code> 形式求值，最容易的办法是先将序对列表
+<code>bs</code> 拆开，得到一对列表
+<code>(names, rightSides)</code>；函数 <code>ListPair.unzip</code> 来自
+ML 标准基库的 <code>ListPair</code> 模块。然后用 <code>ev</code>
+对每个右侧表达式求值，再用 <code>ref</code>
+把结果存入新鲜位置。为一次处理整个列表，我将 <code>map</code> 与函数组合
+<code>rev o ev</code> 一起使用。最后，在 <code>bindList</code>
+构建的新环境中对 <code>LET</code> 的主体求值；由于 <code>ev</code>
+只能使用当前的 <code>rho</code>，所以必须用 <code>eval</code>
+对主体求值。</p>
+<p>310d. ⟨more alternatives for <code>ev</code> for µScheme 309b⟩ +≡</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>ListPair.unzip : (&#39;a * &#39;b) <span class="dt">list</span> -&gt; &#39;a <span class="dt">list</span> * &#39;b <span class="dt">list</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>| ev (LETX (LET, bs, body)) =</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">val</span> (names, rightSides) = ListPair.unzip bs</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">in</span>  eval (body, bindList (names, map (<span class="dt">ref</span> o ev) rightSides, rho))</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span></code></pre></div>
+<p>相比之下，对 <code>LETSTAR</code>
+形式求值，更容易的办法是逐对遍历绑定。</p>
+<p>310e. ⟨more alternatives for <code>ev</code> for µScheme 309b⟩ +≡</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>| ev (LETX (LETSTAR, bs, body)) =</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">fun</span> step ((x, e), rho) = bind (x, <span class="dt">ref</span> (eval (e, rho)), rho)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">in</span>  eval (body, foldl step rho bs)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span></code></pre></div>
+<p>与第 2 章一样，对 <code>LETREC</code> 形式求值时，先构建新环境
+<code>rho'</code>，把每个名字绑定到一个新鲜位置；然后在新环境中对每个右侧表达式求值，更新这些新鲜位置，最后对主体求值。更新由
+<code>List.app</code> 完成；它与 µScheme 的 <code>app</code>
+一样，把一个函数应用于列表中的每个元素，只取其副作用。这里，函数
+<code>List.app</code> 和 <code>map</code>
+配合匿名函数使用，各个匿名函数都用 <code>fn</code> 来写——这就是 ML 中
+<code>lambda</code> 的写法。</p>
+<p>311a. ⟨more alternatives for <code>ev</code> for µScheme 309b⟩ +≡</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>List.app : (&#39;a -&gt; <span class="dt">unit</span>) -&gt; &#39;a <span class="dt">list</span> -&gt; <span class="dt">unit</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>| ev (LETX (LETREC, bs, body)) =</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">val</span> (names, rightSides) = ListPair.unzip bs</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> rho&#39; =</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>         bindList (names, map (<span class="kw">fn</span> _ =&gt; <span class="dt">ref</span> (unspecified())) rightSides, rho)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> updates = map (<span class="kw">fn</span> (x, rightSide) =&gt; (x, eval (rightSide, rho&#39;))) bs</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">in</span>  List.app (<span class="kw">fn</span> (x, v) =&gt; find (x, rho&#39;) := v) updates;</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>        eval (body, rho&#39;)</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span></code></pre></div>
+<h2 id="p335-evaluating-definitions">5.3.1 对定义求值</h2>
+<p>与第 2 章一样，真正的定义由 <code>evaldef</code>
+求值。这个函数接收一个定义和一个环境，返回一个新环境以及解释器的响应（字符串）。（第
+1、2 章中 C 版本的 <code>evaldef</code> 会打印响应，但本章的 ML
+代码不仅用于 µScheme，也用于第 6 至 8
+章的静态类型语言。对于那些语言，最好由求值过程返回响应，这样就能把求值的响应与类型检查的响应合并起来。）</p>
+<p>当一个定义引入新名字时，对这个定义求值所用的环境，<em>已经包含</em>正在定义的名字。如果名字
+<code>x</code> 尚未绑定，就处理 <code>NotFound</code> 异常，并将
+<code>x</code> 绑定到一个以未指定值初始化的新鲜位置。</p>
+<p>311b. ⟨definitions of <code>eval</code> and <code>evaldef</code> for
+µScheme 309a⟩ +≡</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>withNameBound : name * value <span class="dt">ref</span> env -&gt; value <span class="dt">ref</span> env</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> withNameBound (x, rho) =</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    (find (x, rho); rho)</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">handle</span> NotFound _ =&gt; bind (x, <span class="dt">ref</span> (unspecified ()), rho)</span></code></pre></div>
+<p>对于把名字 <code>x</code> 绑定到右侧表达式 <code>e</code> 的
+<code>VAL</code> 形式，<code>evaldef</code> 先用
+<code>withNameBound</code> 确保 <code>x</code>
+在环境中绑定到了某个位置。然后，它对 <code>e</code> 求值，把求得的值存入
+<code>x</code>
+的位置。它还会计算一个响应，通常就是该值。但如果这个定义绑定的是
+<code>lambda</code> 表达式，响应就改为名字 <code>x</code>。</p>
+<p>311c. ⟨definitions of <code>eval</code> and <code>evaldef</code> for
+µScheme 309a⟩ +≡</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>evaldef : def * value <span class="dt">ref</span> env -&gt; value <span class="dt">ref</span> env * <span class="dt">string</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> evaldef (VAL (x, e), rho) =</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>       <span class="kw">let</span> <span class="kw">val</span> rho = withNameBound (x, rho)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>           <span class="kw">val</span> v   = eval (e, rho)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>           <span class="kw">val</span> _   = find (x, rho) := v</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>           <span class="kw">val</span> response = <span class="kw">case</span> e <span class="kw">of</span> LAMBDA _ =&gt; x</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>                                  | _ =&gt; valueString v</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>       <span class="kw">in</span>  (rho, response)</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>       <span class="kw">end</span></span></code></pre></div>
+<p>与第 2 章一样，<code>define</code> 是 <code>val</code> 与
+<code>lambda</code> 组合的语法糖。</p>
+<p>312a. ⟨definitions of <code>eval</code> and <code>evaldef</code> for
+µScheme 309a⟩ +≡</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>| evaldef (DEFINE (f, lambda), rho) =</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">val</span> (xs, e) = lambda</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">in</span>  evaldef (VAL (f, LAMBDA lambda), rho)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span></code></pre></div>
+<p><code>EXP</code> 形式本身不绑定名字；<code>evaldef</code>
+只对表达式求值，把结果绑定到 <code>it</code>，并以该值作为响应。</p>
+<p>312b. ⟨definitions of <code>eval</code> and <code>evaldef</code> for
+µScheme 309a⟩ +≡</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>| evaldef (EXP e, rho) =</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">val</span> v   = eval (e, rho)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> rho = withNameBound (<span class="st">&quot;it&quot;</span>, rho)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> _   = find (<span class="st">&quot;it&quot;</span>, rho) := v</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">in</span>  (rho, valueString v)</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span></code></pre></div>
+<p><code>VAL</code> 与 <code>EXP</code> 的区别很细微：对于
+<code>VAL</code>，语义要求在对表达式 <code>e</code>
+求值<em>之前</em>，就把名字加入环境 <code>rho</code>。对于
+<code>EXP</code>，名字 <code>it</code> 直到第一个 <code>EXP</code>
+形式求值<em>之后</em>才会绑定。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="5.2.html" title="5.2 抽象语法与值">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="5.4.html" title="5.4 定义与嵌入原语">下一章 →</a></nav>
+</main></body>
+</html>

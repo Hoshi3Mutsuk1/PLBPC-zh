@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3.2 使用控制运算符的过程式编程</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="3.1.html" title="3.1 µScheme+ 语言">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.3.html" title="3.3 操作语义：使用栈求值">下一章 →</a></nav>
+<p class="source">原 PDF 第 229-234 页 · 原书第 205、206、207、208、209、210 页</p>
+<h1 id="p229-procedural-programming">3.2 使用控制运算符的过程式编程</h1>
+<p>控制运算符可以单独研究，不过本节将把使用控制运算符的过程式代码与采用第二章风格的函数式代码进行比较。我假定你以前接触过过程式编程，并希望你的经验包括
+<code>break</code>、<code>continue</code> 和
+<code>return</code>。示例着重介绍 <code>try-catch</code> 和
+<code>throw</code>；虽然它们只代表广阔设计空间中的一个点，却能帮助你思考：用于处理异常结果的语言特性应该怎样设计和实现。</p>
+<h2 id="p229-break-continue-return">3.2.1 使用 break、continue 和 return
+编程</h2>
+<p>为了比较过程式编程与函数式编程，我使用一道老题，它通常出给只学过一个学期编程的学生（Soloway
+1986；Fisler 2014）：</p>
+<blockquote>
+<p>设计一个名为 <code>rainfall</code>
+的函数，计算平均降雨量。这个函数消费一个数的列表，表示用户输入的每日降雨量。列表中可能包含特殊数值
+99999，表示应当忽略 99999
+及其后面的所有数。另外，只有非负数才有意义：负数表示数据采集出错，并非真实的降雨量，也应当忽略。<code>rainfall</code>
+函数应当产生列表中第一个 99999
+之前（如果出现的话）所有非负值的平均值。</p>
+</blockquote>
+<h3 id="p229-functional-rainfall">降雨量问题的函数式解法</h3>
+<p>如果我是函数式程序员，我可能会这样考虑这个问题：</p>
+<ul>
+<li><p>典型的函数式代码操作整个数据结构：对降雨量问题而言，就是整个列表。我关心的是“99999
+之前的所有元素”和“所有非负元素”这样的列表。</p></li>
+<li><p>应当用递归函数消费列表。</p></li>
+<li><p>我也许不必编写新的递归函数——或许可以使用现有函数。现有的高阶函数实现了常见的递归，易于复用和组合。对于降雨量问题，<code>takewhile</code>
+可以取出列表中 99999 之前的元素，<code>filter</code>
+可以取出非负元素。<code>takewhile</code> 和 <code>filter</code>
+这样的函数让人很容易迅速写出能工作的代码，不过，它们也使代码所需的计算机时间和内存不那么明显。</p></li>
+<li><p><code>takewhile</code> 和 <code>filter</code> 可能分配 cons
+单元，这没有问题；一个成熟的函数式语言实现，本来就会为大量分配内存的程序做好准备。</p></li>
+</ul>
+<p>我的设计方案是：取出 99999 之前（不含
+99999）的所有数，去掉负数，再返回剩余数的总和除以它们的个数。“取到某处为止”就是
+<code>takewhile</code>，“去掉”则可以用 <code>filter</code> 完成。</p>
+<p>以下代码片段名中的 <code>transcript</code> 表示交互记录。</p>
+<p><strong>206a. ⟨transcript 206a⟩ ≡</strong></p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> rainfall-f </span>(ns)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">let*</span> (<span class="op">[</span>nonneg? (<span class="kw">lambda</span> (n) (<span class="op">&gt;=</span> n <span class="dv">0</span>))<span class="op">]</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>              <span class="op">[</span>ms (<span class="kw">filter</span> nonneg? (takewhile ((curry !=) <span class="dv">99999</span>) ns))<span class="op">]</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>       (<span class="op">/</span> (foldl <span class="op">+</span> <span class="dv">0</span> ms) (<span class="kw">length</span> ms))))</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>-&gt; (rainfall-f &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">99999</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span>))</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="dv">2</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>-&gt; (rainfall-f &#39;(<span class="dv">1</span> -<span class="dv">1</span> <span class="dv">2</span> -<span class="dv">2</span> <span class="dv">3</span> -<span class="dv">3</span> <span class="dv">6</span>))</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="dv">3</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>-&gt; (rainfall-f &#39;(-<span class="dv">1</span> -<span class="dv">2</span> -<span class="dv">3</span>))</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>Run-time error: division by zero</span></code></pre></div>
+<p>这段代码已经够用了，不过，如果输入列表中没有非负数，我希望得到另一条错误消息。为了避免在
+<code>(length ms)</code> 可能为零时以它作除数，我先检查 <code>ms</code>
+是否为空。如果为空，就发出我自己的错误消息。修改后的函数如下：</p>
+<p><strong>206b. ⟨transcript 206a⟩+≡</strong></p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> rainfall-f </span>(ns)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">let*</span> (<span class="op">[</span>nonneg? (<span class="kw">lambda</span> (n) (<span class="op">&gt;=</span> n <span class="dv">0</span>))<span class="op">]</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>              <span class="op">[</span>ms (<span class="kw">filter</span> nonneg? (takewhile ((curry !=) <span class="dv">99999</span>) ns))<span class="op">]</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>        (<span class="kw">if</span> (<span class="kw">null?</span> ms)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>             (<span class="kw">error</span> &#39;rainfall-no-nonnegative-numbers)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>             (<span class="op">/</span> (foldl <span class="op">+</span> <span class="dv">0</span> ms) (<span class="kw">length</span> ms)))))</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>-&gt; (rainfall-f &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>))</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="dv">2</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>-&gt; (rainfall-f &#39;(<span class="dv">99999</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>))</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>Run-time error: rainfall-no-nonnegative-numbers</span></code></pre></div>
+<h3 id="p230-procedural-rainfall">降雨量问题的过程式解法</h3>
+<p>如果我是过程式程序员，我可能会这样考虑这个问题：</p>
+<ul>
+<li><p>典型的过程式代码每次操作列表中的一个元素。</p></li>
+<li><p>应当用循环消费列表，而非递归函数。</p></li>
+<li><p>副作用没有问题。降雨量问题要求计算平均值，与函数式解法一样，我需要总和与计数。但在过程式解法中，总和与计数可以保存在可变变量中，将它们初始化为零，再用
+<code>set</code> 更新。</p></li>
+<li><p>过程式代码通常避免分配内存，这是有充分理由的：过程式语言的实现经常假定分配很少发生。降雨量问题消费一个在堆上分配的列表，但它的总和与计数都只是数，返回的也是数。因此，它没有理由分配内存。</p></li>
+</ul>
+<p>降雨量问题的难点在于循环中该做什么。循环需要进行并不简单的分类讨论：哨兵值
+99999 如果出现，就标志着输入结束，其他负值则应当忽略。可以用
+<code>break</code> 和 <code>continue</code>
+处理这些特殊情况。我的设计方案如下：</p>
+<ul>
+<li><p>开始时把变量 <code>total</code> 和 <code>count</code>
+设为零。</p></li>
+<li><p>循环遍历输入，适当地更新 <code>total</code> 和
+<code>count</code>。</p></li>
+<li><p>循环结束时，用 <code>total</code> 除以
+<code>count</code>。</p></li>
+</ul>
+<p>写一稿就够了：</p>
+<p><strong>207a. ⟨transcript 206a⟩+≡</strong></p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> rainfall-p </span>(ns)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">let*</span> (<span class="op">[</span>count <span class="dv">0</span><span class="op">]</span>    <span class="co">; number of nonnegative numbers seen</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>               <span class="op">[</span>total <span class="dv">0</span><span class="op">]</span>) <span class="co">; and their sum</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">while</span> (<span class="kw">not</span> (<span class="kw">null?</span> ns))</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>           (<span class="kw">let*</span> (<span class="op">[</span>n (<span class="kw">car</span> ns)<span class="op">]</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>              (set ns (<span class="kw">cdr</span> ns))</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>              (when (<span class="op">=</span> n <span class="dv">99999</span>)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>                (<span class="kw">break</span>))</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>              (when (<span class="op">&lt;</span> n <span class="dv">0</span>)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>                (<span class="kw">continue</span>))</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>              (set count (<span class="op">+</span> count <span class="dv">1</span>))</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>              (set total (<span class="op">+</span> total n))))</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">if</span> (<span class="op">=</span> count <span class="dv">0</span>)</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>              (<span class="kw">error</span> &#39;rainfall-no-nonnegative-numbers)</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>              (<span class="op">/</span> total count))))</span></code></pre></div>
+<p>代码中的英文注释分别说明：<code>count</code>
+是已经见到的非负数个数，<code>total</code> 是它们的总和。</p>
+<p>控制运算符 <code>break</code> 和 <code>continue</code>
+显著简化了代码（见练习 2），语法糖也是如此。而且代码能按预期工作：</p>
+<p><strong>207b. ⟨transcript 206a⟩+≡</strong></p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>-&gt; (rainfall-p &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">99999</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span>))</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="dv">2</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>-&gt; (rainfall-p &#39;(<span class="dv">1</span> -<span class="dv">1</span> <span class="dv">2</span> -<span class="dv">2</span> <span class="dv">3</span> -<span class="dv">3</span> <span class="dv">6</span>))</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="dv">3</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>-&gt; (rainfall-p &#39;(-<span class="dv">1</span> -<span class="dv">2</span> -<span class="dv">3</span>))</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>Run-time error: rainfall-no-nonnegative-numbers</span></code></pre></div>
+<h2 id="p231-try-catch-throw">3.2.2 使用 try-catch 和 throw 编程</h2>
+<p>如果传给 <code>rainfall</code> 或 <code>rainfall-p</code>
+的列表不包含非负数，它就会调用 <code>error</code>，µScheme+
+代码也就停止运行。假设我们希望它继续运行。作为参考，可以看看实现 Impcore
+和 µScheme 的 C 代码。调用 <code>runerror</code> 并不意味着 C
+代码会停止运行；C 代码会捕获错误并继续执行（在
+<code>readevalprint</code> 函数中）。这是怎样做到的？片段 S182 中的 C
+函数 <code>runerror</code> 调用 <code>longjmp</code>，把控制转移到片段
+S316c 中的 <code>setjmp</code>。</p>
+<p>C 函数 <code>setjmp</code> 和 <code>longjmp</code>
+是低层机制：<code>setjmp</code> 初始化一个
+<code>jmp_buf</code>，<code>longjmp</code>
+则把控制转移到它那里。<code>setjmp</code>
+返回一个代码，用来区分初始化与控制转移。这些机制可以工作，但 C
+程序员必须考虑很多策略问题：应该有多少个
+<code>jmp_buf</code>，是否把它们组织成栈，谁负责分配和释放它们的内存，如何避免使用已经失效的
+<code>jmp_buf</code>，等等。许多编程语言提供了一种更易使用的机制，通常称为<em>异常</em>（exception）。异常伴随着许多术语。</p>
+<ul>
+<li><p><em>异常</em>表示出了问题或发生了意外情况。例如，“未找到”异常可能表示环境中没有绑定某个预期的名字。</p>
+<p>根据语言的不同，异常可以是一个值，也可以是一种独有的东西，与值、变量、函数及其他一切都有区别。不管异常属于什么，通常都可以携带一些附加信息，例如未找到的名字。</p></li>
+<li><p>当错误或意外发生时，就会<em>抛出</em>（throw）异常。（有些语言称之为
+raise 或 signal。）</p></li>
+<li><p>抛出异常时，控制会转移到一个<em>处理器</em>（handler）；处理器<em>捕获</em>（catch）这个异常。与
+<code>break</code>、<code>continue</code> 或 <code>return</code>
+不同，抛出异常可以把控制转移到很远的函数：如果抛出异常的函数中没有处理器，系统就在调用它的函数中寻找，再到调用那个调用者的函数中寻找，依此类推。系统会逐个询问越来越早的活动函数，直到找到带有合适处理器的函数。</p>
+<p>怎样才算合适，取决于语言。有些语言中异常有名字，处理器指定的名字与抛出的异常相同，就算合适。另一些语言中，异常是值，处理器指定一个类型，抛出的值与该类型兼容，处理器就算合适。而在许多语言中，处理器可以声明自己适用于所有异常。</p></li>
+</ul>
+<p>要实现异常，编程语言需要三种机制：</p>
+<ul>
+<li><p>创建或命名将要抛出的异常的方法。</p></li>
+<li><p>抛出异常的方法。</p></li>
+<li><p>引入一个或多个处理器，并在这些处理器的上下文中求值表达式的方法。</p></li>
+</ul>
+<p>µScheme+ 使用能说明这些思想的最简单机制：</p>
+<ul>
+<li><p>异常由名字标识；任何名字都可以作为异常。</p></li>
+<li><p>使用 <code>throw</code> 抛出异常。</p></li>
+<li><p>使用 <code>try-catch</code>
+引入处理器，并在其上下文中求值表达式。</p></li>
+</ul>
+<p>使用 <code>throw</code> 和
+<code>try-catch</code>，我们就能从降雨量函数中的错误恢复。</p>
+<h3 id="p232-rainfall-exceptions">带有 try-catch 和 throw
+的降雨量计算</h3>
+<p>我们的 <code>rainfall-f</code> 和 <code>rainfall-p</code>
+函数实际上不需要改动什么，只需把调用 <code>error</code>
+改为抛出异常。我本可以重写代码，但这里用一个不太干净的技巧，你也可以在自己的
+µScheme 代码中使用：覆盖全局变量
+<code>error</code>，让它包含一个新函数；该函数被调用时，就抛出名为
+<code>:error</code> 的异常。<a href="#fn1" class="footnote-ref"
+id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<p><strong>208a. ⟨transcript 206a⟩+≡</strong></p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a> -&gt; (set <span class="kw">error</span> (<span class="kw">lambda</span> (msg) (throw :error msg)))</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a> &lt;function&gt;</span></code></pre></div>
+<p>这样修改后，在没有任何降雨量数据的情况下调用降雨量函数，会产生不同的错误消息。</p>
+<p><strong>208b. ⟨transcript 206a⟩+≡</strong></p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a> -&gt; (rainfall-p &#39;())</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a> Run-time error: long-goto :error with no active long-label for :error</span></code></pre></div>
+<p>这条消息提到 <code>long-goto</code> 和
+<code>long-label</code>，因为它们是实现 <code>throw</code> 和
+<code>try-catch</code> 所用的机制（第 3.4
+节）；这条消息的意思是，没有处理 <code>:error</code> 异常的处理器。</p>
+<p>可以用 <code>try-catch</code>
+提供处理器。举一个过分简化的例子：我定义一个预测函数，用
+<code>rainfall-p</code> 产生的平均值来预测明天的降雨量；但如果
+<code>rainfall-p</code> 失败，就预测降雨量为零。即使输入会让
+<code>rainfall-p</code> 失败，<code>predicted-rainfall</code>
+函数也能工作。</p>
+<p><strong>209a. ⟨transcript 206a⟩+≡</strong></p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> predicted-rainfall </span>(data)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>       (try-catch</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>            (rainfall-p data) <span class="co">; this is evaluated in the scope of the handler</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>            :error             <span class="co">; this is the exception that the handler catches</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>            (<span class="kw">lambda</span> (<span class="op">_</span>) <span class="dv">0</span>)      <span class="co">; this is the handler</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>       ))</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>-&gt; (predicted-rainfall            &#39;(<span class="dv">1</span> -<span class="dv">1</span> <span class="dv">2</span> -<span class="dv">2</span> <span class="dv">0</span> <span class="dv">99999</span> <span class="dv">6</span> -<span class="dv">6</span>))</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>-&gt; (predicted-rainfall &#39;(<span class="dv">99999</span> <span class="dv">1</span> -<span class="dv">1</span> <span class="dv">2</span> -<span class="dv">2</span> <span class="dv">0</span> <span class="dv">99999</span> <span class="dv">6</span> -<span class="dv">6</span>))</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="dv">0</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>-&gt; (rainfall-p               &#39;(<span class="dv">99999</span> <span class="dv">1</span> -<span class="dv">1</span> <span class="dv">2</span> -<span class="dv">2</span> <span class="dv">0</span> <span class="dv">99999</span> <span class="dv">6</span> -<span class="dv">6</span>))</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>Run-time error: long-goto :error with no active long-label for :error</span></code></pre></div>
+<p>代码中三条英文注释依次说明：该表达式在处理器的作用域内求值；<code>:error</code>
+是处理器所捕获的异常；最后的函数就是处理器。</p>
+<h3 id="p233-more-exceptions">更多抛出与捕获</h3>
+<p>异常在许多接口中都很有用。例如，搜索函数 <code>find</code>（第 2.3.8
+节，印刷页 106）的一个替代版本，可以在找不到键时抛出
+<code>:not-found</code> 异常。它采用过程式风格实现，使用
+<code>while</code> 和 <code>return</code>：</p>
+<p><strong>209b. ⟨transcript 206a⟩+≡</strong></p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> find-or-throw </span>(k alist)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">while</span> (<span class="kw">not</span> (<span class="kw">null?</span> alist))</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>        (<span class="kw">if</span> (<span class="kw">equal?</span> k (alist-first-key alist))</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>              (return (alist-first-attribute alist))</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>              (set alist (<span class="kw">cdr</span> alist))))</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>       (throw :not-found k))</span></code></pre></div>
+<p><code>find-or-throw</code>
+函数展示了以过程式方式消费列表的方法：它包含循环，但没有递归。它返回一个属性，或抛出
+<code>:not-found</code> 异常：</p>
+<p><strong>209c. ⟨transcript 206a⟩+≡</strong></p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>-&gt; (find-or-throw &#39;E &#39;((I Ching) (E coli)))</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>coli</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>-&gt; (find-or-throw &#39;X &#39;((I Ching) (E coli)))</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>Run-time error: long-goto :not-found with no active long-label for :not-found</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>-&gt; (try-catch (find-or-throw &#39;X &#39;((I Ching) (E coli)))</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>                 :not-found</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>                 (<span class="kw">lambda</span> (exn) (list2 &#39;not-found exn)))</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>(not-found X)</span></code></pre></div>
+<p>这些例子可能让你想起采用续文传递风格的 <code>find-c</code>
+函数（印刷页
+136）。这并非偶然；控制运算符和续文都能表达非局部控制流。而且，<code>find-or-throw</code>
+与 <code>find-c</code>
+这两个函数都可以很容易地用另一个来实现。要用续文实现
+<code>find-or-throw</code>，我们提供一个会抛出异常的失败续文。成功续文则是恒等函数。</p>
+<p><strong>209d. ⟨transcript 206a⟩+≡</strong></p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> alternate-find-or-throw </span>(k alist)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>       (find-c k alist (<span class="kw">lambda</span> (v) v) (<span class="kw">lambda</span> () (throw :not-found k))))</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>-&gt; (alternate-find-or-throw &#39;E &#39;((I Ching) (E coli)))</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>coli</span></code></pre></div>
+<p><strong>210a. ⟨transcript 206a⟩+≡</strong></p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>-&gt; (alternate-find-or-throw &#39;X &#39;((I Ching) (E coli)))</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>Run-time error: long-goto :not-found with no active long-label for :not-found</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>-&gt; (try-catch (alternate-find-or-throw &#39;X &#39;((I Ching) (E coli)))</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>                :not-found</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>                (<span class="kw">lambda</span> (x) (list2 &#39;not-found x)))</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>(not-found X)</span></code></pre></div>
+<p>要用控制运算符实现
+<code>find-c</code>，我们安装一个会调用失败续文的异常处理器。</p>
+<p><strong>210b. ⟨transcript 206a⟩+≡</strong></p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> alternate-find-c </span>(k alist success-cont failure-cont)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>      (try-catch (success-cont (find-or-throw k alist))</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>                   :not-found</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>                   (<span class="kw">lambda</span> (key) (failure-cont))))</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>-&gt; (alternate-find-c &#39;Hello &#39;((Hello Dolly) (Goodnight Irene))</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>                          (<span class="kw">lambda</span> (v) (list2 &#39;the-answer-is v))</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>                          (<span class="kw">lambda</span> ()   &#39;the-key-was-not-found))</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>(the-answer-is Dolly)</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>-&gt; (alternate-find-c &#39;Goodbye &#39;((Hello Dolly) (Goodnight Irene))</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>                          (<span class="kw">lambda</span> (v) (list2 &#39;the-answer-is v))</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>                          (<span class="kw">lambda</span> ()   &#39;the-key-was-not-found))</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>the-key-was-not-found</span></code></pre></div>
+<p>续文也是规定控制运算符行为的好方法（Stoy 1977；Allison 1986；Schmidt
+1986）。遗憾的是，基于续文的规约技术超出了本书的范围。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"
+role="doc-endnote"><p>按照惯例，我用以冒号开头的名字标识每个异常，不过，你可以随意为异常命名。<a
+href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="3.1.html" title="3.1 µScheme+ 语言">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.3.html" title="3.3 操作语义：使用栈求值">下一章 →</a></nav>
+</main></body>
+</html>

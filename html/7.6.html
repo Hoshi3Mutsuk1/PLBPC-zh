@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7.6 解释器</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="7.5.html" title="7.5 从类型规则到类型推断">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="7.7.html" title="7.7 实际的 Hindley-Milner">下一章 →</a></nav>
+<p class="source">原 PDF 第 457-465 页 · 原书第 433、434、435、436、437、438、439、440、441 页</p>
+<h1 id="p457-interpreter">7.6 解释器</h1>
+<p>nano-ML 的解释器在大多数方面就是 µScheme
+解释器（第五章）再加上类型推断。不过，类型推断中一些重要的部分没有在这里给出，因为它们留作练习。</p>
+<h2 id="p457-functions-on-types">7.6.1 类型与类型方案上的函数</h2>
+<p>本小节定义类型推断中各处都会用到的函数。</p>
+<p>函数 <code>freetyvars</code>
+返回一个集合，其中包含某个类型的自由类型变量。为了便于阅读，它构造集合时，让类型变量按从左到右阅读该类型时首次出现的顺序排列。</p>
+<p><strong>433a. ⟨sets of free type variables in Hindley-Milner types
+433a⟩ ≡</strong> (S420a)</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>freetyvars : ty -&gt; name set</span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> freetyvars t =</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">fun</span> f (TYVAR v,           ftvs) = insert (v, ftvs)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>          | f (TYCON _,           ftvs) = ftvs</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>          | f (CONAPP (ty, tys), ftvs) = foldl f (f (ty, ftvs)) tys</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">in</span>  reverse (f (t, emptyset))</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span></code></pre></div>
+<h3 id="p457-canonical-type-schemes">规范形式的类型方案</h3>
+<p><code>'t136</code> 这样的类型变量不适合用于错误消息。像
+<code>(forall ['t136] ((list 't136) -&gt; int))</code>
+这样的类型方案看起来很不舒服，而它等价于更易读的
+<code>(forall ['a] ((list 'a) -&gt; int))</code>。一个类型变量若受
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+绑定，它的名字就无关紧要，因此函数 <code>canonicalize</code> 用
+<code>'a</code>、<code>'b</code> 等名字来重命名绑定的类型变量。</p>
+<p><strong>433b. ⟨shared utility functions on Hindley-Milner types 410a⟩
++≡</strong> (S420a) ◁ 412a 434a ▷</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>canonicalize : type_scheme -&gt; type_scheme</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>newBoundVars : <span class="dt">int</span> * name <span class="dt">list</span> -&gt; name <span class="dt">list</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> canonicalize (FORALL (bound, ty)) =</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">fun</span> canonicalTyvarName n =</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>                <span class="kw">if</span> n &lt; <span class="dv">26</span> <span class="kw">then</span> <span class="st">&quot;&#39;&quot;</span> ^ str (chr (ord #<span class="st">&quot;a&quot;</span> + n))</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>                <span class="kw">else</span> <span class="st">&quot;&#39;v&quot;</span> ^ intString (n - <span class="dv">25</span>)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> free = diff (freetyvars ty, bound)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">fun</span> unusedIndex n =</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>            <span class="kw">if</span> member (canonicalTyvarName n) free <span class="kw">then</span> unusedIndex (n+<span class="dv">1</span>) <span class="kw">else</span> n</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>        <span class="kw">fun</span> newBoundVars (index, [])                = []</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>          | newBoundVars (index, oldvar :: oldvars) =</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>                <span class="kw">let</span> <span class="kw">val</span> n = unusedIndex index</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>                <span class="kw">in</span>  canonicalTyvarName n :: newBoundVars (n+<span class="dv">1</span>, oldvars)</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>                <span class="kw">end</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> newBound = newBoundVars (<span class="dv">0</span>, bound)</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">in</span>  FORALL (newBound,</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>                tysubst (mkEnv (bound, map TYVAR newBound)) ty)</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span></code></pre></div>
+<p>内部函数 <code>unusedIndex</code>
+为单个绑定类型变量寻找名字；它保证这个名字不是任何自由类型变量的名字。</p>
+<h3 id="p457-fresh-type-variables">新鲜类型变量</h3>
+<p>若一个类型变量没有出现在任何类型环境或代换中，就称它是<em>新鲜的</em>。引入函数时，用新鲜类型变量作为其各参数的（未知）类型。实例化多型时，用新鲜类型变量作为未知类型，替换其中的绑定类型变量。应用函数时，则用一个新鲜类型变量作为它的（未知）结果类型。</p>
+<p>新鲜类型变量由函数 <code>freshtyvar</code>
+创建。该函数用一个私有的可变计数器，提供任意多个形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>n</mi></msub><annotation encoding="application/x-tex">t_n</annotation></semantics></math>
+的类型变量。由于 nano-ML
+的表达式或定义从不含任何显式的类型变量，这些名字不会与其他名字冲突。</p>
+<p><strong>434a. ⟨shared utility functions on Hindley-Milner types 410a⟩
++≡</strong> (S420a) ◁ 433b 434b ▷</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>freshtyvar : &#39;a -&gt; ty</span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">local</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">val</span> n = <span class="dt">ref</span> <span class="dv">1</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">in</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">fun</span> freshtyvar _ = TYVAR (<span class="st">&quot;&#39;t&quot;</span> ^ intString (!n) before n := !n + <span class="dv">1</span>)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div>
+<h3 id="p458-generalization-instantiation">泛化与实例化</h3>
+<p>调用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{generalize}(\tau,A)</annotation></semantics></math>
+会对不属于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>
+的类型变量作全称量化，从而把类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+泛化为类型方案。它还会将该类型方案化为规范形式。</p>
+<p><strong>434b. ⟨shared utility functions on Hindley-Milner types 410a⟩
++≡</strong> (S420a) ◁ 434a 434c ▷</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>generalize : ty * name set -&gt; type_scheme</span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> generalize (tau, tyvars) =</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    canonicalize (FORALL (diff (freetyvars tau, tyvars), tau))</span></code></pre></div>
+<p>与之对偶的函数 <code>instantiate</code> 定义在片段 411b
+中。它需要一个类型列表，用于实例化。这个列表往往由新鲜类型变量组成，如函数
+<code>freshInstance</code> 所提供的列表。</p>
+<p><strong>434c. ⟨shared utility functions on Hindley-Milner types 410a⟩
++≡</strong> (S420a) ◁ 434b</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>freshInstance : type_scheme -&gt; ty</span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> freshInstance (FORALL (bound, tau)) =</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    instantiate (FORALL (bound, tau), map freshtyvar bound)</span></code></pre></div>
+<h2 id="p458-type-environments">7.6.2 类型环境</h2>
+<p>调用函数 <code>generalize</code>
+时，要传入某个类型环境中的自由类型变量。而类型环境包含每个已定义名字的类型，因此它可能变得很大。为了降低在大型环境中搜索自由类型变量的开销，类型环境采用一种表示，使类型检查器能够在常数时间内找出自由类型变量。</p>
+<p>类型环境的表示必须支持以下函数：</p>
+<ul>
+<li><p>函数 <code>bindtyscheme</code> 向环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+中添加绑定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>:</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">x:\sigma</annotation></semantics></math>。它用于实现
+Lambda 规则和各个 Let 规则。</p></li>
+<li><p>函数 <code>findtyscheme</code> 查找变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>，找出满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">\Gamma(x)=\sigma</annotation></semantics></math>
+的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>。它用于实现
+Var 规则。</p></li>
+<li><p>函数 <code>freetyvarsGamma</code> 找出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+中的自由类型变量，即
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+中任一
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+内的自由类型变量。它取得一个自由类型变量集合，供 <code>generalize</code>
+使用；当把类型方案赋予一个由 let 绑定的变量时，只有不在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+中自由出现的类型变量才可以受
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+绑定。</p></li>
+</ul>
+<p>如果 <code>freetyvarsGamma</code> 使用类型为
+<code>type_scheme env</code>
+的表示，就要访问环境中每个绑定里的每个类型方案。由于大多数绑定不贡献自由类型变量，大多数访问都没有必要。因此，所有函数都采用一种带缓存的表示，缓存中存放类型环境的自由类型变量。</p>
+<h3 id="p459-why-generalize-instantiate">为何要泛化与实例化？</h3>
+<p>我们使用量化类型（即类型方案），以便从环境中查找它们时进行实例化。实例化让我们充分发挥多态的作用。若没有实例化，就无法为
+<code>(1::nil, true::nil)</code> 这样的 ML 项赋予类型。假设有一个环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>，其中只有类型，没有类型方案：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>:</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle><mo>,</mo><mspace width="0.278em"></mspace><mi>t</mi><mi>r</mi><mi>u</mi><mi>e</mi><mo>:</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle><mo>,</mo><mspace width="0.278em"></mspace><mi>n</mi><mi>i</mi><mi>l</mi><mo>:</mo><mi>α</mi><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mo>,</mo><mspace width="0.278em"></mspace><mrow><mo>:</mo><mo>:</mo></mrow><mo>:</mo><mi>α</mi><mo>×</mo><mi>α</mi><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mo>→</mo><mi>α</mi><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\Gamma=\{1:\mathtt{int},\;true:\mathtt{bool},\;nil:\alpha\ \mathtt{list},\;{::}:\alpha\times\alpha\ \mathtt{list}\to\alpha\ \mathtt{list}\}.
+</annotation></semantics></math></p>
+<p>对 <code>1::nil</code> 进行类型检查时，会得到约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>∼</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle></mrow><annotation encoding="application/x-tex">\alpha\sim\mathtt{int}</annotation></semantics></math>。对
+<code>true::nil</code> 进行类型检查时，则会得到约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>∼</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle></mrow><annotation encoding="application/x-tex">\alpha\sim\mathtt{bool}</annotation></semantics></math>。但合取式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>∼</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle><mo>∧</mo><mi>α</mi><mo>∼</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle></mrow><annotation encoding="application/x-tex">\alpha\sim\mathtt{int}\land\alpha\sim\mathtt{bool}</annotation></semantics></math>
+无解，类型检查就会失败。</p>
+<p>因此，我们用 <code>freshInstance</code> 保证多态值（这里是
+<code>::</code> 和
+<code>nil</code>）的每次使用，都具有不同于其他任何实例的类型。为了做到这一点，环境必须包含多型：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>:</mo><mo>∀</mo><mi>.</mi><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle><mo>,</mo><mspace width="0.278em"></mspace><mi>t</mi><mi>r</mi><mi>u</mi><mi>e</mi><mo>:</mo><mo>∀</mo><mi>.</mi><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle><mo>,</mo><mspace width="0.278em"></mspace><mi>n</mi><mi>i</mi><mi>l</mi><mo>:</mo><mo>∀</mo><mi>α</mi><mi>.</mi><mi>α</mi><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mo>,</mo><mspace width="0.278em"></mspace><mrow><mo>:</mo><mo>:</mo></mrow><mo>:</mo><mo>∀</mo><mi>α</mi><mi>.</mi><mi>α</mi><mo>×</mo><mi>α</mi><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mo>→</mo><mi>α</mi><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\Gamma=\{1:\forall.\mathtt{int},\;true:\forall.\mathtt{bool},\;nil:\forall\alpha.\alpha\ \mathtt{list},\;{::}:\forall\alpha.\alpha\times\alpha\ \mathtt{list}\to\alpha\ \mathtt{list}\}.
+</annotation></semantics></math></p>
+<p>现在，可以把示例中的项设想为下面这样；为了显示类型，把
+<code>::</code> 写成前缀运算符：</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">op</span> :: : &#39;t121 * &#39;t121 <span class="dt">list</span> -&gt; &#39;t121 <span class="dt">list</span> (<span class="dv">1</span>    : <span class="dt">int</span>,  nil : &#39;t122 <span class="dt">list</span>),</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a> <span class="kw">op</span> :: : &#39;t123 * &#39;t123 <span class="dt">list</span> -&gt; &#39;t123 <span class="dt">list</span> (<span class="kw">true</span> : <span class="dt">bool</span>, nil : &#39;t124 <span class="dt">list</span>))</span></code></pre></div>
+<p>约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>′</mi><mi>𝚝</mi><mn>121</mn></mstyle><mo>∼</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle><mo>∧</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle><mo>∼</mo><mstyle mathvariant="monospace"><mi>′</mi><mi>𝚝</mi><mn>122</mn></mstyle><mo>∧</mo><mstyle mathvariant="monospace"><mi>′</mi><mi>𝚝</mi><mn>123</mn></mstyle><mo>∼</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle><mo>∧</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle><mo>∼</mo><mstyle mathvariant="monospace"><mi>′</mi><mi>𝚝</mi><mn>124</mn></mstyle></mrow><annotation encoding="application/x-tex">\mathtt{&#39;t121}\sim\mathtt{int}\land\mathtt{int}\sim\mathtt{&#39;t122}\land\mathtt{&#39;t123}\sim\mathtt{bool}\land\mathtt{bool}\sim\mathtt{&#39;t124}</annotation></semantics></math>
+确实有解，整个项也就具有期望的类型
+<code>int list * bool list</code>。</p>
+<hr />
+<p><strong>435a. ⟨specialized environments for type schemes 435a⟩
+≡</strong> (S420a) 435b ▷</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">type</span> type_env = type_scheme env * name set</span></code></pre></div>
+<p>空类型环境不绑定任何变量，其缓存也是空的。查找类型方案时忽略缓存。</p>
+<p><strong>435b. ⟨specialized environments for type schemes 435a⟩
++≡</strong> (S420a) ◁ 435a 435c ▷</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>emptyTypeEnv : type_env</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>findtyscheme : name * type_env -&gt; type_scheme</span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> emptyTypeEnv =</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>        (emptyEnv, emptyset)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> findtyscheme (x, (Gamma, free)) = find (x, Gamma)</span></code></pre></div>
+<p>添加新绑定时，也要向缓存中添加内容。新缓存是现有缓存与新类型方案
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+的自由类型变量集合的并集。</p>
+<p><strong>435c. ⟨specialized environments for type schemes 435a⟩
++≡</strong> (S420a) ◁ 435b 435d ▷</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>bindtyscheme : name * type_scheme * type_env -&gt; type_env</span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> bindtyscheme (x, sigma <span class="kw">as</span> FORALL (bound, tau), (Gamma, free)) =</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    (bind (x, sigma, Gamma), union (diff (freetyvars tau, bound), free))</span></code></pre></div>
+<p>从缓存中可以在常数时间内找出自由类型变量。</p>
+<p><strong>435d. ⟨specialized environments for type schemes 435a⟩
++≡</strong> (S420a) ◁ 435c</p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>freetyvarsGamma : type_env -&gt; name set</span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> freetyvarsGamma (_, free) = free</span></code></pre></div>
+<h2 id="p460-constraints">7.6.3 约束与约束求解</h2>
+<p>在解释器中，约束的表示方式与数学记法相似：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∼</mo><annotation encoding="application/x-tex">\sim</annotation></semantics></math>
+运算符表示为
+<code>~</code>；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∧</mo><annotation encoding="application/x-tex">\land</annotation></semantics></math>
+运算符表示为
+<code>/\</code>；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖳</mi></mstyle><annotation encoding="application/x-tex">\mathsf{T}</annotation></semantics></math>
+约束表示为 <code>TRIVIAL</code>。</p>
+<p><strong>436a. ⟨representation of type constraints 436a⟩ ≡</strong>
+(S420b)</p>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> con = ~    <span class="kw">of</span> ty  * ty</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>             | /\ <span class="kw">of</span> con * con</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>             | TRIVIAL</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="kw">infix</span> <span class="dv">4</span> ~</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="kw">infix</span> <span class="dv">3</span> /\</span></code></pre></div>
+<p>（名字 <code>~</code> 通常代表 ML
+的取负函数。这个数据类型定义重新定义了未加限定的
+<code>~</code>，但仍可用限定名 <code>Int.~</code> 引用取负函数。）</p>
+<h3 id="p460-constraint-utilities">约束上的实用函数</h3>
+<p>许多定义在类型上的实用函数，在约束上也有对应函数。例如，可以找出约束中的自由类型变量，也可以替换自由类型变量。</p>
+<p><strong>436b. ⟨utility functions on type constraints 436b⟩ ≡</strong>
+(S420b) 436c ▷</p>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> freetyvarsConstraint (t ~ t&#39;) = union (freetyvars t, freetyvars t&#39;)</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  | freetyvarsConstraint (c /\ c&#39;) = union (freetyvarsConstraint c,</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>                                          freetyvarsConstraint c&#39;)</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  | freetyvarsConstraint TRIVIAL = emptyset</span></code></pre></div>
+<p>把代换应用于约束时，使用以下法则：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>∼</mo><msub><mi>τ</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>θ</mi><msub><mi>τ</mi><mn>1</mn></msub><mo>∼</mo><mi>θ</mi><msub><mi>τ</mi><mn>2</mn></msub><mo>,</mo><mspace width="2.0em"></mspace><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>C</mi><mn>1</mn></msub><mo>∧</mo><msub><mi>C</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>θ</mi><msub><mi>C</mi><mn>1</mn></msub><mo>∧</mo><mi>θ</mi><msub><mi>C</mi><mn>2</mn></msub><mo>,</mo><mspace width="2.0em"></mspace><mi>θ</mi><mstyle mathvariant="sans-serif"><mi>𝖳</mi></mstyle><mo>=</mo><mstyle mathvariant="sans-serif"><mi>𝖳</mi></mstyle><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\theta(\tau_1\sim\tau_2)=\theta\tau_1\sim\theta\tau_2,\qquad
+\theta(C_1\land C_2)=\theta C_1\land\theta C_2,\qquad
+\theta\mathsf{T}=\mathsf{T}.
+</annotation></semantics></math></p>
+<p>代码与片段 410c 中的 <code>tysubst</code> 代码相似。</p>
+<p><strong>436c. ⟨utility functions on type constraints 436b⟩
++≡</strong> (S420b) ◁ 436b 436d ▷</p>
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>consubst : subst -&gt; con -&gt; con</span></code></pre></div>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> consubst theta =</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">fun</span> subst (tau1 ~ tau2) = tysubst theta tau1 ~ tysubst theta tau2</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>          | subst (c1 /\ c2)   = subst c1 /\ subst c2</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>          | subst TRIVIAL      = TRIVIAL</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">in</span>  subst</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span></code></pre></div>
+<p>记法
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>⋀</mo><mo stretchy="false" form="prefix">{</mo><mi>⋯</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\bigwedge\{\cdots\}</annotation></semantics></math>
+由 ML 函数 <code>conjoinConstraints</code>
+实现。为了保留子约束的数量和顺序，它避免使用 <code>foldl</code> 或
+<code>foldr</code>。</p>
+<p><strong>436d. ⟨utility functions on type constraints 436b⟩
++≡</strong> (S420b) ◁ 436c 437c ▷</p>
+<div class="sourceCode" id="cb23"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>conjoinConstraints : con <span class="dt">list</span> -&gt; con</span></code></pre></div>
+<div class="sourceCode" id="cb24"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> conjoinConstraints []      = TRIVIAL</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  | conjoinConstraints [c]     = c</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  | conjoinConstraints (c::cs) = c /\ conjoinConstraints cs</span></code></pre></div>
+<p>附录 R 还定义了两个实用函数：<code>constraintString</code>
+可用于打印约束；<code>untriviate</code> 的类型为
+<code>con -&gt; con</code>，用于移除约束中平凡的合取项。</p>
+<h3 id="p460-constraint-solving">约束求解</h3>
+<p>如果交给类型推断的是一个类型不正确的程序，它就会产生一个<em>无解</em>约束。无解约束的例子包括
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle><mo>∼</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle></mrow><annotation encoding="application/x-tex">\mathtt{int}\sim\mathtt{bool}</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mo>∼</mo><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha\ \mathtt{list}\sim\alpha</annotation></semantics></math>。遇到无解约束时，类型检查器应给出易读的错误消息，而不是充斥着机器生成的类型变量。为此，函数
+<code>unsatisfiableEquality</code>
+接收两个无法变得相等的类型，将这<em>一对类型</em>化为规范形式，然后抛出
+<code>TypeError</code> 异常。</p>
+<p><strong>437a. ⟨constraint solving 437a⟩ ≡</strong> (S420b)</p>
+<div class="sourceCode" id="cb25"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> unsatisfiableEquality (t1, t2) =</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">val</span> t1_arrow_t2 = funtype ([t1], t2)</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> FORALL (_, canonical) =</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>                canonicalize (FORALL (freetyvars t1_arrow_t2, t1_arrow_t2))</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">in</span>  <span class="kw">case</span> asFuntype canonical</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>          <span class="kw">of</span> SOME ([t1&#39;], t2&#39;) =&gt;</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>                <span class="kw">raise</span> TypeError (<span class="st">&quot;cannot make &quot;</span> ^ typeString t1&#39; ^</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>                                 <span class="st">&quot; equal to &quot;</span> ^ typeString t2&#39;)</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>           | _ =&gt; <span class="kw">raise</span> InternalError <span class="st">&quot;failed to synthesize canonical type&quot;</span></span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span></code></pre></div>
+<p>这个机制有点奇怪。为了将
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\tau_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\tau_2</annotation></semantics></math>
+合成一个类型，让其中的变量能一起规范化，我构造了类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>1</mn></msub><mo>→</mo><msub><mi>τ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\tau_1\to\tau_2</annotation></semantics></math>。奇怪之处在于，这里并没有函数——这只是把两个类型合成一个类型的手段。取得规范形式后，再把它拆开，取回规范形式的类型
+<code>t1'</code> 和 <code>t2'</code>。</p>
+<p>我没有提供求解器；希望你来实现一个。</p>
+<p><strong>437b. ⟨constraint solving [[prototype]] 437b⟩ ≡</strong></p>
+<div class="sourceCode" id="cb26"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>solve : con -&gt; subst</span></code></pre></div>
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> solve c = <span class="kw">raise</span> LeftAsExercise <span class="st">&quot;solve&quot;</span></span></code></pre></div>
+<p>调试时，检查一个代换能否解出某个约束可能很有用。</p>
+<p><strong>437c. ⟨utility functions on type constraints 436b⟩
++≡</strong> (S420b) ◁ 436d</p>
+<div class="sourceCode" id="cb28"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>isSolved : con -&gt; <span class="dt">bool</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>solves : subst * con -&gt; <span class="dt">bool</span></span></code></pre></div>
+<div class="sourceCode" id="cb29"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> isSolved TRIVIAL = <span class="kw">true</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>  | isSolved (tau ~ tau&#39;) = eqType (tau,tau&#39;)</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>  | isSolved (c /\ c&#39;) = isSolved c <span class="kw">andalso</span> isSolved c&#39;</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> solves (theta, c) = isSolved (consubst theta c)</span></code></pre></div>
+<h2 id="p461-type-inference">7.6.4 类型推断</h2>
+<p>类型推断建立在约束求解之上。它包含两个函数：<code>typeof</code>
+实现表达式的类型规则，<code>typdef</code> 实现定义的类型规则。</p>
+<h3 id="p461-expression-inference">表达式的类型推断</h3>
+<p>给定表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+和类型环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>，函数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>typeof</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{typeof}(e,\Gamma)</annotation></semantics></math>
+返回一个二元组
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mi>C</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\tau,C)</annotation></semantics></math>，满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">C,\Gamma\vdash e:\tau</annotation></semantics></math>。它使用内部函数
+<code>typesof</code>、<code>literal</code> 和 <code>ty</code>。</p>
+<p><strong>437d. ⟨definitions of typeof and typdef for nano-ML and µML
+437d⟩ ≡</strong> (S420b) 439a ▷</p>
+<div class="sourceCode" id="cb30"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>typeof  : exp      * type_env -&gt; ty      * con</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>typesof : exp <span class="dt">list</span> * type_env -&gt; ty <span class="dt">list</span> * con</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>literal : value -&gt; ty * con</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>ty      : exp   -&gt; ty * con</span></code></pre></div>
+<div class="sourceCode" id="cb31"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> typeof (e, Gamma) =</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> ⟨shared definition <span class="kw">of</span> typesof, to infer the types <span class="kw">of</span> a <span class="dt">list</span> <span class="kw">of</span> expressions 438a⟩</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>        ⟨function literal, to infer the <span class="kw">type</span> <span class="kw">of</span> a literal constant (left <span class="kw">as</span> an exercise)⟩</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>        ⟨function ty, to infer the <span class="kw">type</span> <span class="kw">of</span> a nano-ML expression, given Gamma 438c⟩</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">in</span>  ty e</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span></code></pre></div>
+<p>调用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>typesof</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{typesof}(\langle e_1,\ldots,e_n\rangle,\Gamma)</annotation></semantics></math>
+返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>C</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\langle\tau_1,\ldots,\tau_n\rangle,C)</annotation></semantics></math>，使得对从
+1 到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+的每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>，都有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">C,\Gamma\vdash e_i:\tau_i</annotation></semantics></math>。基本情形很简单；归纳情形使用第
+7.5.2 节的以下规则：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>,</mo><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mspace width="1.0em"></mspace><mi>⋯</mi><mspace width="1.0em"></mspace><msub><mi>C</mi><mi>n</mi></msub><mo>,</mo><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mi>n</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub></mrow><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>∧</mo><mi>⋯</mi><mo>∧</mo><msub><mi>C</mi><mi>n</mi></msub><mo>,</mo><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub></mrow></mfrac><mi>.</mi><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">TypesOf</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{C_1,\Gamma\vdash e_1:\tau_1\quad\cdots\quad C_n,\Gamma\vdash e_n:\tau_n}
+{C_1\land\cdots\land C_n,\Gamma\vdash e_1,\ldots,e_n:\tau_1,\ldots,\tau_n}.
+\quad(\text{TypesOf})
+</annotation></semantics></math></p>
+<p>这两种情形都由函数 <code>typesof</code> 实现。</p>
+<p><strong>438a. ⟨shared definition of typesof, to infer the types of a
+list of expressions 438a⟩ ≡</strong> (437d)</p>
+<div class="sourceCode" id="cb32"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> typesof ([],    Gamma) = ([], TRIVIAL)</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>  | typesof (e::es, Gamma) =</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> <span class="kw">val</span> (tau,  c)  = typeof  (e,  Gamma)</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>            <span class="kw">val</span> (taus, c&#39;) = typesof (es, Gamma)</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>        <span class="kw">in</span>  (tau :: taus, c /\ c&#39;)</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">end</span></span></code></pre></div>
+<p>要推断字面值的类型，就调用 <code>literal</code>，其实现留作练习
+19。</p>
+<p><strong>438b. ⟨function literal, to infer the type of a literal
+constant [[prototype]] 438b⟩ ≡</strong></p>
+<div class="sourceCode" id="cb33"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> literal _ = <span class="kw">raise</span> LeftAsExercise <span class="st">&quot;literal&quot;</span></span></code></pre></div>
+<p><strong>438c. ⟨function ty, to infer the type of a nano-ML
+expression, given Gamma 438c⟩ ≡</strong> (437d)</p>
+<div class="sourceCode" id="cb34"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> ty (LITERAL n) = literal n</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>    ⟨more alternatives for ty 438d⟩</span></code></pre></div>
+<p>要推断变量的类型，就用新鲜类型变量，为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+中该变量的类型方案创建一个最一般的实例。这不需要约束。</p>
+<p><strong>438d. ⟨more alternatives for ty 438d⟩ ≡</strong> (438c) 438e
+▷</p>
+<div class="sourceCode" id="cb35"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>  | ty (VAR x) = (freshInstance (findtyscheme (x, Gamma)), TRIVIAL)</span></code></pre></div>
+<p>要推断函数应用的类型，需要一条使用约束的规则。按第 7.5.2
+节所述的方法改写非确定性规则，就得到以下规则：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo>:</mo><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mo>,</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mspace width="2.0em"></mspace><mi>α</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is fresh</mtext></mrow></mrow><mrow><mi>C</mi><mo>∧</mo><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mo>∼</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>α</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>α</mi></mrow></mfrac><mi>.</mi><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">Apply</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{C,\Gamma\vdash e,e_1,\ldots,e_n:\hat\tau,\tau_1,\ldots,\tau_n\qquad\alpha\text{ is fresh}}
+{C\land\hat\tau\sim\tau_1\times\cdots\times\tau_n\to\alpha,\Gamma\vdash\operatorname{APPLY}(e,e_1,\ldots,e_n):\alpha}.
+\quad(\text{Apply})
+</annotation></semantics></math></p>
+<p>实现这条规则时，用 <code>funty</code> 代表
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>τ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\tau</annotation></semantics></math>，用
+<code>actualtypes</code> 代表
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\tau_1,\ldots,\tau_n</annotation></semantics></math>，用
+<code>rettype</code> 代表
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>。第一个前提通过调用
+<code>typesof</code> 实现，第二个前提通过调用 <code>freshtyvar</code>
+实现。约束则严格按规则的规定构造。</p>
+<p><strong>438e. ⟨more alternatives for ty 438d⟩ +≡</strong> (438c) ◁
+438d 438f ▷</p>
+<div class="sourceCode" id="cb36"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>  | ty (APPLY (f, actuals)) =</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>        (<span class="kw">case</span> typesof (f :: actuals, Gamma)</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>           <span class="kw">of</span> ([], _) =&gt; <span class="kw">raise</span> InternalError <span class="st">&quot;pattern match&quot;</span></span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>            | (funty :: actualtypes, c) =&gt;</span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>                <span class="kw">let</span> <span class="kw">val</span> rettype = freshtyvar ()</span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a>                <span class="kw">in</span>  (rettype, c /\ (funty ~ funtype (actualtypes, rettype)))</span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a>                <span class="kw">end</span>)</span></code></pre></div>
+<p>要推断 <code>LETSTAR</code> 形式的类型，就将它去语法糖，变为嵌套的
+<code>LET</code>。</p>
+<p><strong>438f. ⟨more alternatives for ty 438d⟩ +≡</strong> (438c) ◁
+438e</p>
+<div class="sourceCode" id="cb37"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>  | ty (LETX (LETSTAR, [], body)) = ty body</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>  | ty (LETX (LETSTAR, (b :: bs), body)) =</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>        ty (LETX (LET, [b], LETX (LETSTAR, bs, body)))</span></code></pre></div>
+<p>其余表达式形式的类型推断留作练习。</p>
+<p><strong>438g. ⟨more alternatives for ty [[prototype]] 438g⟩
+≡</strong></p>
+<div class="sourceCode" id="cb38"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>  | ty (IFX (e1, e2, e3))        = <span class="kw">raise</span> LeftAsExercise <span class="st">&quot;type for IFX&quot;</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>  | ty (BEGIN es)                = <span class="kw">raise</span> LeftAsExercise <span class="st">&quot;type for BEGIN&quot;</span></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>  | ty (LAMBDA (formals, body))  = <span class="kw">raise</span> LeftAsExercise <span class="st">&quot;type for LAMBDA&quot;</span></span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>  | ty (LETX (LET, bs, body))    = <span class="kw">raise</span> LeftAsExercise <span class="st">&quot;type for LET&quot;</span></span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>  | ty (LETX (LETREC, bs, body)) = <span class="kw">raise</span> LeftAsExercise <span class="st">&quot;type for LETREC&quot;</span></span></code></pre></div>
+<h3 id="p463-definition-inference">定义的类型判定与类型推断</h3>
+<p>定义会扩展顶层类型环境。函数 <code>typdef</code>
+推断被定义对象的类型，将其泛化为类型方案，再向环境中添加绑定。这一步为该定义<em>判定类型</em>。函数
+<code>typdef</code>
+返回新的类型环境，以及一个描述新绑定的类型方案的字符串。</p>
+<p><strong>439a. ⟨definitions of typeof and typdef for nano-ML and µML
+437d⟩ +≡</strong> (S420b) ◁ 437d</p>
+<div class="sourceCode" id="cb39"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>typdef : def * type_env -&gt; type_env * <span class="dt">string</span></span></code></pre></div>
+<div class="sourceCode" id="cb40"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> typdef (d, Gamma) =</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">case</span> d</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>      <span class="kw">of</span> VAL    (x, e) =&gt; ⟨infer <span class="kw">and</span> bind <span class="kw">type</span> for VAL    (x, e) for nano-ML 439b⟩</span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>       | VALREC (x, e) =&gt; ⟨infer <span class="kw">and</span> bind <span class="kw">type</span> for VALREC (x, e) for nano-ML 439c⟩</span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>       | EXP e =&gt; typdef (VAL (<span class="st">&quot;it&quot;</span>, e), Gamma)</span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a>       | DEFINE (x, lambda) =&gt; typdef (VALREC (x, LAMBDA lambda), Gamma)</span>
+<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a>       ⟨extra <span class="kw">case</span> for typdef used only <span class="kw">in</span> µML S435a⟩</span></code></pre></div>
+<p><code>EXP</code> 和 <code>DEFINE</code> 形式是语法糖。</p>
+<p><code>VAL</code> 和 <code>VALREC</code>
+的情形彼此相似。<code>VAL</code> 计算一个类型，并将它泛化。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>θ</mi><mi>C</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is satisfied</mtext></mrow><mspace width="2.0em"></mspace><mi>θ</mi><mi>Γ</mi><mo>=</mo><mi>Γ</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>σ</mi><mo>=</mo><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mi>τ</mi><mo>,</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>σ</mi><mo stretchy="false" form="postfix">}</mo></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">Val</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}C,\Gamma\vdash e:\tau\\
+\theta C\text{ is satisfied}\qquad\theta\Gamma=\Gamma\\
+\sigma=\operatorname{generalize}(\theta\tau,\operatorname{ftv}(\Gamma))\end{gathered}}
+{\langle\operatorname{VAL}(x,e),\Gamma\rangle\to\Gamma\{x\mapsto\sigma\}}
+\quad(\text{Val})
+</annotation></semantics></math></p>
+<p><strong>439b. ⟨infer and bind type for VAL (x, e) for nano-ML 439b⟩
+≡</strong> (439a)</p>
+<div class="sourceCode" id="cb41"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="kw">val</span> (tau, c) = typeof (e, Gamma)</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">val</span> theta = solve c</span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">val</span> sigma = generalize (tysubst theta tau, freetyvarsGamma Gamma)</span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a><span class="kw">in</span>  (bindtyscheme (x, sigma, Gamma), typeSchemeString sigma)</span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div>
+<p>这段代码走了一个很大的捷径：它假定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mi>Γ</mi><mo>=</mo><mi>Γ</mi></mrow><annotation encoding="application/x-tex">\theta\Gamma=\Gamma</annotation></semantics></math>。这个假设是可靠的，因为<em>顶层</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+<em>绝不包含自由类型变量</em>（练习 10）。这一性质保证对任意
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>，都有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mi>Γ</mi><mo>=</mo><mi>Γ</mi></mrow><annotation encoding="application/x-tex">\theta\Gamma=\Gamma</annotation></semantics></math>。</p>
+<p><code>VALREC</code> 稍微复杂一些。非确定性规则需要一个将
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+绑定到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的环境，但只有对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+做完类型检查后才知道
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>τ</mi><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><mi>σ</mi><mo>=</mo><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="normal">VAL-REC</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>σ</mi><mo stretchy="false" form="postfix">}</mo></mrow></mfrac><mi>.</mi><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">ValRec</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma\{x\mapsto\tau\}\vdash e:\tau\qquad\sigma=\operatorname{generalize}(\tau,\operatorname{ftv}(\Gamma))}
+{\langle\text{VAL-REC}(x,e),\Gamma\rangle\to\Gamma\{x\mapsto\sigma\}}.
+\quad(\text{ValRec})
+</annotation></semantics></math></p>
+<p>要让这条规则成为确定性的，就先用新鲜的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+代表
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>，等
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+已知后再添加约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>∼</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\alpha\sim\tau</annotation></semantics></math>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>C</mi><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>α</mi><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><mi>α</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is fresh</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>C</mi><mo>∧</mo><mi>α</mi><mo>∼</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is satisfied</mtext></mrow><mspace width="2.0em"></mspace><mi>θ</mi><mi>Γ</mi><mo>=</mo><mi>Γ</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>σ</mi><mo>=</mo><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mi>α</mi><mo>,</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="normal">VAL-REC</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>σ</mi><mo stretchy="false" form="postfix">}</mo></mrow></mfrac><mi>.</mi><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">ValRec</mtext><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> with constraints</mtext></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}C,\Gamma\{x\mapsto\alpha\}\vdash e:\tau\qquad\alpha\text{ is fresh}\\
+\theta(C\land\alpha\sim\tau)\text{ is satisfied}\qquad\theta\Gamma=\Gamma\\
+\sigma=\operatorname{generalize}(\theta\alpha,\operatorname{ftv}(\Gamma))\end{gathered}}
+{\langle\text{VAL-REC}(x,e),\Gamma\rangle\to\Gamma\{x\mapsto\sigma\}}.
+\quad(\text{ValRec}\text{ with constraints})
+</annotation></semantics></math></p>
+<p><strong>439c. ⟨infer and bind type for VALREC (x, e) for nano-ML
+439c⟩ ≡</strong> (439a)</p>
+<div class="sourceCode" id="cb42"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="kw">val</span> alpha = freshtyvar ()</span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">val</span> Gamma&#39; = bindtyscheme (x, FORALL ([], alpha), Gamma)</span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">val</span> (tau, c) = typeof (e, Gamma&#39;)</span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">val</span> theta = solve (c /\ alpha ~ tau)</span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">val</span> sigma = generalize (tysubst theta alpha, freetyvarsGamma Gamma)</span>
+<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a><span class="kw">in</span>  (bindtyscheme (x, sigma, Gamma), typeSchemeString sigma)</span>
+<span id="cb42-7"><a href="#cb42-7" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div>
+<h2 id="p464-primitives">7.6.5 原语</h2>
+<p>与 Typed µScheme 一样，每个原语都有一个值和一个类型。nano-ML
+的大多数原语与 Typed µScheme
+中的完全一样；下面只列出少数几个。与第五、六章一样，这些值用补篇中定义的高阶函数
+<code>unaryOp</code>、<code>binaryOp</code> 和 <code>arithOp</code>
+来定义。这些值没有变化，唯一的区别是错误抛出
+<code>BugInTypeInference</code>，而非
+<code>BugInTypeChecking</code>。</p>
+<p>原语可以具有多态类型方案，但代码中并不直接写出类型方案。相反，每个原语都配上一个可能含有自由类型变量的类型；将该原语安装到初始类型环境中时，再将其类型泛化。类型比类型方案更简短，也更易读。</p>
+<p><strong>440a. ⟨primitives for nano-ML :: 440a⟩ ≡</strong> (S425c)</p>
+<div class="sourceCode" id="cb43"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;null?&quot;</span>, unaryOp (<span class="kw">fn</span> NIL =&gt; BOOLV <span class="kw">true</span> | _ =&gt; BOOLV <span class="kw">false</span>),</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>          funtype ([listtype alpha], booltype)) ::</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;cons&quot;</span>, binaryOp (<span class="kw">fn</span> (a, b) =&gt; PAIR (a, b)),</span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>         funtype ([alpha, listtype alpha], listtype alpha)) ::</span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;car&quot;</span>, unaryOp</span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>           (<span class="kw">fn</span> (PAIR (car, _)) =&gt; car</span>
+<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a>             | NIL =&gt; <span class="kw">raise</span> RuntimeError <span class="st">&quot;car applied to empty list&quot;</span></span>
+<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a>             | _ =&gt; <span class="kw">raise</span> BugInTypeInference <span class="st">&quot;car applied to non-list&quot;</span>),</span>
+<span id="cb43-9"><a href="#cb43-9" aria-hidden="true" tabindex="-1"></a>        funtype ([listtype alpha], alpha)) ::</span>
+<span id="cb43-10"><a href="#cb43-10" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;cdr&quot;</span>, unaryOp</span>
+<span id="cb43-11"><a href="#cb43-11" aria-hidden="true" tabindex="-1"></a>           (<span class="kw">fn</span> (PAIR (_, cdr)) =&gt; cdr</span>
+<span id="cb43-12"><a href="#cb43-12" aria-hidden="true" tabindex="-1"></a>             | NIL =&gt; <span class="kw">raise</span> RuntimeError <span class="st">&quot;cdr applied to empty list&quot;</span></span>
+<span id="cb43-13"><a href="#cb43-13" aria-hidden="true" tabindex="-1"></a>             | _ =&gt; <span class="kw">raise</span> BugInTypeInference <span class="st">&quot;cdr applied to non-list&quot;</span>),</span>
+<span id="cb43-14"><a href="#cb43-14" aria-hidden="true" tabindex="-1"></a>        funtype ([listtype alpha], listtype alpha)) ::</span></code></pre></div>
+<p>这里另一个值得展示的原语是 <code>error</code>。它的类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>α</mi><mo>,</mo><mi>β</mi><mi>.</mi><mi>α</mi><mo>→</mo><mi>β</mi></mrow><annotation encoding="application/x-tex">\forall\alpha,\beta.\alpha\to\beta</annotation></semantics></math>
+揭示了其行为的一个有趣之处。这个类型似乎意味着，<code>error</code>
+无需消耗任何这样的值，就能产生任意的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>。这样的奇迹不可能发生；该类型实际告诉我们，<code>error</code>
+函数绝不会正常返回。在 nano-ML
+中，这种类型的函数要么使解释器停止，要么不终止；在完整的 ML
+中，这种类型的函数还可以抛出异常。</p>
+<p><strong>440b. ⟨primitives for nano-ML and µML :: 440b⟩ ≡</strong>
+(S425c)</p>
+<div class="sourceCode" id="cb44"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>(<span class="st">&quot;error&quot;</span>, unaryOp (<span class="kw">fn</span> v =&gt; <span class="kw">raise</span> RuntimeError (valueString v)),</span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>          funtype ([alpha], beta)) ::</span></code></pre></div>
+<p>其余原语放在补篇中。</p>
+<h2 id="p464-predefined-functions">7.6.6 预定义函数</h2>
+<p>nano-ML 的预定义函数与 µScheme 的几乎相同，区别在于关联列表。在
+nano-ML
+中，关联列表表示为序对的列表，而非双元素列表的列表。这样表示是为了让键和值能够具有不同的类型。如果关联列表中的某个键没有绑定，<code>find</code>
+就不能返回空列表，因为空列表的类型可能不合适；此时 <code>find</code>
+会引发一个受检查的运行时错误。为了避免这类错误，nano-ML 定义了函数
+<code>bound?</code>。函数 <code>bind</code>、<code>find</code> 和
+<code>bound?</code> 定义在补篇中；这里只给出它们的类型：</p>
+<p><strong>440c. ⟨types of predefined nano-ML functions 440c⟩
+≡</strong></p>
+<div class="sourceCode" id="cb45"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>(check-principal-<span class="kw">type</span> bind</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>    (forall [&#39;a &#39;b] (&#39;a &#39;b (<span class="dt">list</span> (pair &#39;a &#39;b)) -&gt; (<span class="dt">list</span> (pair &#39;a &#39;b)))))</span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>(check-principal-<span class="kw">type</span> find</span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a>    (forall [&#39;a &#39;b] (&#39;a (<span class="dt">list</span> (pair &#39;a &#39;b)) -&gt; &#39;b)))</span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a>(check-principal-<span class="kw">type</span> bound?</span>
+<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a>    (forall [&#39;a &#39;b] (&#39;a (<span class="dt">list</span> (pair &#39;a &#39;b)) -&gt; <span class="dt">bool</span>)))</span></code></pre></div>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="7.5.html" title="7.5 从类型规则到类型推断">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="7.7.html" title="7.7 实际的 Hindley-Milner">下一章 →</a></nav>
+</main></body>
+</html>

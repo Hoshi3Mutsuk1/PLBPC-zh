@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.6 多态类型系统与 Typed µScheme</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="6.5.html" title="6.5 类型可靠性">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.1.html" title="6.6.1 具体语法">下一章 →</a></nav>
+<p class="source">原 PDF 第 375-376 页 · 原书第 351、352 页</p>
+<h1 id="p375-polymorphic-type-systems">6.6 多态类型系统与 Typed
+µScheme</h1>
+<p>Typed Impcore
+没有充分发挥类型的益处，因为它既过于复杂，能力又不够强。它过于复杂，是因为它有多个类型环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ξ</mi></msub><annotation encoding="application/x-tex">\Gamma_\xi</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ϕ</mi></msub><annotation encoding="application/x-tex">\Gamma_\phi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ρ</mi></msub><annotation encoding="application/x-tex">\Gamma_\rho</annotation></semantics></math>。它能力不够强，是因为凡是能处理多种类型的值的操作，例如
+<code>=</code> 或
+<code>println</code>，都必须内置于其抽象语法中。用户定义的函数只能处理单一类型的值，也就是说，它是<em>单态的</em>。例如，用户无法定义一个可复用的数组反转函数，让它既能处理布尔值数组，又能处理整数数组。C
+和 Pascal 等语言也有这一限制。</p>
+<p>单态性束缚了程序员。许多基本结构，包括数组、列表、表、指针、积、和以及对象，天生就能用于多种类型：它们是<em>多态的</em>。但是，当用户定义的函数是单态的时，像计算列表长度这样的运算，就必须针对每一种列表元素类型重新编写一遍，正如第
+1 章所做的那样。</p>
+<p>而且，单态语言很难通过加入新的类型构造器来扩展。语言设计者可以做到，前提是他们愿意为类型系统增加新规则，并重新审视其类型可靠性证明。但程序员做不到；除非有某种模板或宏系统，否则程序员就无法加入用户定义的多态<em>类型构造器</em>，例如第
+5 至第 10 章中用于环境的 <code>env</code>
+类型构造器。程序员至多能加入一个新的基本类型，而不能加入一个新的类型构造器。</p>
+<p><em>多态类型系统</em>解决了这些问题。这样的类型系统让程序员能够编写多态函数，也能够加入新的类型构造器。我们要学习的第一个多态类型系统属于一种名为
+<em>Typed micro-Scheme</em> 的语言，简称 Typed µScheme。Typed µScheme 以
+µScheme 为蓝本：它使用与 µScheme
+相同的<em>值</em>，以及类似的抽象语法。</p>
+<p>对 Typed µScheme
+的研究从具体语法开始，接着介绍<em>种类</em>和<em>量化类型</em>；这是该类型系统的两个核心思想。种类用于确保源代码中写出的每个类型都形式良好且有意义；种类对类型进行分类，其方式与类型对项进行分类十分相似。量化类型表达多态性，使我们能够用普通函数来实现多态操作，而不必使用专门的抽象语法。在这些思想的基础上，本章余下部分将介绍使多态类型系统运作所需的技术细节：<em>类型等价</em>和<em>代换</em>。类型等价是一种关系，表明两个类型即使看起来不同，也无法被任何程序区分。而代换则是将多态值<em>实例化</em>以供使用的机制。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="6.5.html" title="6.5 类型可靠性">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.1.html" title="6.6.1 具体语法">下一章 →</a></nav>
+</main></body>
+</html>

@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.6.7 通过避免捕获的代换进行实例化与重命名</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="6.6.6.html" title="6.6.6 类型等价与类型变量重命名">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.8.html" title="6.6.8 通过变量捕获破坏类型系统">下一章 →</a></nav>
+<p class="source">原 PDF 第 395-400 页 · 原书第 371、372、373、374、375、376 页</p>
+<h1 id="p395-instantiation-renaming">6.6.7
+通过避免捕获的代换进行实例化与重命名</h1>
+<p>避免捕获的代换很棘手——就连著名教授有时也会弄错。要研究它，我们首先需要精确定义自由类型变量与绑定类型变量。</p>
+<h2 id="p395-free-bound-type-variables">自由类型变量与绑定类型变量</h2>
+<p>类型变量的出现可以是<em>自由的</em>，也可以是<em>受绑定的</em>，我们只替换自由出现。自由类型变量的作用类似全局变量；绑定类型变量的作用类似形式参数。而<em>绑定性出现</em>是紧接在
+<code>forall</code>
+旁边、用于引入绑定的那次出现。下面的示例类型展示了这三种出现：</p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>类型（所指的出现以粗体标出）</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>示例类型 A</td>
+<td><code>('c -&gt; (forall ['a] ('a -&gt; 'c)))</code></td>
+</tr>
+<tr class="even">
+<td>A 中 <code>'c</code> 的自由出现</td>
+<td>(<strong><code>'c</code></strong>
+<code>-&gt; (forall ['a] ('a -&gt; 'c)))</code></td>
+</tr>
+<tr class="odd">
+<td>A 中 <code>'a</code> 的绑定性出现</td>
+<td><code>('c -&gt; (forall (</code> <strong><code>'a</code></strong>
+<code>) ('a -&gt; 'c)))</code></td>
+</tr>
+<tr class="even">
+<td>A 中 <code>'a</code> 的受绑定出现</td>
+<td><code>('c -&gt; (forall ('a) (</code>
+<strong><code>'a</code></strong> <code>-&gt; 'c)))</code></td>
+</tr>
+<tr class="odd">
+<td>A 中 <code>'c</code> 的自由出现</td>
+<td><code>('c -&gt; (forall ('a) ('a -&gt;</code>
+<strong><code>'c</code></strong> <code>)))</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>正如这些措辞所暗示的，“自由”和“受绑定”不是绝对性质，而是相对于某个特定类型而言。例如，类型变量
+<code>'a</code> 在类型 <code>(forall ['a] ('a -&gt; 'c))</code>
+中的出现是受绑定的，在类型 <code>('a -&gt; 'c)</code>
+中的出现却是自由的。</p>
+<p>自由类型变量可以用一个证明系统来规定。这个系统的判断是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>∈</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\alpha \in \operatorname{ftv}(\tau)</annotation></semantics></math>，意思是“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+中自由出现”。<a href="#fn1" class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a> 这个证明系统与第 5.6 节（第 316
+页）中描述自由项变量的证明系统相似：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mi>α</mi><mo>∈</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mspace width="2.0em"></mspace><mfrac><mrow><mi>α</mi><mo>∈</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>α</mi><mo>∈</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mspace width="2.0em"></mspace><mfrac><mrow><mi>α</mi><mo>∈</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>α</mi><mo>∈</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">
+\frac{}{\alpha \in \operatorname{ftv}(\alpha)}
+\qquad
+\frac{\alpha \in \operatorname{ftv}(\tau_i)}{\alpha \in \operatorname{ftv}((\tau_1,\ldots,\tau_n)\;\tau)}
+\qquad
+\frac{\alpha \in \operatorname{ftv}(\tau)}{\alpha \in \operatorname{ftv}((\tau_1,\ldots,\tau_n)\;\tau)},
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>α</mi><mo>∈</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>α</mi><mo>∈</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mspace width="2.0em"></mspace><mfrac><mrow><mi>α</mi><mo>∈</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>α</mi><mo>∈</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">
+\frac{\alpha \in \operatorname{ftv}(\tau_i)}{\alpha \in \operatorname{ftv}(\tau_1\times\cdots\times\tau_n\to\tau)}
+\qquad
+\frac{\alpha \in \operatorname{ftv}(\tau)}{\alpha \in \operatorname{ftv}(\tau_1\times\cdots\times\tau_n\to\tau)},
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>α</mi><mo>∈</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mi>α</mi><mo>≠</mo><msub><mi>α</mi><mi>i</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mrow><mrow><mi>α</mi><mo>∈</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\frac{\alpha \in \operatorname{ftv}(\tau)\qquad \alpha\ne\alpha_i,\quad 1\le i\le n}{\alpha\in\operatorname{ftv}(\forall\alpha_1,\ldots,\alpha_n\, .\,\tau)}.
+</annotation></semantics></math></p>
+<p>此外，若
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>i</mi></msub><mo>∈</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\alpha_i\in\operatorname{ftv}(\tau)</annotation></semantics></math>，则
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\alpha_i</annotation></semantics></math>
+在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi></mrow><annotation encoding="application/x-tex">\forall\alpha_1,\ldots,\alpha_n\, .\,\tau</annotation></semantics></math>
+中受绑定。</p>
+<p>一个类型的自由类型变量由函数 <code>freetyvars</code>
+计算。绑定类型变量用 <code>diff</code> 移除。配合使用
+<code>foldl</code>、<code>union</code>、<code>diff</code> 和
+<code>reverse</code>，可以使集合中的类型变量按首次出现的次序排列。</p>
+<p><strong>371. ⟨sets of free type variables in Typed µScheme
+371⟩≡　(S405a) 372 ▷</strong></p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">(* freetyvars : tyex -&gt; name set *)</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> freetyvars t =</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">fun</span> free (TYVAR v,           ftvs) = insert (v, ftvs)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>          | free (TYCON _,          ftvs) = ftvs</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>          | free (CONAPP (ty, tys), ftvs) = foldl free (free (ty, ftvs)) tys</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>          | free (FUNTY  (tys, ty), ftvs) = foldl free (free (ty, ftvs)) tys</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>          | free (FORALL (alphas, tau), ftvs) =</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>                  union (diff (free (tau, emptyset), alphas), ftvs)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">in</span> reverse (free (t, emptyset))</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span></code></pre></div>
+<p>类型环境中的自由类型变量通过调用函数 <code>freetyvarsGamma</code>
+来计算；第 365 页规则 TYLAMBDA 的侧条件需要用到它们。</p>
+<p><strong>372. ⟨sets of free type variables in Typed µScheme
+371⟩+≡　(S405a) ◁ 371</strong></p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">(* freetyvarsGamma : tyex env -&gt; name set *)</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> freetyvarsGamma Gamma =</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    foldl (<span class="kw">fn</span> ((x, tau), ftvs) =&gt; union (ftvs, freetyvars tau)) emptyset Gamma</span></code></pre></div>
+<h2 id="p396-substitution-free-only">代换只针对自由变量</h2>
+<p>自由出现决定了重命名和代换的行为。当我们重命名 <code>forall</code>
+中的一个绑定类型变量时，只重命名 <code>forall</code>
+主体中该变量的自由出现。当我们替换一个类型变量时，也只替换它的自由出现。将代换限制在自由变量上，乍看似乎武断，实际上它源于观察等价原则：如果类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\tau_1</annotation></semantics></math>
+与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\tau_2</annotation></semantics></math>
+等价，并且在这两个类型中都用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+替换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>，那么得到的类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>1</mn></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\tau_1[\alpha\mapsto\tau]</annotation></semantics></math>
+与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>2</mn></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\tau_2[\alpha\mapsto\tau]</annotation></semantics></math>
+应当仍然等价。例如，下面是两个等价的类型：</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(&#39;c -&gt; (forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a -&gt; &#39;c)))   <span class="co">; example A</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>(&#39;c -&gt; (forall <span class="op">[</span>&#39;b<span class="op">]</span> (&#39;b -&gt; &#39;c)))   <span class="co">; example B</span></span></code></pre></div>
+<p>假设我想用 <code>'c</code> 替换 <code>'b</code>。在示例 A
+中，<code>'b</code> 一次也没有出现，因此什么也不发生。示例 B
+呢？其中没有 <code>'b</code>
+的<em>自由</em>出现，只有一次绑定性出现和一次受绑定出现。因此，同样什么也不发生！两个等价类型都保持不变，结果当然仍然等价。</p>
+<p>如果我错误地替换了 <code>'b</code>
+的绑定性出现、受绑定出现，或同时替换两者，得到的类型就不再与示例类型 A
+等价。</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(&#39;c -&gt; (forall <span class="op">[</span>&#39;c<span class="op">]</span> (&#39;b -&gt; &#39;c)))   <span class="co">;; WRONG B1</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>(&#39;c -&gt; (forall <span class="op">[</span>&#39;b<span class="op">]</span> (&#39;c -&gt; &#39;c)))   <span class="co">;; WRONG B2</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>(&#39;c -&gt; (forall <span class="op">[</span>&#39;c<span class="op">]</span> (&#39;c -&gt; &#39;c)))   <span class="co">;; WRONG B3</span></span></code></pre></div>
+<p>每一种错误都以不同的方式出问题：</p>
+<p>B1. 我替换了 <code>'b</code>
+的绑定性出现，却没有替换主体中的受绑定出现。如果现在把绑定类型变量
+<code>'c</code> 重命名为 <code>'a</code>，就会得到类型
+<code>('c -&gt; (forall ['a] ('b -&gt; 'a)))</code>。外部现在与示例 A
+一致了，但内部的函数类型 <code>('b -&gt; 'a)</code> 并不等价于示例 A
+中的 <code>('a -&gt; 'c)</code>。</p>
+<p>B2. 我替换了主体中 <code>'b</code> 的受绑定出现，却没有替换
+<code>forall</code> 中的绑定性出现。如果现在把绑定类型变量
+<code>'b</code> 重命名为 <code>'a</code>，就会得到
+<code>('c -&gt; (forall ['a] ('c -&gt; 'a)))</code>；同样，内部的函数类型
+<code>('c -&gt; 'c)</code> 并不等价于示例 A 中的
+<code>('a -&gt; 'c)</code>。</p>
+<p>B3. 我同时替换了 <code>'b</code>
+的绑定性出现和受绑定出现。如果现在把绑定类型变量 <code>'c</code>
+重命名为 <code>'a</code>，就会得到
+<code>('c -&gt; (forall ['a] ('a -&gt; 'a)))</code>；同样，内部的函数类型
+<code>('a -&gt; 'a)</code> 并不等价于示例 A 中的
+<code>('a -&gt; 'c)</code>。</p>
+<p>当我替换 <code>'b</code> 时，如果遇到一个绑定 <code>'b</code> 的
+<code>forall</code>，就必须保持它不变。如果这让你觉得不踏实，可以将“保持不变”想象为以下三个步骤：</p>
+<ol type="1">
+<li>先把绑定的 <code>'b</code> 重命名为
+<code>'z</code>，这会保持等价性。</li>
+<li>再用 <code>'c</code> 替换 <code>'b</code>。可是现在根本没有
+<code>'b</code>——这和示例 A 完全一样！</li>
+<li>最后把绑定的 <code>'z</code> 改回
+<code>'b</code>，这同样保持等价性。</li>
+</ol>
+<p>下面再看一个不替换绑定类型变量的例子。我定义一个类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>α</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mo>∀</mo><mi>α</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>α</mi><mo>→</mo><mi>α</mi></mrow><annotation encoding="application/x-tex">\forall\alpha\, .\,\forall\alpha\, .\,\alpha\to\alpha</annotation></semantics></math>
+的多态值 <code>strange</code>：</p>
+<p><strong>373a. ⟨transcript 357b⟩+≡　◁ 368c 373b ▷</strong></p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val strange</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>        (type-lambda <span class="op">[</span>&#39;a<span class="op">]</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>            (type-lambda <span class="op">[</span>&#39;a<span class="op">]</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>                (<span class="kw">lambda</span> (<span class="op">[</span>x : &#39;a<span class="op">]</span>) x))))</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>strange : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a -&gt; &#39;a)))</span></code></pre></div>
+<p>要在 <code>int</code> 处实例化 <code>strange</code>，我先剥去最外层的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>α</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">\forall\alpha.</annotation></semantics></math>，再用
+<code>int</code> 替换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>α</mi><mi>.</mi><mi>α</mi><mo>→</mo><mi>α</mi></mrow><annotation encoding="application/x-tex">\forall\alpha.\alpha\to\alpha</annotation></semantics></math>
+中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+的自由出现。可是其中没有自由出现！类型变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>α</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>α</mi><mo>→</mo><mi>α</mi></mrow><annotation encoding="application/x-tex">\forall\alpha\, .\,\alpha\to\alpha</annotation></semantics></math>
+中受绑定，因此代入 <code>int</code> 后得到的仍是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>α</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>α</mi><mo>→</mo><mi>α</mi></mrow><annotation encoding="application/x-tex">\forall\alpha\, .\,\alpha\to\alpha</annotation></semantics></math>：</p>
+<p><strong>373b. ⟨transcript 357b⟩+≡　◁ 373a</strong></p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>-&gt; <span class="op">[</span>@ strange int<span class="op">]</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>&lt;function&gt; : (forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a -&gt; &#39;a))</span></code></pre></div>
+<p>这很奇怪（strange），却千真万确。</p>
+<h2 id="p397-substitution-avoids-capture">代换避免捕获变量</h2>
+<p>代换不但必须避免替换受绑定出现，还必须避免把自由出现变为受绑定出现。也就是说，假设用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+替换 <code>'c</code>，那么每一个在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+中自由出现的类型变量，在结果中也必须自由出现。例如，在示例类型 A 和 B
+中，用 <code>(list 'b)</code> 替换 <code>'c</code>：</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(&#39;c -&gt; (forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a -&gt; &#39;c)))                         <span class="co">; example A</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>(&#39;c -&gt; (forall <span class="op">[</span>&#39;b<span class="op">]</span> (&#39;b -&gt; &#39;c)))                         <span class="co">; example B</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>((<span class="kw">list</span> &#39;b) -&gt; (forall <span class="op">[</span>&#39;a<span class="op">]</span> (&#39;a -&gt; (<span class="kw">list</span> &#39;b))))           <span class="co">; A substituted</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>((<span class="kw">list</span> &#39;b) -&gt; (forall <span class="op">[</span>&#39;b<span class="op">]</span> (&#39;b -&gt; (<span class="kw">list</span> &#39;b))))           <span class="co">; B substituted WRONG</span></span></code></pre></div>
+<p>在这两个示例中，我们都替换了 <code>'c</code>
+的两次自由出现。用于代换的类型包含 <code>'b</code>
+的一次自由出现。在示例 A 中，结果如预期一样有 <code>'b</code>
+的两次自由出现。但在示例 B 中，<code>'b</code>
+的第二次自由出现却变成了<em>受绑定</em>出现。我们称变量 <code>'b</code>
+被<em>捕获</em>了。</p>
+<p>任何涉及代换的计算都可能遇到捕获问题——想想<em>宏</em>。这个问题我们以前已经解决过：它就是第
+2.13.3 节（第 165 页）中用 <code>let</code> 实现 <code>||</code>
+的错误语法糖所带来的问题。那种错误语法糖建议用下面的模板实现
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mrow><mo stretchy="true" form="prefix">|</mo><mo stretchy="true" form="postfix">|</mo></mrow></mstyle><mspace width="0.278em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.278em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{||}\;e_1\;e_2)</annotation></semantics></math>，把其中的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+替换掉：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚎</mi><mi>𝚝</mi></mstyle><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>x</mi><mspace width="0.278em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚏</mi></mstyle><mspace width="0.278em"></mspace><mi>x</mi><mspace width="0.278em"></mspace><mi>x</mi><mspace width="0.278em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex"> (\mathtt{let}\;([x\;e_1])\;(\mathtt{if}\;x\;x\;e_2)). </annotation></semantics></math></p>
+<p>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+中是自由变量，这种代换就会出错——把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+代入 <code>||</code> 的模板时，变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+会被捕获，其含义也随之改变。要避免捕获，只须把绑定变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+重命名为一个不在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+中自由出现的名字。</p>
+<p>多态类型系统以同样的方式避免捕获：重命名绑定类型变量。而在类型系统中，很容易说明重命名的合理性：重命名之后，我们不再对示例类型
+B 进行代换，而是对一个与它等价的类型进行代换。在上面的例子中，B
+中唯一受绑定的类型变量是 <code>'b</code>，我们把它重命名为
+<code>'z</code>：</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(&#39;c -&gt; (forall (&#39;z) (&#39;z -&gt; &#39;c)))                         <span class="co">; equivalent to B</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>((<span class="kw">list</span> &#39;b) -&gt; (forall (&#39;z) (&#39;z -&gt; (<span class="kw">list</span> &#39;b))))           <span class="co">; and now substituted</span></span></code></pre></div>
+<p>现在代换是正确的了，结果与 A 经过代换后的类型等价。</p>
+<h2 id="p398-specifying-substitution">规定并实现代换</h2>
+<p>让我们从例子推广出规格说明。要用类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+替换类型变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+的自由出现，并且不允许任何变量被捕获，所用的判断形式是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>≡</mo><mi>τ</mi><mi>″</mi></mrow><annotation encoding="application/x-tex">\tau&#39;[\alpha\mapsto\tau]\equiv\tau&#39;&#39;</annotation></semantics></math>，读作“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\tau&#39;</annotation></semantics></math>
+中将
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+映到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的结果等价于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>″</mi></mrow><annotation encoding="application/x-tex">\tau&#39;&#39;</annotation></semantics></math>”。</p>
+<p>替换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+只会改变
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>，并且保持构造器、构造器应用以及函数类型的结构。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mi>α</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>≡</mo><mi>τ</mi></mrow></mfrac><mspace width="2.0em"></mspace><mfrac><mrow><mi>α</mi><mo>≠</mo><mi>α</mi><mi>′</mi></mrow><mrow><mi>α</mi><mi>′</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>≡</mo><mi>α</mi><mi>′</mi></mrow></mfrac><mspace width="2.0em"></mspace><mfrac><mrow></mrow><mrow><mi>μ</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>≡</mo><mi>μ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\frac{}{\alpha[\alpha\mapsto\tau]\equiv\tau}
+\qquad
+\frac{\alpha\ne\alpha&#39;}{\alpha&#39;[\alpha\mapsto\tau]\equiv\alpha&#39;}
+\qquad
+\frac{}{\mu[\alpha\mapsto\tau]\equiv\mu}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><mi>τ</mi><mi>′</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>≡</mo><mi>τ</mi><mi>″</mi></mrow><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><msub><mi>′</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><mi>τ</mi><msub><mi>′</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>τ</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>≡</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><msub><mi>′</mi><mn>1</mn></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><mi>…</mi><mo>,</mo><mi>τ</mi><msub><mi>′</mi><mi>n</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>τ</mi><mi>″</mi></mrow></mfrac><annotation encoding="application/x-tex">
+\frac{\tau&#39;[\alpha\mapsto\tau]\equiv\tau&#39;&#39;}{((\tau&#39;_1,\ldots,\tau&#39;_n)\;\tau&#39;)[\alpha\mapsto\tau]\equiv(\tau&#39;_1[\alpha\mapsto\tau],\ldots,\tau&#39;_n[\alpha\mapsto\tau])\;\tau&#39;&#39;}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow></mrow><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><msub><mi>′</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><mi>τ</mi><msub><mi>′</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>≡</mo><mi>τ</mi><msub><mi>′</mi><mn>1</mn></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>×</mo><mi>⋯</mi><mo>×</mo><mi>τ</mi><msub><mi>′</mi><mi>n</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>→</mo><mi>τ</mi><mi>′</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow></mfrac><annotation encoding="application/x-tex">
+\frac{}{(\tau&#39;_1\times\cdots\times\tau&#39;_n\to\tau&#39;)[\alpha\mapsto\tau]\equiv\tau&#39;_1[\alpha\mapsto\tau]\times\cdots\times\tau&#39;_n[\alpha\mapsto\tau]\to\tau&#39;[\alpha\mapsto\tau]}
+</annotation></semantics></math></p>
+<p>对量化类型进行代换时，只能替换自由变量，并且不得捕获
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的自由类型变量：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>α</mi><mo>∉</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mspace width="2.0em"></mspace><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∩</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>=</mo><mi>∅</mi></mrow><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>≡</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mi>′</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\frac{\alpha\notin\{\alpha_1,\ldots,\alpha_n\}\qquad\operatorname{ftv}(\tau)\cap\{\alpha_1,\ldots,\alpha_n\}=\emptyset}{(\forall\alpha_1,\ldots,\alpha_n\, .\,\tau&#39;)[\alpha\mapsto\tau]\equiv\forall\alpha_1,\ldots,\alpha_n\, .\,(\tau&#39;[\alpha\mapsto\tau])}.
+</annotation></semantics></math></p>
+<p>第二个前提防止了变量捕获。对一个等价类型进行代换，就能在避免捕获的情况下继续代换：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>τ</mi><mi>′</mi><mo>≡</mo><mi>τ</mi><mi>″</mi></mrow><mrow><mi>τ</mi><mi>′</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>≡</mo><mi>τ</mi><mi>″</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\frac{\tau&#39;\equiv\tau&#39;&#39;}{\tau&#39;[\alpha\mapsto\tau]\equiv\tau&#39;&#39;[\alpha\mapsto\tau]}.
+</annotation></semantics></math></p>
+<p>替换绑定变量没有任何效果：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>α</mi><mi>i</mi></msub><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>≡</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\frac{}{(\forall\alpha_1,\ldots,\alpha_n\, .\,\tau&#39;)[\alpha_i\mapsto\tau]\equiv(\forall\alpha_1,\ldots,\alpha_n\, .\,\tau&#39;)}.
+</annotation></semantics></math></p>
+<p>在 Typed µScheme
+中，只替换一个类型变量还不够；实例化会同时替换多个类型变量。代换由类型为
+<code>tyex env</code> 的环境表示，作为参数 <code>varenv</code> 传给函数
+<code>tysubst</code>。这个环境将每个类型变量映到将要替换它的类型。如果某个类型变量不在映射中，代换就保持它不变。</p>
+<p><strong>374. ⟨capture-avoiding substitution for Typed µScheme
+374⟩≡　(S405a) 375c ▷</strong></p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co">(* tysubst : tyex * tyex env -&gt; tyex *)</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co">(* subst   : tyex -&gt; tyex *)</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> tysubst (tau, varenv) =</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> ⟨definition <span class="kw">of</span> renameForallAvoiding for Typed µScheme (left <span class="kw">as</span> an exercise)⟩</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>        <span class="kw">fun</span> subst (TYVAR a) = (find (a, varenv) <span class="kw">handle</span> NotFound _ =&gt; TYVAR a)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>          | subst (TYCON c) = (TYCON c)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>          | subst (CONAPP (tau, taus)) = CONAPP (subst tau, map subst taus)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>          | subst (FUNTY  (taus, tau)) = FUNTY  (map subst taus, subst tau)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>          | subst (FORALL (alphas, tau)) =</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>              ⟨use varenv to substitute <span class="kw">in</span> tau; don’t capture or substitute for any alphas 375b⟩</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">in</span> subst tau</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span></span></code></pre></div>
+<p>对量化类型进行代换时，不得替换绑定变量，并且必须避免捕获任何变量。暂且把捕获问题放在一边，<code>tysubst</code>
+通过扩展
+<code>varenv</code>，将每个绑定类型变量都映到自身，从而防止替换绑定类型变量：</p>
+<p><strong>375a. ⟨substitute varenv in FORALL (alphas, tau) (OK only if
+there is no capture) 375a⟩≡　(375b)</strong></p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="kw">val</span> varenv&#39; = varenv &lt;+&gt; mkEnv (alphas, map TYVAR alphas)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="kw">in</span> FORALL (alphas, tysubst (tau, varenv&#39;))</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div>
+<p>为了避免捕获，<code>tysubst</code>
+找出可能捕获变量的绑定，并对它们重命名。这种情形包含三个部分：</p>
+<ul>
+<li>用类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mrow><mi>n</mi><mi>e</mi><mi>w</mi></mrow></msub><annotation encoding="application/x-tex">\tau_{new}</annotation></semantics></math>
+替换一个在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi></mrow><annotation encoding="application/x-tex">\forall\alpha_1,\ldots,\alpha_n\, .\,\tau</annotation></semantics></math>
+中自由出现的变量。</li>
+<li>类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mrow><mi>n</mi><mi>e</mi><mi>w</mi></mrow></msub><annotation encoding="application/x-tex">\tau_{new}</annotation></semantics></math>
+的自由变量中，恰好包含一个列在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+后面的类型变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\alpha_i</annotation></semantics></math>。</li>
+<li>为了避免捕获
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\alpha_i</annotation></semantics></math>，必须对受绑定的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\alpha_i</annotation></semantics></math>
+重命名。</li>
+</ul>
+<p>下面，把必须重命名的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\alpha_i</annotation></semantics></math>
+放入名为 <code>actual_captures</code>
+的集合。如果这个集合为空，上面的代码就可以正常工作。否则，用函数
+<code>renameForallAvoiding</code> 重命名 <code>actual_captures</code>
+中的变量。</p>
+<p><strong>375b. ⟨use varenv to substitute in tau; don’t capture or
+substitute for any alphas 375b⟩≡　(374)</strong></p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="kw">val</span> free               = freetyvars (FORALL (alphas, tau))</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">val</span> new_taus           = map (subst o TYVAR) free</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">val</span> potential_captures = foldl union emptyset (map freetyvars new_taus)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">val</span> actual_captures    = inter (potential_captures, alphas)</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="kw">in</span> <span class="kw">if</span> null actual_captures <span class="kw">then</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>       ⟨substitute varenv <span class="kw">in</span> FORALL (alphas, tau) (OK only <span class="kw">if</span> there is no capture) 375a⟩</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>   <span class="kw">else</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>       subst (renameForallAvoiding (alphas, tau, potential_captures))</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div>
+<p>当可能发生捕获时，函数 <code>renameForallAvoiding</code> 会重命名
+<code>alphas</code>，避开可能被捕获的变量。它必须返回一个与
+<code>FORALL (alphas, tau)</code>
+等价、但不会导致变量捕获的类型。具体来说，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>renameForallAvoiding</mo><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><mi>τ</mi><mo>,</mo><mi>C</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{renameForallAvoiding}([\alpha_1,\ldots,\alpha_n],\tau,C)</annotation></semantics></math>
+返回类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><msub><mi>β</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>β</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\forall\beta_1,\ldots,\beta_n\, .\,\tau&#39;</annotation></semantics></math>，并满足以下性质：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mo>∀</mo><msub><mi>β</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>β</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi><mi>′</mi></mtd><mtd columnalign="left"><mo>≡</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><mo stretchy="false" form="prefix">{</mo><msub><mi>β</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>β</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>∩</mo><mi>C</mi></mtd><mtd columnalign="left"><mo>=</mo><mi>∅</mi><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\forall\beta_1,\ldots,\beta_n\, .\,\tau&#39;&amp;\equiv\forall\alpha_1,\ldots,\alpha_n\, .\,\tau,\\
+\{\beta_1,\ldots,\beta_n\}\cap C&amp;=\emptyset.
+\end{aligned}
+</annotation></semantics></math></p>
+<p><code>renameForallAvoiding</code> 的实现留给你完成（练习 28）。</p>
+<h2 id="p399-renaming-instantiation">重命名与实例化</h2>
+<p>重命名是代换的特例：它用一组变量替换另一组变量。</p>
+<p><strong>375c. ⟨capture-avoiding substitution for Typed µScheme
+374⟩+≡　(S405a) ◁ 374 376a ▷</strong></p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co">(* rename : name list * name list * tyex -&gt; tyex *)</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> rename (alphas, betas, tau) =</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    tysubst (tau, mkEnv (alphas, map TYVAR betas))</span></code></pre></div>
+<p>实例化也通过代换来实现。它构造一个类型环境，将形式类型参数映到实际类型参数。大部分代码用于实施限制：只有量化类型才能实例化，实际类型的种类必须是
+<code>TYPE</code>，并且类型的个数必须正确。</p>
+<p><strong>376a. ⟨capture-avoiding substitution for Typed µScheme
+374⟩+≡　(S405a) ◁ 375c</strong></p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co">(* instantiate : tyex * tyex list * kind env -&gt; tyex *)</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="co">(* List.find : (&#39;a -&gt; bool) -&gt; &#39;a list -&gt; &#39;a option *)</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> instantiate (FORALL (formals, tau), actuals, Delta) =</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>        (<span class="kw">case</span> List.find (<span class="kw">fn</span> t =&gt; not (eqKind (kindof (t, Delta), TYPE)))</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>                        actuals</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>           <span class="kw">of</span> SOME t =&gt; <span class="kw">raise</span> TypeError</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>                          (<span class="st">&quot;instantiated at type constructor `&quot;</span> ^</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>                           typeString t ^ <span class="st">&quot;&#39;, which is not a type&quot;</span>)</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>            | NONE =&gt;</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>                (tysubst (tau, mkEnv (formals, actuals))</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>                 <span class="kw">handle</span> BindListLength =&gt;</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>                   <span class="kw">raise</span> TypeError</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;instantiated polymorphic term at wrong number of types&quot;</span>))</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>  | instantiate (tau, _, _) =</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>        <span class="kw">raise</span> TypeError (<span class="st">&quot;tried to instantiate term &quot;</span> ^</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>                         <span class="st">&quot;of non-quantified type &quot;</span> ^ typeString tau)</span></code></pre></div>
+<p>Standard ML 函数 <code>List.find</code>
+接收一个谓词，并在列表中查找满足该谓词的元素。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p>“绑定性出现”不需要证明系统；由
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+引入的那些出现就是绑定性出现。<a href="#fnref1" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="6.6.6.html" title="6.6.6 类型等价与类型变量重命名">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.8.html" title="6.6.8 通过变量捕获破坏类型系统">下一章 →</a></nav>
+</main></body>
+</html>

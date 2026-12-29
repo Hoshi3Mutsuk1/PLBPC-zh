@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.7 语言 III：一等函数、lambda 与位置</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="2.6.html" title="2.6 语言 II：局部变量与 let">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.8.html" title="2.8 实践 III：列表上的高阶函数">下一章 →</a></nav>
+<p class="source">原 PDF 第 144-151 页 · 原书第 120、121、122、123、124、125、126、127 页</p>
+<h1 id="p144-first-class-functions">2.7 语言 III：一等函数、lambda
+与位置</h1>
+<p>与 C 一样，Impcore 的函数只能在顶层定义；在 Impcore
+中，函数也不是值。C
+中的函数本身也不完全算值，但函数指针是普通的值，可以像其他值一样使用。在
+Scheme
+中，函数是值，函数可以在任何地方定义，甚至可以在另一个函数内部定义。定义函数的方式是求值一种新的表达式形式：<code>lambda</code>
+表达式。</p>
+<p>表达式</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">lambda</span> (x₁ x₂ ··· xₙ) e)</span></code></pre></div>
+<p>表示一个函数：它接受值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">v_1,v_2,\ldots,v_n</annotation></semantics></math>，然后在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
+绑定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>2</mn></msub><annotation encoding="application/x-tex">x_2</annotation></semantics></math>
+绑定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>2</mn></msub><annotation encoding="application/x-tex">v_2</annotation></semantics></math>
+等等的环境中求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>，并返回结果。<code>lambda</code>
+表达式与 <code>let</code> 表达式一起，构成 µScheme 与 Impcore
+的语法区别；粗略说，µScheme 是 Impcore 加上 <code>let</code>
+表达式、<code>lambda</code> 表达式及 S 表达式数据。<code>lambda</code>
+表达式是许多实用编程技术的关键，本章介绍其中最重要、最常用的几种。</p>
+<p>单独一个 <code>lambda</code> 看不出多强大；它简单而平常。例如
+<code>(lambda (x y) (+ (* x x) (* y y)))</code> 表示一个函数，给定值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>，返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>v</mi><mn>2</mn></msup><mo>+</mo><msup><mi>w</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">v^2+w^2</annotation></semantics></math>。唯一的新意是它可以是匿名的；与
+Impcore 和 C 的函数不同，Scheme 函数不必有名字。</p>
+<p><strong>120b.</strong> ⟨transcript 95a⟩+≡（承接 120a；续见
+121a；片段名意为“交互记录”）</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>-&gt; ((<span class="kw">lambda</span> (x y) (<span class="op">+</span> (<span class="op">*</span> x x) (<span class="op">*</span> y y))) <span class="dv">3</span> <span class="dv">4</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="dv">25</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>-&gt; ((<span class="kw">lambda</span> (x y) (<span class="op">+</span> (<span class="op">*</span> x x) (<span class="op">*</span> y y))) <span class="dv">707</span> <span class="dv">707</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="dv">999698</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>-&gt; ((<span class="kw">lambda</span> (x y z) (<span class="op">+</span> x (<span class="op">+</span> y z))) <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="dv">6</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>-&gt; ((<span class="kw">lambda</span> (y) (<span class="op">*</span> y y)) <span class="dv">7</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="dv">49</span></span></code></pre></div>
+<p><code>lambda</code> 看起来像定义函数的新方式，因此你可能认为 µScheme
+有两类函数：一类由 <code>lambda</code> 创建，另一类由
+<code>define</code> 创建。其实 <code>define</code>
+是缩写，是另一种语法糖。<code>define</code> 形式可以去语法糖，变成
+<code>val</code> 与 <code>lambda</code> 的组合：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚍</mi><mi>𝚎</mi><mi>𝚏</mi><mi>𝚒</mi><mi>𝚗</mi><mi>𝚎</mi></mstyle><mspace width="0.222em"></mspace><mi>f</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mover><mo>=</mo><mo accent="false">△</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚟</mi><mi>𝚊</mi><mi>𝚕</mi></mstyle><mspace width="0.222em"></mspace><mi>f</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚊</mi><mi>𝚖</mi><mi>𝚋</mi><mi>𝚍</mi><mi>𝚊</mi></mstyle><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">(\mathtt{define}\ f\ (x_1\cdots x_n)\ e)\mathrel{\overset{\triangle}{=}}(\mathtt{val}\ f\ (\mathtt{lambda}\ (x_1\cdots x_n)\ e)).</annotation></semantics></math></p>
+<p>如原书第 68
+页边栏所述，这种语法糖很常见：它让程序员使用丰富的语言，同时使核心语言、操作语义（以及证明）保持简洁。</p>
+<p><code>define</code> 能化为 <code>val</code>，是因为在 µScheme
+中，函数只是另一类值；包括函数在内的所有值都绑定在同一个环境中（§2.11）。在
+Impcore 中，函数和值绑定于不同环境，因此 <code>define</code> 不能化为
+<code>val</code>。</p>
+<p>把 <code>define</code> 化为 <code>val</code>，体现了由
+<code>lambda</code> 定义的函数也是普通值。除了将函数放在
+<code>val</code> 右侧，还能像使用其他值那样做什么？</p>
+<ul>
+<li>把它作为实参传给函数。</li>
+<li>从函数返回它。</li>
+<li>使用 <code>set</code> 把它存入全局变量。</li>
+<li>使用 <code>cons</code> 或记录构造函数把它存入数据结构。</li>
+</ul>
+<p>这些能力可帮助判断任意语言中某类值的地位：若一种值能做以上所有事情，有时就称它为<em>一等值</em>。“一等函数”常用于描述
+Scheme 等函数式语言，但不够准确：Scheme
+的关键是提供<em>嵌套的</em>一等函数。</p>
+<p>先看非嵌套的例子，以理解嵌套的作用。函数是一等值，所以 µScheme
+函数（无论由 <code>define</code> 还是 <code>lambda</code>
+定义）都可作为实参传给另一个函数。接收者能做什么？它可以像处理其他一等值那样做上述各事；此外，还能做函数最有意义的一件事：应用函数。简单的例子是
+<code>apply-n-times</code>：它接受函数 <code>f</code>、整数
+<code>n</code> 和实参 <code>x</code>，返回把 <code>f</code> 连续应用于
+<code>x</code> 共
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+次的结果。</p>
+<p><strong>121a.</strong> ⟨transcript 95a⟩+≡（承接 120b；续见 121b）</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> apply-n-times </span>(n f x)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (<span class="op">=</span> <span class="dv">0</span> n)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>         x</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>         (apply-n-times (<span class="op">-</span> n <span class="dv">1</span>) f (f x))))</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>-&gt; (apply-n-times <span class="dv">77</span> <span class="kw">not</span> <span class="dv">#t</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>-&gt; (apply-n-times <span class="dv">78</span> <span class="kw">not</span> <span class="dv">#t</span>)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span></code></pre></div>
+<p>对数应用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+次更有趣：</p>
+<p><strong>121b.</strong> ⟨transcript 95a⟩+≡（承接 121a；续见 122）</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> twice  </span>(n) (<span class="op">*</span> <span class="dv">2</span> n))</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> square </span>(n) (<span class="op">*</span> n n))</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>-&gt; (apply-n-times <span class="dv">2</span> twice <span class="dv">10</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="dv">40</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>-&gt; (apply-n-times <span class="dv">2</span> square <span class="dv">10</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="dv">10000</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>-&gt; (apply-n-times <span class="dv">10</span> twice <span class="dv">1</span>)</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="dv">1024</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>-&gt; (apply-n-times <span class="dv">10</span> square <span class="dv">1</span>)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span></span></code></pre></div>
+<p>像 <code>apply-n-times</code>
+这样接受其他函数为实参的函数，称为<em>高阶函数</em>。这个术语也包含返回函数的函数。<code>twice</code>
+和 <code>square</code>
+既不接收函数实参，也不返回函数，称为<em>一阶函数</em>。</p>
+<p>高阶函数并不全都一样。<code>apply-n-times</code> 之类的函数在 C
+中与在 Scheme 中一样容易实现。C
+无法实现的是在函数体内求值<em>嵌套的</em> <code>lambda</code>
+表达式，并返回求值结果，也就是<em>闭包</em>的函数。这种函数在运行时匿名创建新函数；闭包是新函数的<em>表示</em>。例如
+<code>add</code> 返回一个闭包：</p>
+<p><strong>122.</strong> ⟨transcript 95a⟩+≡（承接 121b；续见 123a）</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val add (<span class="kw">lambda</span> (x) (<span class="kw">lambda</span> (y) (<span class="op">+</span> x y))))</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>-&gt; (val add1 (add <span class="dv">1</span>))</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>-&gt; (add1 <span class="dv">4</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="dv">5</span></span></code></pre></div>
+<p><code>add</code> 由外层 <code>lambda</code> 定义，它接受实参
+<code>x</code>。真正重要的是接受 <code>y</code> 的内层
+<code>lambda</code>：每次对它求值都会创建新函数。两个
+<code>lambda</code> 协作：<code>add</code> 收到实参
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+后，返回一个函数；后者收到实参
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+时，返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>+</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">m+n</annotation></semantics></math>。（因此
+<code>add1</code> 是把实参加 1 的单参数函数。）对不同整数应用
+<code>add</code>
+可以创建<em>任意多个</em>函数：<code>(add 1)</code>、<code>(add 2)</code>、<code>(add 100)</code>
+都可以是函数。连 <code>(add (length xs))</code>
+这样的表达式也会创建函数。</p>
+<p>新函数之所以能创建，是因为 <code>(lambda (y) (+ x y))</code>
+嵌套在定义 <code>add</code> 的外层 <code>lambda</code> 中。每次调用
+<code>add</code>，都会对内层 <code>lambda</code> 求值；在 Scheme
+中，每次求值一个 <code>lambda</code> 表达式，都会创建新函数。Impcore 和
+C 没有 <code>lambda</code>，新函数只能通过在源代码中显式编写来创建。</p>
+<h2 id="p146-closures-mutable-locations">2.7.1 lambda
+如何工作：带可变位置的闭包</h2>
+<p>对 <code>(lambda (y) (+ x y))</code>
+求值，可以得到不止一个函数。这样的函数由 <code>lambda</code>
+表达式与说明 <code>x</code>
+所指对象的环境配对表示。这个配对构成<em>闭包</em>，记在“香蕉括号”中，例如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">|</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚊</mi><mi>𝚖</mi><mi>𝚋</mi><mi>𝚍</mi><mi>𝚊</mi></mstyle><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>y</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mo>+</mo><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><mi>y</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mn>1</mn><mo stretchy="false" form="postfix">}</mo><mo stretchy="true" form="postfix">|</mo></mrow><mspace width="-0.167em"></mspace><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle\!|(\mathtt{lambda}\ (y)\ (+\ x\ y)),\{x\mapsto1\}|\!\rangle</annotation></semantics></math>。香蕉括号强调闭包无法直接用
+Scheme 语法写出；它是 Scheme 从 <code>lambda</code>
+表达式构造出的值。闭包是实现一等嵌套函数最简单的办法。</p>
+<p>闭包是代码与环境的配对。在 µScheme 中，代码是 <code>lambda</code>
+表达式，环境又是什么？在 Impcore 中，环境将名字映射到值（或函数）；在
+Scheme
+中，环境将名字映射到<em>可变位置</em>。可以把可变位置想成装有值的盒子，盒中值可以改变；也可以按
+C 程序员的思路，把它看作环境所指向的内存位置。</p>
+<p>Scheme
+环境把每个名字映射到可变位置，是因为存在闭包时，这最容易表达赋值（<code>set</code>）的行为。在
+Impcore 中，<code>set</code>
+只是用新环境替换旧环境（甚至可以原地更新环境）。这种实现之所以可行，是因为没有环境会被复制。Scheme
+则可能把环境复制进任意多个闭包，<code>set</code>
+很难同时更新所有副本。因此对名字赋值时，<code>set</code>
+更新的是与该名字关联的可变位置。</p>
+<p>下例中，<code>set</code> 更新一个只能从 <code>lambda</code>
+内访问的可变位置。内层 <code>lambda</code> 求值得到一个闭包，其中
+<code>n</code> 指向可变位置。该闭包存入全局变量
+<code>ten</code>；每次调用 <code>ten</code>，都会更新 <code>n</code>
+并返回新值：</p>
+<p><strong>123a.</strong> ⟨transcript 95a⟩+≡（承接 122；续见 123b）</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val counter-from</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">lambda</span> (n)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">lambda</span> () (set n (<span class="op">+</span> n <span class="dv">1</span>)))))</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>-&gt; (val ten (counter-from <span class="dv">10</span>))</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>&lt;function&gt;</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>-&gt; (ten)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="dv">11</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>-&gt; (ten)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="dv">12</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>-&gt; (ten)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="dv">13</span></span></code></pre></div>
+<p>定义 <code>ten</code> 时会应用
+<code>counter-from</code>，此次应用分配位置
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math>
+保存 <code>n</code> 的值 10。因此求值内层 <code>lambda</code> 的环境把
+<code>n</code> 绑定到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math>，内层
+<code>lambda</code> 求值得到闭包
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">|</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚊</mi><mi>𝚖</mi><mi>𝚋</mi><mi>𝚍</mi><mi>𝚊</mi></mstyle><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚜</mi><mi>𝚎</mi><mi>𝚝</mi></mstyle><mspace width="0.222em"></mspace><mi>n</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mo>+</mo><mspace width="0.222em"></mspace><mi>n</mi><mspace width="0.222em"></mspace><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mi>n</mi><mo>↦</mo><mo>ℓ</mo><mo>,</mo><mi>…</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="true" form="postfix">|</mo></mrow><mspace width="-0.167em"></mspace><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle\!|(\mathtt{lambda}\ ()\ (\mathtt{set}\ n\ (+\ n\ 1))),\{n\mapsto\ell,\ldots\}|\!\rangle</annotation></semantics></math>，这就是
+<code>ten</code> 的值。<a href="#fn1" class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a></p>
+<p>可变位置可由多个闭包共享；这些闭包可以通过修改它来通信。例如，可变数
+<code>n</code> 可由存储在 <code>counter</code> 记录中的
+<code>step</code> 和 <code>reset</code> 函数共享：</p>
+<p><strong>123b.</strong> ⟨transcript 95a⟩+≡（承接 123a；续见 123c）</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>-&gt; (record counter <span class="op">[</span>step reset<span class="op">]</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>-&gt; (val resettable-counter-from</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">lambda</span> (n)                                <span class="co">; create a counter</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>       (make-counter (<span class="kw">lambda</span> () (set n (<span class="op">+</span> n <span class="dv">1</span>)))</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>                     (<span class="kw">lambda</span> () (set n <span class="dv">0</span>)))))</span></code></pre></div>
+<p>英文注释 <code>create a counter</code> 意为“创建计数器”。两个最内层的
+<code>lambda</code> 引用同一个 <code>n</code>，因此调用一个计数器的
+<code>reset</code> 后，其 <code>step</code> 从 0 重新开始。两次不同的
+<code>resettable-counter-from</code> 应用则引用不同的
+<code>n</code>，两个独立计数器互不干扰。</p>
+<p>计数或重置分两步进行：先从计数器记录中取出函数，再应用它。</p>
+<p><strong>123c.</strong> ⟨transcript 95a⟩+≡（承接 123b；续见 123d）</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val step  (<span class="kw">lambda</span> (counter) ((counter-step counter))))</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>-&gt; (val reset (<span class="kw">lambda</span> (counter) ((counter-reset counter))))</span></code></pre></div>
+<p>这里的双重应用容易忽略。内层应用，例如
+<code>(counter-step counter)</code>，从记录取出函数；外层应用，例如
+<code>((counter-step counter))</code>，调用这个不接受参数的函数。</p>
+<p>以下交互记录中，<code>hundred</code> 和 <code>twenty</code>
+两个计数器分别计数、分别重置。</p>
+<p><strong>123d.</strong> ⟨transcript 95a⟩+≡（承接 123c；续见 124a）</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val hundred (resettable-counter-from <span class="dv">100</span>))</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>-&gt; (val twenty  (resettable-counter-from <span class="dv">20</span>))</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>-&gt; (step hundred)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="dv">101</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>-&gt; (step hundred)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="dv">102</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>-&gt; (step twenty)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="dv">21</span></span></code></pre></div>
+<p>重置 <code>hundred</code> 不影响 <code>twenty</code>。</p>
+<p><strong>124a.</strong> ⟨transcript 95a⟩+≡（承接 123d；续见 124b）</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>-&gt; (reset hundred)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="dv">0</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>-&gt; (step hundred)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>-&gt; (step twenty)</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="dv">22</span></span></code></pre></div>
+<p><code>step</code> 和 <code>reset</code> 共享的可变 <code>n</code>
+是<em>共享可变状态</em>的例子。共享可变状态并非新概念，任何有可变全局变量的语言都能提供。但
+<code>lambda</code> 提供的共享可变状态比全局变量更灵活、更易控制。</p>
+<ul>
+<li>更灵活，是因为共享可变状态的数量不受全局变量个数限制。</li>
+<li>更易控制，是因为并非所有代码都能访问它；只有闭包中包含相关变量的代码能访问。</li>
+</ul>
+<p>闭包中保存的可变状态对函数而言是<em>私有的</em>，同时在多次调用间<em>持续存在</em>。这种私有且持久的可变状态有时作为语言特殊功能提供，通常称为“自有变量”。自有变量局部于函数，但其值在函数的多次调用间保留。这个名称来自
+Algol 60；C 中也有自有变量，以 <code>static</code> 关键字定义。</p>
+<p>再举一个私有持久状态的例子：简单的随机数生成器。<a href="#fn2"
+class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>
+这是一个高阶函数，以函数 <code>next</code> 为参数，并保存初值为 1
+的私有可变变量 <code>seed</code>：</p>
+<p><strong>124b.</strong> ⟨transcript 95a⟩+≡（承接 124a；续见 124c）</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> mk-rand </span>(next)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">let</span> (<span class="op">[</span>seed <span class="dv">1</span><span class="op">]</span>)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">lambda</span> () (set seed (next seed)))))</span></code></pre></div>
+<p>参数 <code>next</code>
+可以是任何接受一个数并返回另一个数的函数。好的随机数生成器需要满足复杂统计性质的函数。一个简单近似是对
+0 至 1023 的数使用线性同余法（Knuth 1981，第 9–25 页）：</p>
+<p><strong>124c.</strong> ⟨transcript 95a⟩+≡（承接 124b；续见 124d）</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> simple-next </span>(seed) (<span class="kw">mod</span> (<span class="op">+</span> (<span class="op">*</span> seed <span class="dv">9</span>) <span class="dv">5</span>) <span class="dv">1024</span>))</span></code></pre></div>
+<p>从统计意义上讲，这个生成器并不好：只产生 1024
+个不同的数后，它就开始重复。但它可以使用：</p>
+<p><strong>124d.</strong> ⟨transcript 95a⟩+≡（承接 124c；续见 125b）</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val irand (mk-rand simple-next))</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>-&gt; (irand)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="dv">14</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>-&gt; (irand)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="dv">131</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>-&gt; (irand)</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="dv">160</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>-&gt; (val repeatable-irand (mk-rand simple-next))</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>-&gt; (repeatable-irand)</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a><span class="dv">14</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>-&gt; (irand)</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a><span class="dv">421</span></span></code></pre></div>
+<p><code>irand</code> 有自己私有的
+<code>seed</code>，只有它能访问，每次调用都更新；可用于调试时重放执行过程的
+<code>repeatable-irand</code> 也有自己的私有 <code>seed</code>。因此无论
+<code>irand</code> 做过什么，<code>repeatable-irand</code>
+总会重复同一序列 <code>[1, 14, 131, 160, 421, ...]</code>。</p>
+<h2 id="p149-useful-higher-order-functions">2.7.2 有用的高阶函数</h2>
+<p><code>lambda</code>
+不仅能封装可变状态，还能表达、支持算法与<em>计算模式</em>。什么是计算模式，最好由例子说明。</p>
+<p>一个小例子是
+<code>mk-rand</code>：它可以看作这样的模式：“告诉我如何从一个数得到下一个数，我就能从
+1
+开始给出整串数。”这种模式虽方便，却不常用。更有用的模式能从旧函数构造新函数，或表达列表编程中的常用方式，例如“对每个元素做点什么”。接下来的几节介绍这些模式。</p>
+<h3 id="p149-composition">函数组合</h3>
+<p>构造新函数最简单的方法之一是组合两个旧函数。函数 <code>o</code>（读作
+“circle” 或 “compose”）返回两个单参数函数的组合，常记为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>∘</mo><mi>g</mi></mrow><annotation encoding="application/x-tex">f\circ g</annotation></semantics></math>。代数定律
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>∘</mo><mi>g</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(f\circ g)(x)=f(g(x))</annotation></semantics></math>
+描述了组合；与所有构造新函数的函数一样，它返回一个
+<code>lambda</code>：</p>
+<p><strong>125a.</strong> ⟨predefined µScheme functions 96a⟩+≡（承接
+106c；续见 126c；片段名意为“预定义 µScheme 函数”）</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> o </span>(f g) (<span class="kw">lambda</span> (x) (f (g x)))) <span class="co">; ((o f g) x) = (f (g x))</span></span></code></pre></div>
+<p>英文注释给出组合定律：对 <code>x</code> 应用 <code>(o f g)</code>
+等于先应用 <code>g</code> 再应用 <code>f</code>。通过把 <code>not</code>
+与谓词组合，可以否定谓词：</p>
+<p><strong>125b.</strong> ⟨transcript 95a⟩+≡（承接 124d；续见 125c）</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> even? </span>(n) (<span class="op">=</span> <span class="dv">0</span> (<span class="kw">mod</span> n <span class="dv">2</span>)))</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>-&gt; (val <span class="kw">odd?</span> (o <span class="kw">not</span> <span class="kw">even?</span>))</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">odd?</span> <span class="dv">3</span>)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">odd?</span> <span class="dv">4</span>)</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span></code></pre></div>
+<p>在大型程序中，函数组合可改善模块化：把算法分解为函数，再通过组合连接它们。</p>
+<h3 id="p149-currying-partial-application">柯里化与部分应用</h3>
+<p><code>lambda</code> 还能改变函数的接口，如原书第 122 页的
+<code>add</code>：</p>
+<p><strong>125c.</strong> ⟨transcript 95a⟩+≡（承接 125b；续见 126a）</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val add (<span class="kw">lambda</span> (x) (<span class="kw">lambda</span> (y) (<span class="op">+</span> x y))))</span></code></pre></div>
+<p><code>add</code> 与 <code>+</code> 做同样的事，但 <code>add</code>
+一次接受一个实参，<code>+</code> 一次接受两个。例如 <code>(add 1)</code>
+是把输入加 1 的函数，而 <code>(+ 1)</code> 是错误；<code>(+ 1 2)</code>
+是 3，<code>(add 1 2)</code>
+则是错误。它们实际上是同一个函数的两种形式，只是接收实参的方式不同：<code>add</code>
+是<em>柯里化形式</em>，<code>+</code>
+是<em>非柯里化形式</em>。这些名称纪念逻辑学家 Haskell B. Curry。</p>
+<p>任何函数都可改为柯里化形式，即一次接受一个实参。若需要多个实参，它先接受第一个，再返回期待其余实参的
+<code>lambda</code>，每次仍只接受一个。例如 <code>list3</code>
+的柯里化形式使用三个 <code>lambda</code>：</p>
+<p><strong>126a.</strong> ⟨transcript 95a⟩+≡（承接 125c；续见 126b）</p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val curried-list3 (<span class="kw">lambda</span> (a) (<span class="kw">lambda</span> (b) (<span class="kw">lambda</span> (c) (list3 a b c)))))</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>-&gt; (curried-list3 &#39;x)</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>&lt;function&gt;</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>-&gt; ((curried-list3 &#39;x) &#39;y)</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>&lt;function&gt;</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>-&gt; (((curried-list3 &#39;x) &#39;y) &#39;z)</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>(x y z)</span></code></pre></div>
+<p>柯里化函数与 Scheme 的具体语法不太合拍：定义需要许多
+<code>lambda</code>，应用需要许多括号。<a href="#fn3"
+class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a>
+那为什么还要柯里化？为了<em>部分应用</em>。柯里化函数只接受其<em>部分</em>实参时，就是部分应用；所得函数保存起来，日后再应用。只要实参顺序合适，部分应用就很有用。例如，<code>&lt;</code>
+的柯里化形式可以先部分应用于 0，所得函数接受任意
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>，判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>&lt;</mo><mi>m</mi></mrow><annotation encoding="application/x-tex">0&lt;m</annotation></semantics></math>：</p>
+<p><strong>126b.</strong> ⟨transcript 95a⟩+≡（承接 126a；续见 126d）</p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val &lt;-curried (<span class="kw">lambda</span> (n) (<span class="kw">lambda</span> (m) (<span class="op">&lt;</span> n m))))</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>-&gt; (val <span class="kw">positive?</span> (&lt;-curried <span class="dv">0</span>))</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">positive?</span> <span class="dv">0</span>)</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">positive?</span> <span class="dv">8</span>)</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">positive?</span> -<span class="dv">3</span>)</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span></code></pre></div>
+<p>不必每次手写柯里化。预定义函数 <code>curry</code> 与
+<code>uncurry</code>
+可以在任意二元函数的非柯里化形式和柯里化形式之间转换：</p>
+<p><strong>126c.</strong> ⟨predefined µScheme functions 96a⟩+≡（承接
+125a；续见 129）</p>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> curry   </span>(f) (<span class="kw">lambda</span> (x) (<span class="kw">lambda</span> (y) (f x y))))</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> uncurry </span>(f) (<span class="kw">lambda</span> (x y) ((f x) y)))</span></code></pre></div>
+<p><strong>126d.</strong> ⟨transcript 95a⟩+≡（承接 126b；续见 126e）</p>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val <span class="kw">zero?</span> ((curry <span class="op">=</span>) <span class="dv">0</span>))</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">zero?</span> <span class="dv">0</span>)</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>-&gt; (val add1 ((curry <span class="op">+</span>) <span class="dv">1</span>))</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>-&gt; (add1 <span class="dv">4</span>)</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="dv">5</span></span></code></pre></div>
+<p><code>curry</code> 和 <code>uncurry</code> 满足以下代数定律：</p>
+<pre class="text"><code>(((curry f) x) y) = (f x y)
+((uncurry f) x y) = ((f x) y)</code></pre>
+<p>第一条把柯里化函数两次单参数应用对应到原二元函数一次双参数应用；第二条反向对应。由这些定律可证明两函数互逆，例如先柯里化
+<code>+</code>，再将结果去柯里化，便重新得到 <code>+</code>：</p>
+<p><strong>126e.</strong> ⟨transcript 95a⟩+≡（承接 126d；续见 127a）</p>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val also+ (uncurry (curry <span class="op">+</span>)))</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>-&gt; (also+ <span class="dv">1</span> <span class="dv">4</span>)</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="dv">5</span></span></code></pre></div>
+<p>如果柯里化让你头疼，不必紧张，作者预料到了。当柯里化和函数组合用于构造处理列表值的函数时，它们更容易理解。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"
+role="doc-endnote"><p>如省略号所示，环境还有其他绑定；但影响计算的只有
+<code>n</code> 到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math>
+的绑定，以及 <code>+</code> 到一个装有加法原语函数的位置的绑定。<a
+href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2" role="doc-endnote"><p>严格说，这是伪随机数生成器。<a
+href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn3" role="doc-endnote"><p>较新近的函数式语言，如 Standard
+ML、OCaml 和 Haskell，采用鼓励柯里化和部分应用的记法与实现；OCaml 和
+Haskell 的函数定义甚至默认产生柯里化形式。Scheme 中的部分应用可参阅
+Egner（2002）的提案。<a href="#fnref3" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="2.6.html" title="2.6 语言 II：局部变量与 let">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.8.html" title="2.8 实践 III：列表上的高阶函数">下一章 →</a></nav>
+</main></body>
+</html>

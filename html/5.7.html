@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5.7 小结</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="5.6.html" title="5.6 自由变量与绑定变量：深入 µScheme">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="5.8.html" title="5.8 练习">下一章 →</a></nav>
+<p class="source">原 PDF 第 341-344 页 · 原书第 317、318、319、320 页</p>
+<h1 id="p341-summary">5.7 小结</h1>
+<p>利用代数数据类型、模式匹配、高阶函数和异常，我们能够写出比 C
+解释器更简单、更小、更易读、更可靠也更灵活的解释器。</p>
+<h2 id="p341-key-words-and-phrases">5.7.1 关键词与短语</h2>
+<p><strong>代数数据类型（ALGEBRAIC DATA TYPE）。</strong>
+由一组值构造器定义的表示。该类型的每个值都是通过使用或应用该类型的某个值构造器创建的。代数数据类型用关键字
+<code>datatype</code> 定义。相互递归的代数数据类型以一个
+<code>datatype</code> 开头，各个定义之间用关键字 <code>and</code>
+分隔。</p>
+<p><strong>绑定变量（BOUND VARIABLE）。</strong>
+由函数定义或其他构造引入的变量，其含义与该构造之外出现的任何同名名字无关。函数的形式参数是绑定变量，<code>let</code>
+形式引入的变量也是如此。没有被绑定的变量就是自由变量。只要新名字不与该绑定作用域中的任何自由变量冲突，就可以更改绑定变量的名字而不改变程序的含义。</p>
+<p><strong>分句式定义（CLAUSAL DEFINITION）。</strong>
+将函数定义和模式匹配结合起来的一种定义语法形式。它由关键字
+<code>fun</code> 引入，模式的各个分支用竖线分隔。与 <code>case</code> 或
+<code>handle</code>
+中使用的普通模式匹配不同，分句式定义中的模式匹配以正在定义的函数名开头。</p>
+<p>对于以模式匹配开头的 ML
+函数，分句式定义是惯用的定义方式。比起将函数体写成 <code>case</code>
+表达式，更推荐使用分句式定义。</p>
+<p><strong>嵌入（EMBEDDING）。</strong>
+从元语言值到对象语言值的映射。这种映射总能成功。例如，任意 ML
+<code>int</code> 值都能映射成一个 µScheme
+值。嵌入后的值可以通过投影映射回元语言。</p>
+<p><strong>异常（EXCEPTION）。</strong>
+发出具名错误状况信号的一种方式。异常取代了 C 的
+<code>longjmp</code>。异常的行为类似值构造器：它可以独立存在，也可以携带一个或多个值。在
+ML
+中，对表达式求值可能会<em>抛出</em>异常、产生一个值，或导致受检查的运行时错误。</p>
+<p><strong>异常处理器（EXCEPTION HANDLER）。</strong>
+抛出异常时执行的代码。异常处理器取代了 C 的
+<code>setjmp</code>。异常处理器可以包含模式匹配，以确定处理哪些异常。我们解释器中的主要异常处理器与通用读取—求值—打印循环关联。</p>
+<p><strong>穷尽的模式匹配（EXHAUSTIVE PATTERN MATCH）。</strong>
+保证能够匹配每个可能值的模式匹配。模式匹配应当是穷尽的。如果你写出的模式匹配并不穷尽，ML
+编译器必须发出警告。你应当启用编译器选项，将这种警告转为错误。</p>
+<p><strong>自由变量（FREE VARIABLE）。</strong>
+定义在其所在函数之外的变量。自由变量的含义取决于上下文。自由变量的概念不限于函数定义，还可以推广到任何引入新变量的语言构造，例如
+<code>let</code> 表达式。不是自由变量的变量就是绑定变量。</p>
+<p><strong>交互性（INTERACTIVITY）。</strong>
+我创造的一个术语，用来描述读取—求值—打印循环的行为。交互性决定循环是否在读取输入之前向用户显示提示符，以及是否在对定义求值之后打印结果。</p>
+<p><strong>列表构造器（LIST CONSTRUCTOR）。</strong> ML
+中用来书写列表和列表模式的特殊语法。列表构造器不使用 cons（写作
+<code>::</code>）和
+<code>nil</code>，而是使用方括号，其中包含零个或多个用逗号分隔的元素。如果列表构造器作为表达式出现，每个元素就是一个表达式；如果列表构造器作为模式出现，每个元素就是一个模式。</p>
+<p><strong>元语言（METALANGUAGE）。</strong>
+在解释器中，实现解释器所用的语言；在语义中，进行语义描述所用的语言。元语言描述一种对象语言。本章的元语言是
+Standard ML。（Standard ML 中的 ML
+代表“metalanguage”，即“元语言”。）</p>
+<p><strong>可变引用单元（MUTABLE REFERENCE CELL）。</strong>
+在堆上分配的位置。在 ML
+中，变量代表值，而非位置，因此获得位置的唯一方式就是分配一个可变引用单元。包含类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的值的引用单元，其类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>𝚛</mi><mi>𝚎</mi><mi>𝚏</mi></mstyle></mrow><annotation encoding="application/x-tex">\tau\ \mathtt{ref}</annotation></semantics></math>。它由原语函数
+<code>ref</code> 创建，该函数类似于 µScheme 的 <code>allocate</code>
+函数（第 154 页）。原语函数 <code>!</code> 对它解引用，类似于 C
+的解引用运算符 <code>*</code>。中缀原语函数 <code>:=</code>
+修改它的内容；ML 表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mstyle mathvariant="monospace"><mo>:=</mo></mstyle><mi>e</mi></mrow><annotation encoding="application/x-tex">p\mathbin{\mathtt{:=}}e</annotation></semantics></math>
+等价于 C 表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mo>*</mo></mstyle><mi>p</mi><mo>=</mo><mi>e</mi></mrow><annotation encoding="application/x-tex">\mathtt{*}p=e</annotation></semantics></math>。</p>
+<p><strong>相互递归（代码）（MUTUAL RECURSION (CODE)）。</strong>
+两个或多个函数，每个函数都可以调用另一个。在 ML
+中，许多相互递归的函数是通过将一个函数的定义嵌套在另一个函数的定义中来定义的。当两个函数都需要从外部调用时，可以用关键字
+<code>fun</code> 和 <code>and</code>
+将它们定义在同一层级。也可以使用可变引用单元，以 C
+的风格定义相互递归的函数。</p>
+<p><strong>相互递归（数据）（MUTUAL RECURSION (DATA)）。</strong>
+两个或多个代数数据类型，每个类型都可以包含另一个类型的值。它们用
+<code>datatype</code> 和关键字 <code>and</code> 定义；在 ML
+中，<code>and</code> 始终表示相互递归。本书的大多数语言中，类型
+<code>exp</code> 和 <code>value</code> 相互递归：<code>exp</code>
+可以包含一个字面量 <code>value</code>，而 <code>value</code>
+可能是一个包含 <code>exp</code> 的闭包。</p>
+<p><strong>对象语言（OBJECT LANGUAGE）。</strong>
+在解释器中，被实现的语言；在语义中，被描述的语言。对象语言由元语言描述。本章的对象语言是
+µScheme。</p>
+<p><strong>模式（PATTERN）。</strong>
+可以是匹配任意值的变量，也可以是应用于零个或多个模式的值构造器，后者只匹配用该构造器创建的值。还可以是由模式组成的元组。</p>
+<p><strong>模式匹配（PATTERN MATCHING）。</strong>
+观察代数数据类型值的计算过程。模式匹配包括一个被观察的表达式（称为被匹配对象，SCRUTINEE），以及一组<em>分支</em>；每个分支左侧是模式，右侧是表达式。匹配被匹配对象的<em>第一个</em>模式会被选中，随后对相应的右侧表达式求值。模式匹配可用于
+<code>case</code> 表达式、异常处理器或分句式定义。第 8
+章将详细解释模式匹配。</p>
+<p><strong>多态类型（POLYMORPHIC TYPE）。</strong>
+包含一个或多个类型变量的类型。具有多态类型的值或函数，可以在用任意类型替换其类型变量之后使用。例如，在类型
+<code>'a env</code> 中，<code>'a</code> 可以代表
+<code>value ref</code>，由此得到存储可变引用单元的环境。</p>
+<p><strong>投影（PROJECTION）。</strong>
+从对象语言值到元语言值的映射。这种映射可能失败。例如，无法将 µScheme 值
+<code>3</code> 有意义地投影成一个 ML
+函数。投影是嵌入的逆映射；尝试对嵌入后的值进行投影，应当能还原原来的值。而有些投影总能成功，例如片段
+308b 中的 <code>bool</code>：在布尔语境中，每个 µScheme 值都有意义。</p>
+<p><strong>读取—求值—打印循环（READ-EVAL-PRINT LOOP）。</strong>
+交互式解释器的控制中心。它<em>读取</em>具体语法并将其解析成抽象语法，对抽象语法<em>求值</em>，然后<em>打印</em>结果。如果求值期间抛出异常，读取—求值—打印循环会处理异常，随后继续循环。本书反复使用附录
+O
+中的读取—求值—打印循环；在每种语言中，它都处理扩展定义。真正的定义由函数
+<code>processDef</code> 处理，该函数在各个解释器中有所不同。</p>
+<p><strong>冗余模式（REDUNDANT PATTERN）。</strong>
+模式匹配中保证永远不会被求值的分支，因为它可能匹配的任何值都会被前面的模式匹配到。冗余的模式匹配是代码中存在错误的迹象，可能是某个值构造器的拼写错误。大多数
+ML
+编译器都会对冗余模式发出警告。你应当启用编译器选项，将这种警告转为错误。</p>
+<p><strong>短路条件运算符（SHORT-CIRCUIT CONDITIONAL）。</strong>
+仅在必要时才对第二个操作数求值的条件运算符。在 Standard ML
+中，短路条件运算符是 <code>andalso</code> 和 <code>orelse</code>。关键字
+<code>and</code>
+看起来像条件运算符，实际上却表示相互递归。谢谢您，Milner 教授。</p>
+<p><strong>类型缩写（TYPE ABBREVIATION）。</strong> 用关键字
+<code>type</code>
+定义的类型简称。可以接受一个或多个类型变量作为参数。没有类型参数时，类型缩写的作用与
+C 的 <code>typedef</code> 完全相同。</p>
+<p><strong>类型变量（TYPE VARIABLE）。</strong> 在 ML
+中，以单引号开头的名字，例如 <code>'a</code>。它代表一种未知的类型。在
+ML 类型中使用类型变量，会使该类型成为多态类型。</p>
+<p><strong>值构造器（VALUE CONSTRUCTOR）。</strong>
+一个名字，它或者本身就构成代数数据类型的一个值，例如 <code>nil</code> 或
+<code>NONE</code>；或者在应用于一个值或由值组成的元组时，产生一个代数数据类型的值，例如
+<code>::</code> 或 <code>SOME</code>。</p>
+<h2 id="p344-further-reading">5.7.2 延伸阅读</h2>
+<p>学习 Standard
+ML，你有几个不错的选择。已出版的书中，Paulson（1996）的书最为全面，但其内容可能超出你的需要。Felleisen
+和 Friedman（1997）的书短得多，以一种独特的对话辩论风格介绍
+ML。如果你能适应这种风格，书中的内容是很好的。如果你精通 C
+编程，或许会喜欢 Ullman（1997）的书。这本书帮助许多 C 程序员转向
+ML，但也有一个问题：它教授的 ML 远非惯用的写法。</p>
+<p>此外，还有几份不错的未出版资料。Harper（1986）的入门材料简短精练、易于理解，但针对的是较老版本的
+Standard ML。后来，Harper（2011）发布了一本尚未完成的 Standard ML
+编程教材；它与语言的现状保持同步，但风格对初学者不那么友好。Tofte（2009）给出了一份
+Standard ML“提示”，我将其称为一张长达 20
+页的速查卡。你大概无法只靠这些“提示”就学会这门语言，但在电脑前编程时，它们很有用。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="5.6.html" title="5.6 自由变量与绑定变量：深入 µScheme">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="5.8.html" title="5.8 练习">下一章 →</a></nav>
+</main></body>
+</html>

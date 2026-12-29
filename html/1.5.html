@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.5 操作语义</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="1.4.html" title="1.4 环境与名字的含义">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.6.html" title="1.6 解释器">下一章 →</a></nav>
+<p class="source">原 PDF 第 53-62 页 · 原书第 29、30、31、32、33、34、35、36、37、38 页</p>
+<h1 id="p053-operational-semantics">1.5　操作语义</h1>
+<p>本章前面用非形式化的方式简明地定义了
+Impcore，尽管并不精确（§1.2）。若要精确理解
+Impcore，可以查阅实现（§1.6），但实现比非形式化描述长得多，也难懂得多。实现还不够聚焦：代码体现了许多与语言本身无关的决定，包括名字、环境和抽象语法的表示方式。这些决定属于实现，而不属于语言。</p>
+<p>本节采用一种简洁、聚焦且精确的技术来定义
+Impcore：形式化操作语义。操作语义精确规定行为，同时隐藏实现细节。它的记法起初可能令人望而生畏，但经过练习，阅读操作语义会变得像阅读自然语言一样容易。</p>
+<p>Impcore
+的操作语义定义了一台抽象机器以及执行规则。语义定义机器的状态，包括初始状态和可接受的终止状态，并给出从一个状态转移到另一个状态的规则。反复应用这些规则，机器就能从“刚启动，有这个程序等待求值”这样的初始状态，到达“答案是
+42”这样的接受状态。</p>
+<p>机器也可能到达无法继续前进的状态。例如，对 <code>(/ 1 0)</code>
+求值的机器很可能无法进行转移。机器到达这种状态时，我们说它“卡住了”或“出错了”。实现可能会报告运行时错误。</p>
+<p>Impcore 机器的状态和转移使用 §1.2 和 §1.4
+中的元变量描述，它们用于描述语法、值和语义，见表 1.4。</p>
+<p><strong>表 1.4：Impcore 操作语义中的元变量</strong></p>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>元变量</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>,</mo><msub><mi>e</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">e,e_i</annotation></semantics></math></td>
+<td>表达式</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math></td>
+<td>定义</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>,</mo><msub><mi>x</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">x,x_i</annotation></semantics></math></td>
+<td>指称变量或参数的名字</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math></td>
+<td>指称函数的名字</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>,</mo><msub><mi>v</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">v,v_i</annotation></semantics></math></td>
+<td>值</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>…</mi></mrow><annotation encoding="application/x-tex">\xi,\xi&#39;,\ldots</annotation></semantics></math></td>
+<td>全局变量环境</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mo>,</mo><mi>ϕ</mi><mi>′</mi><mo>,</mo><mi>…</mi></mrow><annotation encoding="application/x-tex">\phi,\phi&#39;,\ldots</annotation></semantics></math></td>
+<td>函数定义环境</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mi>…</mi></mrow><annotation encoding="application/x-tex">\rho,\rho&#39;,\ldots</annotation></semantics></math></td>
+<td>形式参数环境</td>
+</tr>
+</tbody>
+</table></div>
+<p>Impcore 机器的状态有四个部分：正在求值的定义
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+或表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>；保存全局变量值的值环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>；函数定义环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>；以及保存形式参数值的值环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>。定义不会出现在函数内部，所以机器对定义
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+求值时没有形式参数，状态写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle d,\xi,\phi\rangle</annotation></semantics></math>。对表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值时，状态写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle</annotation></semantics></math>。在两次求值之间暂停时，机器只记住全局变量的值和函数定义，状态写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle\xi,\phi\rangle</annotation></semantics></math>。</p>
+<p>环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+保存值，在 Impcore 中就是整数。环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+同时保存原语函数和用户定义函数。原语函数写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>PRIMITIVE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>⊕</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{PRIMITIVE}(\oplus)</annotation></semantics></math>，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>⊕</mo><annotation encoding="application/x-tex">\oplus</annotation></semantics></math>
+代表 <code>+</code>、<code>=</code> 或 <code>*</code>
+这样的名字。用户定义函数写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>USER</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{USER}(\langle x_1,\ldots,x_n\rangle,e)</annotation></semantics></math>，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+是形式参数，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+是函数体。</p>
+<p>Impcore
+机器的初始状态中，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\xi=\{\}</annotation></semantics></math>，因为还没有定义全局变量。但
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mo>=</mo><msub><mi>ϕ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\phi=\phi_0</annotation></semantics></math>，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\phi_0</annotation></semantics></math>
+已预先装入原语函数的定义，以及初始基中用户定义函数的定义，见图
+1.3（原书第 27 页）。</p>
+<h2 id="p054-judgments">1.5.1　判断与推导规则</h2>
+<p>状态转移用判断来描述；定义和表达式使用不同的判断形式。表达式求值判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle</annotation></semantics></math>
+表示“对表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值，产生值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>”。更精确地说，它表示：“在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中，对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值，产生值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，同时产生新的环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>，而
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+保持不变。”<a href="#fn1" class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a>
+这个判断使用八个元变量；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+代表表达式，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+代表环境，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+代表值。不同元变量通过下标区分，环境还可以通过撇号区分。</p>
+<p>判断的形式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle</annotation></semantics></math>
+告诉我们几件事：</p>
+<ul>
+<li>表达式求值总会产生一个值，当然，机器卡住的情况除外。即便是
+SET、WHILE 这样通常仅为副作用而求值的表达式，也会产生值。<a href="#fn2"
+class="footnote-ref" id="fnref2"
+role="doc-noteref"><sup>2</sup></a></li>
+<li>表达式求值可能改变全局变量（来自
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>）或形式参数（来自
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>）的值。</li>
+<li>表达式求值绝不会增加或改变函数定义，因为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+不变。</li>
+</ul>
+<p>判断形式并没有告诉我们，表达式求值能否引入新变量。（不能，但只有研究完整语义并写出归纳证明，才能确定这一点；这正是原书第
+83 页练习 24 的内容。）</p>
+<p>求值判断的形式也贡献了这种语义名称的一部分：不论从
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+需要多少计算，判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle</annotation></semantics></math>
+都把这些计算包含在一个大步骤中。因此，它称为大步判断，是大步语义的一部分。</p>
+<p>定义的判断更简单：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle d,\xi,\phi\rangle\to\langle\xi&#39;,\phi&#39;\rangle</annotation></semantics></math>
+表示“在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+中对定义
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+求值，得到新环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\phi&#39;</annotation></semantics></math>”。使用不同的箭头，有助于将它与表达式判断区分开。</p>
+<p>并非所有判断都描述程序的真实行为。例如，除非有人恶作剧，修改了
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+中名字 <code>+</code> 的绑定，否则
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="monospace">(+ 𝟷 𝟷)</mtext><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>4</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle\texttt{(+ 1 1)},\xi,\phi,\rho\rangle\Downarrow\langle4,\xi,\phi,\rho\rangle</annotation></semantics></math>
+就不描述 Impcore
+代码的行为。为了说明哪些判断描述真实行为，操作语义采用推导规则。每条规则具有以下形式：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtext mathvariant="normal">premises</mtext><mtext mathvariant="normal">conclusion</mtext></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(NAME OF RULE)</mtext><mi>.</mi></mrow><annotation encoding="application/x-tex">\frac{\text{premises}}{\text{conclusion}}\quad\text{(NAME OF RULE)}.</annotation></semantics></math></p>
+<p>其中 <code>premises</code> 表示前提，<code>conclusion</code>
+表示结论，<code>NAME OF RULE</code>
+表示规则名。如果所有前提都成立，结论也成立。</p>
+<p>例如，下面这条 Impcore 语义规则：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mspace width="1.0em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mo>≠</mo><mn>0</mn><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(IFTRUE)</mtext></mrow><annotation encoding="application/x-tex">\frac{\langle e_1,\xi,\phi,\rho\rangle\Downarrow\langle v_1,\xi&#39;,\phi,\rho&#39;\rangle\quad v_1\ne0\quad\langle e_2,\xi&#39;,\phi,\rho&#39;\rangle\Downarrow\langle v_2,\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle}{\langle\operatorname{IF}(e_1,e_2,e_3),\xi,\phi,\rho\rangle\Downarrow\langle v_2,\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle}\quad\text{(IFTRUE)}</annotation></semantics></math></p>
+<p>表示：只要
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e_1,\xi,\phi,\rho\rangle</annotation></semantics></math>
+求值为某个非零值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>，表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{IF}(e_1,e_2,e_3)</annotation></semantics></math>
+的求值结果就是对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+求值的结果。对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+求值使用的是对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+求值后产生的环境，因此如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+有给变量赋值等副作用，这些副作用的结果对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+可见。规则没有提及表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math>，因为当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>≠</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">v_1\ne0</annotation></semantics></math>
+时，根本不会对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math>
+求值。</p>
+<p>规则规定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+先于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+求值。怎么看出来？观察各个环境流向哪里。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+的副作用体现在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>
+中，而对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+求值正是使用这些环境。求值顺序由计算中数据的流向决定，此处的数据就是环境，而非由前提的书写顺序决定。尽管如此，这条规则仍按实际求值的顺序排列前提。换一种顺序，可以说就不太体贴读者了。</p>
+<p>Impcore
+语义的规则属于一个更广泛的推理技术家族，称为自然演绎。它贡献了 Impcore
+语义名称的其余部分：这是一种大步自然演绎语义。</p>
+<p>推导规则可以转换成代码。§1.6 给出了完整示例：Impcore
+的表达式求值判断由函数 <code>eval</code> 实现。调用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>eval</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{eval}(e,\xi,\phi,\rho)</annotation></semantics></math>
+返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，并对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+产生副作用，使得
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><msub><mi>ξ</mi><mstyle mathvariant="normal"><mi>b</mi><mi>e</mi><mi>f</mi><mi>o</mi><mi>r</mi><mi>e</mi></mstyle></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mstyle mathvariant="normal"><mi>b</mi><mi>e</mi><mi>f</mi><mi>o</mi><mi>r</mi><mi>e</mi></mstyle></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><msub><mi>ξ</mi><mstyle mathvariant="normal"><mi>a</mi><mi>f</mi><mi>t</mi><mi>e</mi><mi>r</mi></mstyle></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mstyle mathvariant="normal"><mi>a</mi><mi>f</mi><mi>t</mi><mi>e</mi><mi>r</mi></mstyle></msub><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi_{\mathrm{before}},\phi,\rho_{\mathrm{before}}\rangle\Downarrow\langle v,\xi_{\mathrm{after}},\phi,\rho_{\mathrm{after}}\rangle</annotation></semantics></math>。其中
+<code>before</code> 和 <code>after</code>
+分别表示求值前后。<code>eval</code> 检查
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的形式，并考虑结论中具有这种形式的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的规则。然后检查前提；前提中的每个求值判断都由一次递归调用实现。例如，为了对
+IF 表达式求值，<code>eval</code> 首先递归调用自身，找到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>，使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e_1,\xi,\phi,\rho\rangle\Downarrow\langle v_1,\xi&#39;,\phi,\rho&#39;\rangle</annotation></semantics></math>。然后，如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>≠</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">v_1\ne0</annotation></semantics></math>，<code>eval</code>
+再次递归调用，找到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>2</mn></msub><annotation encoding="application/x-tex">v_2</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>″</mi></mrow><annotation encoding="application/x-tex">\xi&#39;&#39;</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>″</mi></mrow><annotation encoding="application/x-tex">\rho&#39;&#39;</annotation></semantics></math>，使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e_2,\xi&#39;,\phi,\rho&#39;\rangle\Downarrow\langle v_2,\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle</annotation></semantics></math>。满足
+IFTRUE 的所有前提之后，它返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>2</mn></msub><annotation encoding="application/x-tex">v_2</annotation></semantics></math>
+和修改后的环境。</p>
+<p>本节其余部分将给出所有可能的表达式形式和定义形式的规则。</p>
+<p><em>译注：原书称“八个元变量”，但所示判断包含七个不同的元变量，ϕ
+出现了两次。此处保留原书计数。</em></p>
+<h2 id="p056-literal-values">1.5.2　字面值</h2>
+<p>字面值求值为自身，不改变任何环境：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(LITERAL)</mtext></mrow><annotation encoding="application/x-tex">\frac{}{\langle \operatorname{LITERAL}(v),\xi,\phi,\rho\rangle\Downarrow\langle v,\xi,\phi,\rho\rangle}\quad\text{(LITERAL)}</annotation></semantics></math></p>
+<p>这条规则没有前提，所以在 LITERAL 节点处，<code>eval</code>
+的递归实现终止。</p>
+<h2 id="p056-variables">1.5.3　变量</h2>
+<p>如果一个名字在参数环境或全局环境中有绑定，对该名字的变量求值，就产生环境中与它关联的值。否则，没有规则适用，机器卡住，计算无法继续。</p>
+<p>参数遮蔽全局变量。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho</annotation></semantics></math>，名字
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+就是参数；其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\operatorname{dom}\rho</annotation></semantics></math>
+是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+的定义域，即被
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+绑定的名字集合。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(FORMALVAR)</mtext></mrow><annotation encoding="application/x-tex">\frac{x\in\operatorname{dom}\rho}{\langle \operatorname{VAR}(x),\xi,\phi,\rho\rangle\Downarrow\langle \rho(x),\xi,\phi,\rho\rangle}\quad\text{(FORMALVAR)}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ξ</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ξ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(GLOBALVAR)</mtext></mrow><annotation encoding="application/x-tex">\frac{x\notin\operatorname{dom}\rho\quad x\in\operatorname{dom}\xi}{\langle \operatorname{VAR}(x),\xi,\phi,\rho\rangle\Downarrow\langle \xi(x),\xi,\phi,\rho\rangle}\quad\text{(GLOBALVAR)}</annotation></semantics></math></p>
+<p>这些规则的前提只涉及环境的成员资格测试，不涉及其他求值判断，所以在
+VAR 节点处，<code>eval</code> 的递归实现终止。</p>
+<h3
+id="p057-notation">边栏：记法可以表示“可能不同”或“必须相等”，却不能表示“必须不同”</h3>
+<p>用判断形式规定求值时，我们采用的是一种数学逻辑；其中撇号与下标的用法可能不容易掌握。撇号或下标不同，并不表示所修饰的元变量一定不同，它们可能相同，也可能不同。下面的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>
+就是如此：</p>
+<p><strong>General form / 一般判断形式</strong></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle</annotation></semantics></math></p>
+<p>一般形式左边使用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>，右边使用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>。环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>
+看起来不同，但记法只表示它们可能不同。这种形式表示：“对未知表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值，可能改变某个全局变量。”实际发生什么，取决于使用哪些规则、证明什么判断。</p>
+<p><strong>LITERAL conclusion / LITERAL 的结论</strong></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle \operatorname{LITERAL}(v),\xi,\phi,\rho\rangle\Downarrow\langle v,\xi,\phi,\rho\rangle</annotation></semantics></math></p>
+<p>LITERAL 规则证明的判断在左右两边都使用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>。由于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+必须等于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>，判断表示：“对字面量表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{LITERAL}(v)</annotation></semantics></math>
+求值，不改变也不增加全局变量。”</p>
+<p><strong>GLOBALASSIGN conclusion / GLOBALASSIGN 的结论</strong></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle \operatorname{SET}(x,e),\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;\{x\mapsto v\},\phi,\rho&#39;\rangle</annotation></semantics></math></p>
+<p>环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\xi&#39;\{x\mapsto v\}</annotation></semantics></math>
+看起来似乎必须不同，其实不然：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+可能等于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>，而
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>
+可能已将
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+映射到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>。此时
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\xi&#39;\{x\mapsto v\}</annotation></semantics></math>
+相等。想想在 <code>x</code> 已经是零时，对 <code>(set x 0)</code>
+求值的情形。</p>
+<p>我们的记法只能表示两个环境“可能不同”或“必须相等”。例如，原书第 34
+页的 IFTRUE
+规则中，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+可能等于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>，后者也可能等于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>″</mi></mrow><annotation encoding="application/x-tex">\xi&#39;&#39;</annotation></semantics></math>，如
+<code>(if (&gt; n 0) n (- 0 n))</code>。也可能
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+等于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>，但两者都不同于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>″</mi></mrow><annotation encoding="application/x-tex">\xi&#39;&#39;</annotation></semantics></math>，如
+<code>(if (&gt; n 0) (set sign 1) (set sign -1))</code>。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>
+必须不同呢？撇号或下标无法表达这个要求，它们只能表示“可能不同”或“必须相等”。要表示两个对象必须不同，需要明确写出前提，例如“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>≠</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">v_1\ne0</annotation></semantics></math>”或“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mo>≠</mo><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi\ne\xi&#39;</annotation></semantics></math>”。</p>
+<p>自己编写推导时，这种记法尤其重要。初学者往往照抄规则中的撇号或下标。但撇号或下标表达的是“我不知道，可能不同”，在具体推导中这几乎总是错误的，因为我们其实知道。下面是一个无效推导，试图描述
+<code>n</code> 为 7 时对 <code>(if (&gt; n 0) n (- 0 n))</code>
+的求值；这里对记法略作了变通：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><mfrac><mi>⋯</mi><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="monospace">(&gt; 𝚗 𝟶)</mtext><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>1</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mn>1</mn><mo>≠</mo><mn>0</mn><mspace width="1.0em"></mspace><mfrac><mi>⋯</mi><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="monospace">𝚗</mtext><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>7</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">(&gt; 𝚗 𝟶)</mtext><mo>,</mo><mtext mathvariant="monospace">𝚗</mtext><mo>,</mo><mtext mathvariant="monospace">(- 𝟶 𝚗)</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>7</mn><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><annotation encoding="application/x-tex">\frac{\frac{\cdots}{\langle \texttt{(&gt; n 0)},\xi,\phi,\rho\rangle\Downarrow\langle 1,\xi,\phi,\rho\rangle}\quad1\ne0\quad\frac{\cdots}{\langle \texttt{n},\xi,\phi,\rho\rangle\Downarrow\langle 7,\xi,\phi,\rho\rangle}}{\langle \operatorname{IF}(\texttt{(&gt; n 0)},\texttt{n},\texttt{(- 0 n)}),\xi,\phi,\rho\rangle\Downarrow\langle 7,\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle}</annotation></semantics></math></p>
+<p>这个结论是错误的。由于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>″</mi></mrow><annotation encoding="application/x-tex">\xi&#39;&#39;</annotation></semantics></math>
+只出现在结论中，没有任何东西要求
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>″</mi></mrow><annotation encoding="application/x-tex">\xi&#39;&#39;</annotation></semantics></math>
+必须与之相等，因此该判断实际上表示：“对 <code>if</code> 表达式求值产生
+7，此后全局变量可以取任意值。”<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>″</mi></mrow><annotation encoding="application/x-tex">\rho&#39;&#39;</annotation></semantics></math>
+也有同样的问题。要避免这个问题，记住：在你证明的任何判断中，终止状态的各个部分都必须等于某个明确指定的对象。做到这一点，就能写出正确的推导。</p>
+<h2 id="p058-assignment">1.5.4　赋值</h2>
+<p>对赋值求值会改变变量的值，并产生右侧表达式的值。与变量查找一样，赋值优先处理参数：如果名字
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+在参数环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中有绑定，就在那里改变它的绑定；否则，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+就必须在全局环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+中有绑定。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(FORMALASSIGN)</mtext></mrow><annotation encoding="application/x-tex">\frac{x\in\operatorname{dom}\rho\quad \langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle}{\langle \operatorname{SET}(x,e),\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\{x\mapsto v\}\rangle}\quad\text{(FORMALASSIGN)}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ξ</mi><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(GLOBALASSIGN)</mtext></mrow><annotation encoding="application/x-tex">\frac{x\notin\operatorname{dom}\rho\quad x\in\operatorname{dom}\xi\quad \langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle}{\langle \operatorname{SET}(x,e),\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;\{x\mapsto v\},\phi,\rho&#39;\rangle}\quad\text{(GLOBALASSIGN)}</annotation></semantics></math></p>
+<p>这两条规则各有一个前提，描述对右侧表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的求值，所以在 SET 节点处，<code>eval</code>
+的递归实现总会进行一次递归调用。虽然两条规则的结论都包含
+SET，但同一时刻只能有一条适用，因为前提
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\notin\operatorname{dom}\rho</annotation></semantics></math>
+互斥。这让实现能够明确知道如何处理 SET 节点，也使 Impcore
+程序的求值保持确定性。</p>
+<p>由于有前提
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ξ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\xi</annotation></semantics></math>，只能给已经定义的变量赋值。如果
+SET 节点满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\notin\operatorname{dom}\rho</annotation></semantics></math>
+且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><mi>ξ</mi></mrow><annotation encoding="application/x-tex">x\notin\operatorname{dom}\xi</annotation></semantics></math>，机器就会卡住。在
+Awk
+等许多语言中，给未定义、未声明的变量赋值，会创建一个新的全局变量（Aho,
+Kernighan, and Weinberger 1988），如下规则所示：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(GLOBALASSIGN for Awk)</mtext></mrow><annotation encoding="application/x-tex">\frac{x\notin\operatorname{dom}\rho\quad \langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle}{\langle \operatorname{SET}(x,e),\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;\{x\mapsto v\},\phi,\rho&#39;\rangle}\quad\text{(GLOBALASSIGN for Awk)}</annotation></semantics></math></p>
+<p>在 Impcore 中，新全局变量只能通过 VAL 定义创建，见后面的 DEFINEGLOBAL
+规则（原书第 37 页）。要发现这样的细微区别，必须仔细阅读推导规则。</p>
+<h2 id="p058-control-flow">1.5.5　控制流</h2>
+<h3 id="p058-conditional-evaluation">条件求值</h3>
+<p>表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{IF}(e_1,e_2,e_3)</annotation></semantics></math>
+首先对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+求值，产生值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>
+非零，IF 表达式产生对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+求值的结果；否则产生对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math>
+求值的结果。两种情况各由一条规则描述。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mspace width="1.0em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mo>≠</mo><mn>0</mn><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(IFTRUE)</mtext></mrow><annotation encoding="application/x-tex">\frac{\langle e_1,\xi,\phi,\rho\rangle\Downarrow\langle v_1,\xi&#39;,\phi,\rho&#39;\rangle\quad v_1\ne0\quad \langle e_2,\xi&#39;,\phi,\rho&#39;\rangle\Downarrow\langle v_2,\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle}{\langle \operatorname{IF}(e_1,e_2,e_3),\xi,\phi,\rho\rangle\Downarrow\langle v_2,\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle}\quad\text{(IFTRUE)}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mspace width="1.0em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>3</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>3</mn></msub><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>3</mn></msub><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(IFFALSE)</mtext></mrow><annotation encoding="application/x-tex">\frac{\langle e_1,\xi,\phi,\rho\rangle\Downarrow\langle v_1,\xi&#39;,\phi,\rho&#39;\rangle\quad v_1=0\quad \langle e_3,\xi&#39;,\phi,\rho&#39;\rangle\Downarrow\langle v_3,\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle}{\langle \operatorname{IF}(e_1,e_2,e_3),\xi,\phi,\rho\rangle\Downarrow\langle v_3,\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle}\quad\text{(IFFALSE)}</annotation></semantics></math></p>
+<p>与 SET
+的两条规则一样，这两条规则也具有互斥的前提：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>≠</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">v_1\ne0</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">v_1=0</annotation></semantics></math>。求值具有确定性，实现只需检查
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>
+就知道应当应用哪条规则。</p>
+<h3 id="p059-loops">循环</h3>
+<p>WHILE 循环首先对条件
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+求值，产生值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>
+非零，就继续对循环体
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+求值，然后再次对 WHILE 循环求值。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mspace width="1.0em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mo>≠</mo><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mo>WHILE</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>3</mn></msub><mo>,</mo><mi>ξ</mi><mi>‴</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>‴</mi><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>WHILE</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>3</mn></msub><mo>,</mo><mi>ξ</mi><mi>‴</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>‴</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(WHILEITERATE)</mtext></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}\langle e_1,\xi,\phi,\rho\rangle\Downarrow\langle v_1,\xi&#39;,\phi,\rho&#39;\rangle\quad v_1\ne0\\\langle e_2,\xi&#39;,\phi,\rho&#39;\rangle\Downarrow\langle v_2,\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle\quad \langle \operatorname{WHILE}(e_1,e_2),\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle\Downarrow\langle v_3,\xi&#39;&#39;&#39;,\phi,\rho&#39;&#39;&#39;\rangle\end{gathered}}{\langle \operatorname{WHILE}(e_1,e_2),\xi,\phi,\rho\rangle\Downarrow\langle v_3,\xi&#39;&#39;&#39;,\phi,\rho&#39;&#39;&#39;\rangle}\quad\text{(WHILEITERATE)}</annotation></semantics></math></p>
+<p>这条规则丢弃了对循环体
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+求值产生的值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>2</mn></msub><annotation encoding="application/x-tex">v_2</annotation></semantics></math>。观察规则结论中判断的终止状态，就能看出这一点。该状态包含
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>3</mn></msub><annotation encoding="application/x-tex">v_3</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>‴</mi></mrow><annotation encoding="application/x-tex">\xi&#39;&#39;&#39;</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>‴</mi></mrow><annotation encoding="application/x-tex">\rho&#39;&#39;&#39;</annotation></semantics></math>；仔细研究规则就会发现，这些部分都不依赖也不使用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>2</mn></msub><annotation encoding="application/x-tex">v_2</annotation></semantics></math>。WHILE
+循环对循环体
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+求值，只为了取得副作用，也就是新环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>″</mi></mrow><annotation encoding="application/x-tex">\xi&#39;&#39;</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>″</mi></mrow><annotation encoding="application/x-tex">\rho&#39;&#39;</annotation></semantics></math>，再用它们形成最终的环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>‴</mi></mrow><annotation encoding="application/x-tex">\xi&#39;&#39;&#39;</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>‴</mi></mrow><annotation encoding="application/x-tex">\rho&#39;&#39;&#39;</annotation></semantics></math>。</p>
+<p>如果 WHILE 循环的条件求值为零，循环终止，整个循环也求值为零。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mspace width="1.0em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>WHILE</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>0</mn><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(WHILEEND)</mtext></mrow><annotation encoding="application/x-tex">\frac{\langle e_1,\xi,\phi,\rho\rangle\Downarrow\langle v_1,\xi&#39;,\phi,\rho&#39;\rangle\quad v_1=0}{\langle \operatorname{WHILE}(e_1,e_2),\xi,\phi,\rho\rangle\Downarrow\langle 0,\xi&#39;,\phi,\rho&#39;\rangle}\quad\text{(WHILEEND)}</annotation></semantics></math></p>
+<p>只要 WHILE 循环求值终止，它总是产生零，即使使用了 WHILEITERATE
+规则也是如此，见原书第 83 页练习 23。因此，执行 WHILE
+循环是为了它的副作用。</p>
+<h3 id="p059-sequential-execution">顺序执行</h3>
+<p>非空 BEGIN 从左到右对各子表达式求值，产生最后一个表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>n</mi></msub><annotation encoding="application/x-tex">e_n</annotation></semantics></math>
+的结果。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>0</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>1</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>1</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>2</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mi>⋮</mi></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mi>n</mi></msub><mo>,</mo><msub><mi>ξ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mi>n</mi></msub><mo>,</mo><msub><mi>ξ</mi><mi>n</mi></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>BEGIN</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>ξ</mi><mn>0</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mi>n</mi></msub><mo>,</mo><msub><mi>ξ</mi><mi>n</mi></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(BEGIN)</mtext></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}\langle e_1,\xi_0,\phi,\rho_0\rangle\Downarrow\langle v_1,\xi_1,\phi,\rho_1\rangle\\\langle e_2,\xi_1,\phi,\rho_1\rangle\Downarrow\langle v_2,\xi_2,\phi,\rho_2\rangle\\\vdots\\\langle e_n,\xi_{n-1},\phi,\rho_{n-1}\rangle\Downarrow\langle v_n,\xi_n,\phi,\rho_n\rangle\end{gathered}}{\langle \operatorname{BEGIN}(e_1,e_2,\ldots,e_n),\xi_0,\phi,\rho_0\rangle\Downarrow\langle v_n,\xi_n,\phi,\rho_n\rangle}\quad\text{(BEGIN)}</annotation></semantics></math></p>
+<p>值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>
+到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><annotation encoding="application/x-tex">v_{n-1}</annotation></semantics></math>
+被忽略，但对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+求值后产生的环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ξ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\xi_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\rho_1</annotation></semantics></math>
+会用于对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+求值，依此类推。用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ξ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\xi_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\rho_1</annotation></semantics></math>
+对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+求值，意味着
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+先于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+求值。求值顺序由环境这样“贯穿传递”的方式决定，而非由前提的书写顺序决定。例如，BEGIN
+规则同样可以写成：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mi>n</mi></msub><mo>,</mo><msub><mi>ξ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mi>n</mi></msub><mo>,</mo><msub><mi>ξ</mi><mi>n</mi></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>ξ</mi><mrow><mi>n</mi><mo>−</mo><mn>2</mn></mrow></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mrow><mi>n</mi><mo>−</mo><mn>2</mn></mrow></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>ξ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mi>⋮</mi></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>0</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>1</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>BEGIN</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>ξ</mi><mn>0</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mi>n</mi></msub><mo>,</mo><msub><mi>ξ</mi><mi>n</mi></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(equivalent BEGIN)</mtext></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}\langle e_n,\xi_{n-1},\phi,\rho_{n-1}\rangle\Downarrow\langle v_n,\xi_n,\phi,\rho_n\rangle\\\langle e_{n-1},\xi_{n-2},\phi,\rho_{n-2}\rangle\Downarrow\langle v_{n-1},\xi_{n-1},\phi,\rho_{n-1}\rangle\\\vdots\\\langle e_1,\xi_0,\phi,\rho_0\rangle\Downarrow\langle v_1,\xi_1,\phi,\rho_1\rangle\end{gathered}}{\langle \operatorname{BEGIN}(e_1,e_2,\ldots,e_n),\xi_0,\phi,\rho_0\rangle\Downarrow\langle v_n,\xi_n,\phi,\rho_n\rangle}\quad\text{(equivalent BEGIN)}</annotation></semantics></math></p>
+<p>这条等价规则仍规定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+先于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+求值，依此类推，但这样书写就不那么容易理解。</p>
+<p>BEGIN 也可以为空，此时它求值为零。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>BEGIN</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>0</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(EMPTYBEGIN)</mtext></mrow><annotation encoding="application/x-tex">\frac{}{\langle \operatorname{BEGIN}(),\xi,\phi,\rho\rangle\Downarrow\langle 0,\xi,\phi,\rho\rangle}\quad\text{(EMPTYBEGIN)}</annotation></semantics></math></p>
+<h2 id="p060-function-application">1.5.6　函数应用</h2>
+<p>在函数应用的规则中，操作语义开始显现优势：描述精确，而且远比实现简洁。</p>
+<h3 id="p060-user-defined-functions">用户定义函数</h3>
+<p>应用用户定义函数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+时，先对实参表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>n</mi></msub><annotation encoding="application/x-tex">e_n</annotation></semantics></math>
+求值，再在新环境中对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+的函数体求值；新环境把每个形式参数绑定到对应实参的值。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>USER</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> all distinct</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>0</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>1</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mi>⋮</mi></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mi>n</mi></msub><mo>,</mo><msub><mi>ξ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mi>n</mi></msub><mo>,</mo><msub><mi>ξ</mi><mi>n</mi></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><msub><mi>ξ</mi><mi>n</mi></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>ξ</mi><mn>0</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(APPLYUSER)</mtext></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}\phi(f)=\operatorname{USER}(\langle x_1,\ldots,x_n\rangle,e)\\x_1,\ldots,x_n\text{ all distinct}\\\langle e_1,\xi_0,\phi,\rho_0\rangle\Downarrow\langle v_1,\xi_1,\phi,\rho_1\rangle\\\vdots\\\langle e_n,\xi_{n-1},\phi,\rho_{n-1}\rangle\Downarrow\langle v_n,\xi_n,\phi,\rho_n\rangle\\\langle e,\xi_n,\phi,\{x_1\mapsto v_1,\ldots,x_n\mapsto v_n\}\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle\end{gathered}}{\langle \operatorname{APPLY}(f,e_1,\ldots,e_n),\xi_0,\phi,\rho_0\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho_n\rangle}\quad\text{(APPLYUSER)}</annotation></semantics></math></p>
+<p>与 BEGIN 规则一样，表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>n</mi></msub><annotation encoding="application/x-tex">e_n</annotation></semantics></math>
+按顺序求值。它们的值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>
+到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mi>n</mi></msub><annotation encoding="application/x-tex">v_n</annotation></semantics></math>
+用来创建一个新的、未命名的形式参数环境，将每个形式参数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+映射到对应的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mi>i</mi></msub><annotation encoding="application/x-tex">v_i</annotation></semantics></math>。这个环境作为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>，用于对函数体
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值。</p>
+<p>这条规则意味着：</p>
+<ul>
+<li><p>函数的行为只依赖该名字所绑定的定义，与函数名字本身无关。</p></li>
+<li><p>函数体无法访问调用者的形式参数，因为对函数体
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值的状态不包含
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mn>0</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>ρ</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\rho_0,\ldots,\rho_n</annotation></semantics></math>。</p></li>
+<li><p>如果函数给自己的形式参数赋值，调用者无法取得这些新值，因为调用者无法访问环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>。</p></li>
+<li><p>函数体求值结束后，保存其形式参数值的环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>
+被丢弃。这对语言实现者很重要，他们可以用寄存器和栈上的临时空间来实现形式参数环境。</p></li>
+</ul>
+<p>函数的形式参数是该函数私有的：调用它的函数、以及它所调用的函数，都不能看到或修改这些参数。形式参数的私有性，是语言设计者所说的“函数抽象”的关键部分，程序员和实现者都依赖它。</p>
+<h3 id="p060-primitive-functions">原语函数</h3>
+<p>应用原语函数与应用用户定义函数相似。先对实参求值，然后对所得的值执行原语操作，函数应用产生该操作的结果。原则上，每个原语都由各自的一条或多条规则描述，本书只展示少数代表。</p>
+<p>算术原语以加法为代表：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>PRIMITIVE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>+</mo><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>0</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>1</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>1</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>2</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mo>−</mo><msup><mn>2</mn><mn>31</mn></msup><mo>≤</mo><msub><mi>v</mi><mn>1</mn></msub><mo>+</mo><msub><mi>v</mi><mn>2</mn></msub><mo>&lt;</mo><msup><mn>2</mn><mn>31</mn></msup></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>ξ</mi><mn>0</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>+</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>2</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(APPLYADD)</mtext></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}\phi(f)=\operatorname{PRIMITIVE}(+)\\\langle e_1,\xi_0,\phi,\rho_0\rangle\Downarrow\langle v_1,\xi_1,\phi,\rho_1\rangle\\\langle e_2,\xi_1,\phi,\rho_1\rangle\Downarrow\langle v_2,\xi_2,\phi,\rho_2\rangle\\-2^{31}\le v_1+v_2&lt;2^{31}\end{gathered}}{\langle \operatorname{APPLY}(f,e_1,e_2),\xi_0,\phi,\rho_0\rangle\Downarrow\langle v_1+v_2,\xi_2,\phi,\rho_2\rangle}\quad\text{(APPLYADD)}</annotation></semantics></math></p>
+<p>关于和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>+</mo><msub><mi>v</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">v_1+v_2</annotation></semantics></math>
+的最后一个条件，确保结果可以用 32 位有符号整数表示。</p>
+<p>比较原语以相等比较为代表。与 <code>if</code>
+表达式一样，相等原语由一对前提互斥的规则规定，其前提分别为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>=</mo><msub><mi>v</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">v_1=v_2</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>≠</mo><msub><mi>v</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">v_1\ne v_2</annotation></semantics></math>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>PRIMITIVE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>=</mo><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>0</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>1</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>1</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>2</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>v</mi><mn>1</mn></msub><mo>=</mo><msub><mi>v</mi><mn>2</mn></msub></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>ξ</mi><mn>0</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>1</mn><mo>,</mo><msub><mi>ξ</mi><mn>2</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(APPLYEQTRUE)</mtext></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}\phi(f)=\operatorname{PRIMITIVE}(=)\\\langle e_1,\xi_0,\phi,\rho_0\rangle\Downarrow\langle v_1,\xi_1,\phi,\rho_1\rangle\\\langle e_2,\xi_1,\phi,\rho_1\rangle\Downarrow\langle v_2,\xi_2,\phi,\rho_2\rangle\\v_1=v_2\end{gathered}}{\langle \operatorname{APPLY}(f,e_1,e_2),\xi_0,\phi,\rho_0\rangle\Downarrow\langle 1,\xi_2,\phi,\rho_2\rangle}\quad\text{(APPLYEQTRUE)}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>PRIMITIVE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>=</mo><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>0</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>1</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>1</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><msub><mi>ξ</mi><mn>2</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>v</mi><mn>1</mn></msub><mo>≠</mo><msub><mi>v</mi><mn>2</mn></msub></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>ξ</mi><mn>0</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>0</mn><mo>,</mo><msub><mi>ξ</mi><mn>2</mn></msub><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>ρ</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(APPLYEQFALSE)</mtext></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}\phi(f)=\operatorname{PRIMITIVE}(=)\\\langle e_1,\xi_0,\phi,\rho_0\rangle\Downarrow\langle v_1,\xi_1,\phi,\rho_1\rangle\\\langle e_2,\xi_1,\phi,\rho_1\rangle\Downarrow\langle v_2,\xi_2,\phi,\rho_2\rangle\\v_1\ne v_2\end{gathered}}{\langle \operatorname{APPLY}(f,e_1,e_2),\xi_0,\phi,\rho_0\rangle\Downarrow\langle 0,\xi_2,\phi,\rho_2\rangle}\quad\text{(APPLYEQFALSE)}</annotation></semantics></math></p>
+<p>打印原语以 <code>println</code>
+为代表。这些原语有一种重要行为，无法用我们目前的形式求值判断表达：打印。省略这个行为之后，规则使
+<code>println</code> 看起来像恒等函数。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>PRIMITIVE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚙𝚛𝚒𝚗𝚝𝚕𝚗</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mspace width="1.0em"></mspace><mrow><mtext mathvariant="normal">while printing </mtext><mspace width="0.333em"></mspace></mrow><mi>v</mi></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(APPLYPRINTLN)</mtext></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}\phi(f)=\operatorname{PRIMITIVE}(\texttt{println})\\\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle\end{gathered}}{\langle \operatorname{APPLY}(f,e),\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle\quad\text{while printing }v}\quad\text{(APPLYPRINTLN)}</annotation></semantics></math></p>
+<p>其实，对打印原语进行形式化建模并不困难。例如，可以扩展抽象机器状态，加入包含此前打印的所有字符的序列。但我更愿意避免让这样的列表使语义显得繁杂。打印的规定保留为非形式化描述是可以接受的，因为这里的语义旨在帮助理解，而非钉死每一个细节。</p>
+<h2 id="p061-definition-rules">1.5.7　定义的求值规则</h2>
+<p>前面的规则规定了表达式求值的效果。定义求值的效果不同：它不产生值，但与表达式不同，可能引入新的全局变量或函数。新变量加入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>，新函数加入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>，所以定义求值采用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle d,\xi,\phi\rangle\to\langle\xi&#39;,\phi&#39;\rangle</annotation></semantics></math>
+形式的判断。下面用这个判断给出真正定义的规则，由 §1.6.2 的
+<code>evaldef</code> 函数实现。扩展定义不作形式化处理。</p>
+<h3 id="p061-variable-definition">变量定义</h3>
+<p>定义
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{VAL}(x,e)</annotation></semantics></math>
+引入全局变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>。它把绑定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>↦</mo><mi>v</mi></mrow><annotation encoding="application/x-tex">x\mapsto v</annotation></semantics></math>
+加入全局环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+是对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值的结果。定义不出现在函数体内部，因此对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值时没有任何形式参数，即
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{\}</annotation></semantics></math>。DEFINEGLOBAL
+规则与 GLOBALASSIGN 非常相似，但 DEFINEGLOBAL 不要求
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ξ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\xi</annotation></semantics></math>。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+已经是全局变量，也没有问题，此时
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{VAL}(x,e)</annotation></semantics></math>
+的行为就像
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{SET}(x,e)</annotation></semantics></math>
+一样。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ξ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(DEFINEGLOBAL)</mtext></mrow><annotation encoding="application/x-tex">\frac{\langle e,\xi,\phi,\{\}\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle}{\langle\operatorname{VAL}(x,e),\xi,\phi\rangle\to\langle\xi&#39;\{x\mapsto v\},\phi\rangle}\quad\text{(DEFINEGLOBAL)}</annotation></semantics></math></p>
+<h3 id="p062-function-definition">函数定义</h3>
+<p>定义
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>DEFINE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{DEFINE}(f,\langle x_1,\ldots,x_n\rangle,e)</annotation></semantics></math>
+引入函数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>。函数表示为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>USER</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{USER}(\langle x_1,\ldots,x_n\rangle,e)</annotation></semantics></math>，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">x_1,\ldots,x_n</annotation></semantics></math>
+是形式参数名，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+是函数体。任意两个参数都不能同名。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> all distinct</mtext></mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>DEFINE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="prefix">{</mo><mi>f</mi><mo>↦</mo><mo>USER</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(DEFINEFUNCTION)</mtext></mrow><annotation encoding="application/x-tex">\frac{x_1,\ldots,x_n\text{ all distinct}}{\langle\operatorname{DEFINE}(f,\langle x_1,\ldots,x_n\rangle,e),\xi,\phi\rangle\to\langle\xi,\phi\{f\mapsto\operatorname{USER}(\langle x_1,\ldots,x_n\rangle,e)\}\rangle}\quad\text{(DEFINEFUNCTION)}</annotation></semantics></math></p>
+<h3 id="p062-top-level-expression">顶层表达式</h3>
+<p>在读取—求值—打印循环中输入表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+时，它也充当定义。这种“定义”不向
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+引入新名字；对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值以取得副作用，并将它的值存入全局变量
+<code>it</code>。因此，把表达式作为定义求值，可以修改全局变量环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>，却不能修改函数环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>EXP</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ξ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mtext mathvariant="monospace">𝚒𝚝</mtext><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(EVALEXP)</mtext></mrow><annotation encoding="application/x-tex">\frac{\langle e,\xi,\phi,\{\}\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle}{\langle\operatorname{EXP}(e),\xi,\phi\rangle\to\langle\xi&#39;\{\texttt{it}\mapsto v\},\phi\rangle}\quad\text{(EVALEXP)}</annotation></semantics></math></p>
+<p>对“定义”
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>EXP</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{EXP}(e)</annotation></semantics></math>
+求值，与对更常规的定义
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">𝚒𝚝</mtext><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{VAL}(\texttt{it},e)</annotation></semantics></math>
+求值，效果完全相同。</p>
+<h3 id="p062-extended-definitions">扩展定义</h3>
+<p>如原书第 24 页边栏所述，Impcore 的扩展定义形式
+<code>use</code>、<code>check-expect</code>、<code>check-assert</code>
+和 <code>check-error</code> 不作形式规定。对 <code>use</code>
+求值，就是对它指定的文件中的定义求值，然后运行该文件的单元测试。对
+<code>check-expect</code>、<code>check-assert</code> 或
+<code>check-error</code> 求值，则记住一个单元测试。形式化规定
+<code>use</code>，需要建立包含文件名和文件内容的模型。规定单元测试，需要给抽象机器增加一组待运行的测试，以及描述测试成功或失败含义的判断和推导规则。这些内容会使我们偏离语义的目的：帮助理解和比较编程语言。</p>
+<p>要亲自理解这些问题，可以尝试为扩展定义设计规则。先定义
+<code>check-expect</code> 的成功或失败（练习 17），或者
+<code>check-error</code> 的成功（练习 21）。为了规定
+<code>check-error</code>，需要设计一个证明系统，说明求值因错误而停止是什么意思。</p>
+<p><em>译注：公式中的 all distinct 表示两两不同，while printing v
+表示同时打印 v；equivalent BEGIN
+只是将前提倒序排版。原文称顶层表达式不引入新名字，需结合规则理解：<code>it</code>
+尚无绑定时，规则仍会创建它。赋值段落所谓“只有 VAL”也未计入 EXP 对
+<code>it</code> 的隐式定义。</em></p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"
+role="doc-endnote"><p>判断描述的是关系，而非函数。原则上，可能存在两个不同的值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>≠</mo><msub><mi>v</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">v_1\ne v_2</annotation></semantics></math>，使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v_1,\xi&#39;,\phi,\rho&#39;\rangle</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v_2,\xi&#39;,\phi,\rho&#39;\rangle</annotation></semantics></math>
+同时成立。允许这种歧义的语言称为非确定性语言。本书的所有语言都是确定性的，但
+Java 或 C#
+这样的多线程语言可能具有非确定性。这类语言的程序在不同次运行中可能产生不同答案。不规定表达式求值顺序的语言，例如
+C，也可能具有非确定性。这类程序由不同编译器翻译时，可能产生不同答案。另见原书第
+84 页练习 27。<a href="#fnref1" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+<li id="fn2" role="doc-endnote"><p>这个性质将 Impcore（以及
+ML、Scheme、Smalltalk）这样的面向表达式语言，与 C
+这样的面向语句语言区分开来。两类语言都有仅为副作用而求值的命令式结构，但只有
+C 中的这些结构不产生值。<a href="#fnref2" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="1.4.html" title="1.4 环境与名字的含义">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.6.html" title="1.6 解释器">下一章 →</a></nav>
+</main></body>
+</html>

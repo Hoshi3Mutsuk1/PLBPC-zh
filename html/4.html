@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 第 4 章 自动内存管理</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="3.9.html" title="3.9 练习">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.1.html" title="4.1 什么是垃圾，垃圾从何而来">下一章 →</a></nav>
+<p class="source">原 PDF 第 280-281 页 · 原书第 256、257 页</p>
+<h1 id="p281-automatic-memory-management">4 自动内存管理</h1>
+<h2 id="p280-chapter-contents">第四章目录</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>节号</th>
+<th>标题</th>
+<th>印刷页码</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>4.1</td>
+<td>垃圾是什么，又从何而来</td>
+<td>258</td>
+</tr>
+<tr class="even">
+<td>4.2</td>
+<td>垃圾收集基础</td>
+<td>259</td>
+</tr>
+<tr class="odd">
+<td>4.2.1</td>
+<td>性能</td>
+<td>260</td>
+</tr>
+<tr class="even">
+<td>4.2.2</td>
+<td>可达性与根</td>
+<td>260</td>
+</tr>
+<tr class="odd">
+<td>4.2.3</td>
+<td>堆的增长</td>
+<td>262</td>
+</tr>
+<tr class="even">
+<td>4.3</td>
+<td>µScheme+ 中的托管堆</td>
+<td>263</td>
+</tr>
+<tr class="odd">
+<td>4.3.1</td>
+<td><code>Value</code> 对象存放在哪里？</td>
+<td>263</td>
+</tr>
+<tr class="even">
+<td>4.3.2</td>
+<td>位置的可达性</td>
+<td>263</td>
+</tr>
+<tr class="odd">
+<td>4.3.3</td>
+<td>托管堆的接口：根、分配器、初始化</td>
+<td>264</td>
+</tr>
+<tr class="even">
+<td>4.3.4</td>
+<td>使用堆接口：µScheme 中的分配</td>
+<td>266</td>
+</tr>
+<tr class="odd">
+<td>4.4</td>
+<td>标记清扫收集</td>
+<td>266</td>
+</tr>
+<tr class="even">
+<td>4.4.1</td>
+<td>µScheme 的标记清扫分配器原型</td>
+<td>267</td>
+</tr>
+<tr class="odd">
+<td>4.4.2</td>
+<td>标记 µScheme 中的堆对象</td>
+<td>268</td>
+</tr>
+<tr class="even">
+<td>4.4.3</td>
+<td>性能</td>
+<td>270</td>
+</tr>
+<tr class="odd">
+<td>4.5</td>
+<td>复制收集</td>
+<td>271</td>
+</tr>
+<tr class="even">
+<td>4.5.1</td>
+<td>复制收集如何工作</td>
+<td>272</td>
+</tr>
+<tr class="odd">
+<td>4.5.2</td>
+<td>一个简短示例</td>
+<td>274</td>
+</tr>
+<tr class="even">
+<td>4.5.3</td>
+<td>µScheme 的复制系统原型</td>
+<td>276</td>
+</tr>
+<tr class="odd">
+<td>4.5.4</td>
+<td>性能</td>
+<td>278</td>
+</tr>
+<tr class="even">
+<td>4.6</td>
+<td>调试收集器</td>
+<td>280</td>
+</tr>
+<tr class="odd">
+<td>4.6.1</td>
+<td>调试接口</td>
+<td>280</td>
+</tr>
+<tr class="even">
+<td>4.6.2</td>
+<td>调试技术</td>
+<td>282</td>
+</tr>
+<tr class="odd">
+<td>4.7</td>
+<td>标记压缩收集</td>
+<td>283</td>
+</tr>
+<tr class="even">
+<td>4.8</td>
+<td>引用计数</td>
+<td>283</td>
+</tr>
+<tr class="odd">
+<td>4.9</td>
+<td>真实世界中的垃圾收集</td>
+<td>285</td>
+</tr>
+<tr class="even">
+<td>4.10</td>
+<td>小结</td>
+<td>287</td>
+</tr>
+<tr class="odd">
+<td>4.10.1</td>
+<td>关键词与短语</td>
+<td>288</td>
+</tr>
+<tr class="even">
+<td>4.10.2</td>
+<td>延伸阅读</td>
+<td>291</td>
+</tr>
+<tr class="odd">
+<td>4.11</td>
+<td>练习</td>
+<td>292</td>
+</tr>
+<tr class="even">
+<td>4.11.1</td>
+<td>提取练习及其他简答题</td>
+<td>292</td>
+</tr>
+<tr class="odd">
+<td>4.11.2</td>
+<td>构建、测量并扩展复制收集器</td>
+<td>293</td>
+</tr>
+<tr class="even">
+<td>4.11.3</td>
+<td>构建、测量并扩展标记清扫收集器</td>
+<td>294</td>
+</tr>
+<tr class="odd">
+<td>4.11.4</td>
+<td>分析收集成本</td>
+<td>297</td>
+</tr>
+<tr class="even">
+<td>4.11.5</td>
+<td>更深入的实验研究</td>
+<td>298</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>Scheme 对象永远不会被销毁。Scheme
+的实现（通常！）不会耗尽存储空间，是因为只要能够证明某个对象不可能对任何未来的计算产生影响，实现就可以回收该对象占用的存储空间。</p>
+<p>Kelsey、Clinger 和 Rees（1998，第 3 页）</p>
+</blockquote>
+<p>运行中的 µScheme
+程序不断分配新鲜位置。这些位置从何而来？内存是有限的，<code>malloc</code>
+终究会耗尽内存。虽然可以用 <code>free</code>
+回收内存，但如果程序员必须像在 C 和 C++ 中那样调用
+<code>free</code>，就会面临内存错误的风险：内存泄漏、同一位置被多次释放，以及误用已经释放的位置（所谓悬空指针错误）。内存错误可能使程序崩溃，甚至在不报错的情况下产生错误答案。但在
+µScheme、完整的 Scheme、Java 和 JavaScript
+这样<em>内存安全</em>的语言中，这类错误不可能发生。这些错误之所以能够避免，是因为判断何时可以安全地复用一个位置的是
+µScheme 的<em>实现</em>，而非 µScheme
+程序员。本章将展示安全复用位置的技术。</p>
+<p>内存管理技术似乎只是实现者的事，但自动内存管理能让各种设计者把事情保持简单。语言设计者可以加入创建闭包、cons
+单元及其他对象的特性，而不必说明何时必须回收这些对象占用的内存。软件设计者可以定义专注于客户需求的接口；采用自动内存管理时，无须为解决内存在何处分配、归谁所有、何时释放，以及客户如何创建私有副本等问题，向接口中塞入额外的函数或参数。没有自动内存管理，接口会更加复杂，使用高阶函数编程几乎不可能，Smalltalk（第十章）这样的面向对象系统也会复杂得多。Java
+所提供的那类安全保证也将无法实现。自动内存管理是所有文明的编程语言的基础。</p>
+<p>本章讲解自动内存管理，重点介绍使用最广泛的内存管理方法——<em>垃圾收集</em>，以及它在
+µScheme 中的实现。（这里泛用“µScheme”这个名称；实际实现的语言是
+µScheme+。）另一种方法是引用计数，本章只作简要讨论（§4.8）。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="3.9.html" title="3.9 练习">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.1.html" title="4.1 什么是垃圾，垃圾从何而来">下一章 →</a></nav>
+</main></body>
+</html>

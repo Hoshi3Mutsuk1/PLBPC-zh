@@ -1,0 +1,56 @@
+:root {
+  color-scheme: light dark;
+  font: 17px/1.75 system-ui, "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+}
+
+body { margin: 0; overflow-wrap: anywhere; }
+main { max-width: 46rem; margin: 3rem auto; padding: 0 1.25rem 3rem; }
+h1, h2, h3 { line-height: 1.35; }
+h2, h3 { margin-top: 2em; }
+a { color: LinkText; }
+.toc { list-style: none; padding-left: 0; }
+.toc li { margin-block: .25em; }
+.toc .toc { padding-inline-start: 1.25rem; }
+.toc summary { cursor: pointer; padding: .2rem .35rem; border-radius: .25rem; }
+.toc summary::marker { font-size: .75em; }
+.toc summary:hover { background: color-mix(in srgb, CanvasText 7%, Canvas); }
+.toc summary:focus-visible { outline: 2px solid LinkText; outline-offset: 2px; }
+.toc .toc-leaf { padding: .2rem .35rem .2rem 1.35rem; }
+.toc a { text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+@media print {
+  .toc details::details-content { display: block; }
+}
+nav, .source, .status { font-size: .9em; }
+.reading-nav { display: flex; justify-content: space-between; gap: .75rem; margin-block: 1.5rem; }
+.nav-button { display: inline-block; padding: .4rem .75rem; border: 1px solid GrayText; border-radius: .3rem; text-decoration: none; }
+a.nav-button:hover { background: color-mix(in srgb, CanvasText 7%, Canvas); }
+a.nav-button:focus-visible { outline: 2px solid LinkText; outline-offset: 3px; }
+.nav-button[aria-disabled="true"] { opacity: .45; }
+.status { margin-inline-start: .8em; border: 1px solid; border-radius: .25rem; padding: .1em .45em; }
+code, pre { font-family: ui-monospace, monospace; }
+p:has(math) { overflow-x: auto; }
+math[display="block"] { padding-block: .5rem; width: max-content; min-width: 100%; }
+pre { overflow-x: auto; padding: .8rem; background: color-mix(in srgb, CanvasText 7%, Canvas); }
+img { max-width: 100%; height: auto; }
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { padding: .35rem .65rem; border: 1px solid GrayText; }
+
+.syntax-figure {
+  margin-block: 1.5rem;
+  padding: 1rem;
+  background: color-mix(in srgb, CanvasText 7%, Canvas);
+  break-inside: avoid;
+}
+.syntax-figure table { width: 100%; margin: 0; }
+.syntax-figure col { width: auto !important; }
+.syntax-figure thead { display: none; }
+.syntax-figure td { border: 0; padding: 0; vertical-align: top; }
+.syntax-figure td:first-child { width: 1%; white-space: nowrap; padding-inline-end: .35rem; }
+.syntax-figure td:nth-child(2) { width: 1.75em; text-align: center; }
+.syntax-figure tr:has(td:first-child em) td { padding-top: .55rem; }
+.syntax-figure tr:first-child td { padding-top: 0; }
+.syntax-figure > p { margin-block: 1rem 0; }
+.figure-caption { text-align: center; }
+.figure-caption p { margin-block: 1rem 0; }

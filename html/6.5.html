@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.5 类型可靠性</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="6.4.html" title="6.4 常见的类型构造器">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.html" title="6.6 多态类型系统与 Typed µScheme">下一章 →</a></nav>
+<p class="source">原 PDF 第 374-375 页 · 原书第 350、351 页</p>
+<h1 id="p374-type-soundness">6.5 类型可靠性</h1>
+<p>如果一个程序是良类型的，这意味着什么？答案取决于类型系统。静态类型系统应当保证程序具有某些性质，通常是安全性质。换句话说，如果一个程序在编译时通过了类型检查，这应当能告诉你一些关于该程序运行时行为的信息。</p>
+<p>严谨的类型系统围绕某种安全性质来设计，并有证明作为支撑，证明“良类型程序不会出错”，也就是说，良类型程序满足这种安全性质。本书中的类型系统能够保证这样的性质：“程序绝不会尝试对整数取
+<code>car</code>”，或“调用函数时，实参个数总是正确的”。更高级的类型系统能够保证这样的性质：“数组访问绝不会越界”、“指针绝不会指向已被释放的内存”，或“私密信息绝不会存入公共变量”。无论关注的是哪种性质，证明类型系统能保证该性质，所得的就是一个<em>可靠性</em>结果。</p>
+<p>关于可靠性的精确断言，可能会涉及每种类型所要表达的含义。一种常见的含义是，类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+规定了一个值的集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟦</mo><mi>τ</mi><mo stretchy="false" form="postfix">⟧</mo></mrow><annotation encoding="application/x-tex">\llbracket\tau\rrbracket</annotation></semantics></math>。例如，下面给出了各类型对应的集合；其中
+<code>is an integer</code> 表示“是整数”，<code>is a string</code>
+表示“是字符串”。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mo stretchy="false" form="prefix">⟦</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle><mo stretchy="false" form="postfix">⟧</mo></mtd><mtd columnalign="left"><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mo>NUMBER</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∣</mo><mi>n</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is an integer</mtext></mrow><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="right"><mo stretchy="false" form="prefix">⟦</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle><mo stretchy="false" form="postfix">⟧</mo></mtd><mtd columnalign="left"><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mo>BOOLV</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>#</mi><mi>𝚝</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mo>BOOLV</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>#</mi><mi>𝚏</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="right"><mo stretchy="false" form="prefix">⟦</mo><mstyle mathvariant="monospace"><mi>𝚜</mi><mi>𝚢</mi><mi>𝚖</mi></mstyle><mo stretchy="false" form="postfix">⟧</mo></mtd><mtd columnalign="left"><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mo>SYMBOL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∣</mo><mi>s</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a string</mtext></mrow><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\llbracket\mathtt{int}\rrbracket &amp;= \{\operatorname{NUMBER}(n) \mid n\text{ is an integer}\} \\
+\llbracket\mathtt{bool}\rrbracket &amp;= \{\operatorname{BOOLV}(\mathtt{\#t}),\operatorname{BOOLV}(\mathtt{\#f})\} \\
+\llbracket\mathtt{sym}\rrbracket &amp;= \{\operatorname{SYMBOL}(s) \mid s\text{ is a string}\}.
+\end{aligned}
+</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟦</mo><mi>τ</mi><mo>→</mo><mi>τ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟧</mo><mo>=</mo></mrow><annotation encoding="application/x-tex">\llbracket\tau\to\tau&#39;\rrbracket =</annotation></semantics></math>
+一个函数集合，其中的函数把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟦</mo><mi>τ</mi><mo stretchy="false" form="postfix">⟧</mo></mrow><annotation encoding="application/x-tex">\llbracket\tau\rrbracket</annotation></semantics></math>
+中的值映射为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟦</mo><mi>τ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟧</mo></mrow><annotation encoding="application/x-tex">\llbracket\tau&#39;\rrbracket</annotation></semantics></math>
+中的值。</p>
+<p>一个简单的可靠性断言可以说：类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的表达式求值得到的值属于集合
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟦</mo><mi>τ</mi><mo stretchy="false" form="postfix">⟧</mo></mrow><annotation encoding="application/x-tex">\llbracket\tau\rrbracket</annotation></semantics></math>。这个断言有前提条件：求值必须终止，而且求值和类型检查必须在相容的环境中进行。恰当地表述这一断言，可以写成：</p>
+<blockquote>
+<p>如果对于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>dom</mo><mi>Γ</mi></mrow><annotation encoding="application/x-tex">\operatorname{dom}\Gamma</annotation></semantics></math>
+中的任意
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>，都有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mo>∧</mo><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∈</mo><mo stretchy="false" form="prefix">⟦</mo><mi>Γ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">⟧</mo></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho\land\rho(x)\in\llbracket\Gamma(x)\rrbracket</annotation></semantics></math>，并且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma\vdash e:\tau</annotation></semantics></math>，并且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>ρ</mi><mo>,</mo><mi>e</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mi>v</mi></mrow><annotation encoding="application/x-tex">\langle\rho,e\rangle\Downarrow v</annotation></semantics></math>，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>∈</mo><mo stretchy="false" form="prefix">⟦</mo><mi>τ</mi><mo stretchy="false" form="postfix">⟧</mo></mrow><annotation encoding="application/x-tex">v\in\llbracket\tau\rrbracket</annotation></semantics></math>。</p>
+</blockquote>
+<p>也就是说，如果环境合理，表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>，而且对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值产生了一个值，那么这个值就属于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟦</mo><mi>τ</mi><mo stretchy="false" form="postfix">⟧</mo></mrow><annotation encoding="application/x-tex">\llbracket\tau\rrbracket</annotation></semantics></math>。（为了简化断言的表述，这里采用了尽可能简单的操作语义，其中不使用存储。）这样的断言，可以对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma\vdash e:\tau</annotation></semantics></math>
+的证明结构和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>ρ</mi><mo>,</mo><mi>e</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mi>v</mi></mrow><annotation encoding="application/x-tex">\langle\rho,e\rangle\Downarrow v</annotation></semantics></math>
+的证明结构作同时归纳来证明。</p>
+<p>更强的可靠性断言还可以补充说：除非 <code>/</code> 或 <code>car</code>
+这样的原语失败，或者
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+永远循环，否则对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值确实会产生一个值。如果采用类似第 3
+章介绍的小步语义，这样的断言可以表述为：当抽象机中的所有表达式都是良类型的时，这台抽象机要么已经终止，并留下一个值和一个空栈；要么还能迈出一步，进入一个所有表达式仍然都是良类型的新状态。</p>
+<p>具有强可靠性断言的类型系统，能够排除大多数运行时错误。例如，在一种可靠的、有类型的类
+Scheme 语言中，如果对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值时不尝试除以零，也不尝试对空列表取 <code>car</code> 或
+<code>cdr</code>，并且对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值不会陷入无限循环，那么对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的求值就会成功完成。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="6.4.html" title="6.4 常见的类型构造器">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.html" title="6.6 多态类型系统与 Typed µScheme">下一章 →</a></nav>
+</main></body>
+</html>

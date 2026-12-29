@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5.5 ML 与 C 的显著差异</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="5.4.html" title="5.4 定义与嵌入原语">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="5.6.html" title="5.6 自由变量与绑定变量：深入 µScheme">下一章 →</a></nav>
+<p class="source">原 PDF 第 338-339 页 · 原书第 314、315 页</p>
+<h1 id="p338-notable-differences-between-ml-and-c">5.5 ML 与 C
+的显著差异</h1>
+<p>第 5.3 节和第 5.4 节介绍的 ML 解释器，与第 1 章和第 2 章的 C
+解释器采用相同的总体设计。但两种语言的许多细微差异累积起来，带来了不同的编程体验；ML
+版本更紧凑，也更可靠。两者的编程体验可作如下比较：</p>
+<ul>
+<li><p>两个解释器都在堆上分配可变位置，并用 C
+的指针语法（<code>*</code>）或 ML 的原语函数（<code>!</code> 和
+<code>:=</code>）操作这些位置。C
+代码中的内存泄漏极为严重；要堵住所有泄漏，需要一个比第 4
+章中的收集器复杂得多的垃圾收集器。ML 则内置了完善的垃圾收集器。</p></li>
+<li><p>两个解释器都用同一种抽象表示抽象语法树：带标记的积类型之和。得益于第
+1 章的小型数据描述语言，连表示的规格说明方式都很相似。但 C
+的联合是不安全的：让 <code>alt</code>
+标记与载荷保持一致，是程序员的责任。ML
+的代数数据类型则保证了这种一致性。不过，C
+代码确实有一个优点：在源代码中，<code>struct Value</code> 和
+<code>struct Exp</code> 的定义可以分开放置。在 ML
+代码中，<code>value</code> 和 <code>exp</code>
+的定义相互递归，因此必须在源代码中相邻放置，才能用 <code>and</code>
+连接起来。</p></li>
+<li><p>两个解释器以相同的方式管理运行时错误。错误可以在任何地方被检测并发出信号；C
+代码使用 <code>runerror</code>，由它调用 C 的 <code>longjmp</code>，而
+ML 代码使用
+<code>raise</code>。而且，两个解释器一旦检测到错误，都会在一个集中位置处理：分别使用补充材料中介绍的
+<code>setjmp</code> 或 <code>handle</code>。</p></li>
+<li><p>两个解释器都使用一些原则上可以是多态的函数，例如“列表的长度”和“在环境中查找名字”。但只有
+ML 代码能定义实际具有多态性的函数。第 1 章和第 2 章的 C
+代码必须为每一种列表类型定义一个新的求长度函数，为每一种环境类型定义一个新的查找函数。</p></li>
+<li><p>C 代码可以使用 <code>printf</code>，甚至可以定义类似
+<code>printf</code> 的新函数，例如 <code>print</code>。ML
+代码没有可与之相比的手段：由于 ML
+类型检查器不会根据格式字符串检查实参的类型，ML
+代码只能打印字符串，因此必须使用字符串转换函数。</p></li>
+<li><p>为了定义原语，两个解释器都使用一阶的嵌入函数和投影函数，对数（<code>projectint32</code>
+和 <code>mkNum</code>，或 <code>projectInt</code> 和
+<code>embedInt</code>）及布尔值执行嵌入和投影。但只有 ML 代码能够使用
+<code>binaryOp</code>、<code>intcompare</code>
+等函数来嵌入<em>函数</em>。而且，在 ML 中，<code>/</code> 和
+<code>div</code> 这样的运算是函数而非语法，因此可以直接嵌入
+µScheme。它们在 C 中的对应运算则需要大量“胶合代码”。</p></li>
+</ul>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="5.4.html" title="5.4 定义与嵌入原语">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="5.6.html" title="5.6 自由变量与绑定变量：深入 µScheme">下一章 →</a></nav>
+</main></body>
+</html>

@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.1 Typed Impcore：静态类型的命令式核心</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="6.html" title="6 第 6 章 Impcore 与 µScheme 的类型系统">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.2.html" title="6.2 Typed Impcore 的类型检查解释器">下一章 →</a></nav>
+<p class="source">原 PDF 第 353-361 页 · 原书第 329、330、331、332、333、334、335、336、337 页</p>
+<h1 id="p353-typed-impcore">6.1 Typed Impcore：静态类型的命令式核心</h1>
+<p>类型系统能发现原本可能很难检测的错误。（类型系统还可能帮助确定值的表示方式以及变量可以存储的位置，但这些话题超出了本书的范围。）因此，值得研究的类型系统应当配上一门语言：它既提供充分的机会让人犯下可检测的错误，又足够简单，容易学会。Impcore
+的简单程度很合适，但其中唯一容易检测的错误，是向函数传入数目错误的实参。为了再提供一些犯下可检测错误的机会，我设计了
+Typed Impcore：</p>
+<ul>
+<li><p>值可以是<em>整数</em>、<em>布尔值</em>、<em>值的数组</em>，也可以是
+<em>unit</em>（原书第 334
+页）。现在，你可以试着用错值的种类了。</p></li>
+<li><p>每个变量和表达式都必须具有编译时已知的<em>类型</em>。某些变量（例如函数的形式参数）的类型要显式写出，与
+C 和 Java
+中的写法很相似。精确的形式规则决定表达式是否有类型，以及它的类型是什么。</p></li>
+<li><p>类型规则由<em>类型检查器</em>实现。只有定义中所有表达式都有类型，类型检查器才允许对该定义求值。本章给出的类型检查器只检查整数和布尔类型；将它扩展为也能检查数组，就留给你了（练习
+18）。</p></li>
+</ul>
+<pre class="text"><code>def       ::= exp
+            | (use file-name)
+            | (val variable-name exp)
+            | (define type function-name (formals) exp)
+            | unit-test
+unit-test ::= (check-expect exp exp)
+            | (check-assert exp)
+            | (check-error exp)
+            | (check-type-error def)
+            | (check-function-type function ({type} -&gt; type))
+exp       ::= literal
+            | variable-name
+            | (set variable-name exp)
+            | (if exp exp exp)
+            | (while exp exp)
+            | (begin {exp})
+            | (function-name {exp})
+formals   ::= {[variable-name : type]}
+type      ::= int | bool | unit | (array type)
+literal   ::= numeral</code></pre>
+<p>图 6.1：Typed Impcore
+的具体语法。文法中的花括号表示重复；<code>def</code>
+为定义，<code>unit-test</code> 为单元测试，<code>exp</code>
+为表达式，<code>formals</code> 为形式参数序列，<code>type</code>
+为类型，<code>literal</code> 为字面量，<code>numeral</code>
+为数码串；<code>file-name</code>、<code>variable-name</code> 和
+<code>function-name</code> 分别为文件名、变量名和函数名。</p>
+<ul>
+<li>Impcore 的类型系统是<em>可靠的</em>（练习
+26）。非正式地说，这意味着在<em>每次</em>执行中、程序的<em>每个</em>位置，只要表达式产生一个值，该值就与表达式的类型一致。类型可靠性保证：程序只要通过类型检查器，就不会在运行时发生类型错误。</li>
+</ul>
+<p>Typed Impcore 分两个阶段介绍：先介绍整数和布尔部分，再介绍数组（第
+6.3 节）。</p>
+<h2 id="p354-concrete-syntax">6.1.1 Typed Impcore 的具体语法</h2>
+<p>Typed Impcore 的具体语法见图 6.1。与无类型的 Impcore 不同，Typed
+Impcore 要求显式声明函数的实参类型和结果类型。类型采用新的语法书写；除了
+Impcore 的定义（<em>def</em>）和表达式（<em>exp</em>），Typed Impcore
+还包含类型（<em>type</em>）这一语法类别。</p>
+<p>只有函数定义需要显式类型：</p>
+<ol start="330" type="1">
+<li>⟨transcript 330⟩ ≡　331a ▷</li>
+</ol>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>-&gt; (define <span class="dt">int</span> add1 ([n : <span class="dt">int</span>]) (+ n <span class="dv">1</span>))</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>add1 : (<span class="dt">int</span> -&gt; <span class="dt">int</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>-&gt; (add1 <span class="dv">4</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="dv">5</span> : <span class="dt">int</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>-&gt; (define <span class="dt">int</span> double ([n : <span class="dt">int</span>]) (+ n n))</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>double : (<span class="dt">int</span> -&gt; <span class="dt">int</span>)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>-&gt; (double <span class="dv">4</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="dv">8</span> : <span class="dt">int</span></span></code></pre></div>
+<p>类型是很好的文档。为了以可测试的方式记述函数类型，Typed Impcore
+增加了新的单元测试形式 <code>check-function-type</code>：</p>
+<p>331a. ⟨transcript 330⟩ +≡　◁ 330　331b ▷</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-&gt; (check-function-<span class="kw">type</span> add1   (<span class="dt">int</span> -&gt; <span class="dt">int</span>))</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>-&gt; (check-function-<span class="kw">type</span> double (<span class="dt">int</span> -&gt; <span class="dt">int</span>))</span></code></pre></div>
+<p>由于单元测试要等到文件末尾才运行，函数的类型测试可以，而且应该，放在函数定义<em>之前</em>。</p>
+<p>331b. ⟨transcript 330⟩ +≡　◁ 331a　331c ▷</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>-&gt; (check-function-<span class="kw">type</span> positive? (<span class="dt">int</span> -&gt; <span class="dt">bool</span>))</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>-&gt; (define <span class="dt">bool</span> positive? ([n : <span class="dt">int</span>]) (&gt; n <span class="dv">0</span>))</span></code></pre></div>
+<p>与 C 不同，Typed Impcore 只接受布尔条件：</p>
+<p>331c. ⟨transcript 330⟩ +≡　◁ 331b　344a ▷</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">if</span> <span class="dv">1</span> <span class="dv">77</span> <span class="dv">88</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">type</span> error: Condition <span class="kw">in</span> <span class="kw">if</span> expression has <span class="kw">type</span> <span class="dt">int</span>, which should be <span class="dt">bool</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">if</span> (positive? <span class="dv">1</span>) <span class="dv">77</span> <span class="dv">99</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="dv">77</span> : <span class="dt">int</span></span></code></pre></div>
+<h2 id="p355-predefined-functions">6.1.2 Typed Impcore 的预定义函数</h2>
+<p>Typed Impcore 的预定义函数在运行时所做的工作，与第 1
+章的对应函数相同；但由于显式包含实参类型和结果类型，它们的定义看起来不同。此外，Typed
+Impcore 没有布尔字面量，因此假写作 <code>(= 1 0)</code>，真写作
+<code>(= 0 0)</code>。</p>
+<p>331d. ⟨predefined Typed Impcore functions 331d⟩ ≡　331e ▷</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(define <span class="dt">bool</span> <span class="kw">and</span> ([b : <span class="dt">bool</span>] [c : <span class="dt">bool</span>]) (<span class="kw">if</span> b c b))</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>(define <span class="dt">bool</span> or  ([b : <span class="dt">bool</span>] [c : <span class="dt">bool</span>]) (<span class="kw">if</span> b b c))</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>(define <span class="dt">bool</span> not ([b : <span class="dt">bool</span>])           (<span class="kw">if</span> b (= <span class="dv">1</span> <span class="dv">0</span>) (= <span class="dv">0</span> <span class="dv">0</span>)))</span></code></pre></div>
+<p>比较函数接受整数并返回布尔值。</p>
+<p>331e. ⟨predefined Typed Impcore functions 331d⟩ +≡　◁ 331d</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(define <span class="dt">bool</span> &lt;= ([m : <span class="dt">int</span>] [n : <span class="dt">int</span>]) (not (&gt; m n)))</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>(define <span class="dt">bool</span> &gt;= ([m : <span class="dt">int</span>] [n : <span class="dt">int</span>]) (not (&lt; m n)))</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>(define <span class="dt">bool</span> != ([m : <span class="dt">int</span>] [n : <span class="dt">int</span>]) (not (= m n)))</span></code></pre></div>
+<p>函数 <code>mod</code> 和 <code>negated</code> 在补充材料中定义。</p>
+<h2 id="p355-types-values-syntax">6.1.3 Typed Impcore
+的类型、值与抽象语法</h2>
+<p>与第 5 章一样，Typed Impcore
+的抽象语法由实现中采用的表示来定义。类型的抽象语法（<code>ty</code>）也是类型的内部表示。函数类型的内部表示（<code>funty</code>）也是
+<code>check-function-type</code> 所用的抽象语法。</p>
+<p>331f. ⟨types for Typed Impcore 331f⟩ ≡　(S391a)　332a ▷</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> ty    = INTTY | BOOLTY | UNITTY | ARRAYTY <span class="kw">of</span> ty</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> funty = FUNTY <span class="kw">of</span> ty <span class="dt">list</span> * ty</span></code></pre></div>
+<p>一个 <code>funty</code>
+只描述一种类型；例如，<code>FUNTY ([INTTY, INTTY], BOOLTY)</code>
+描述接受两个整数实参、返回布尔结果的函数的类型。在 Typed Impcore
+中，一个函数或变量至多有一种类型，因此 Typed Impcore
+是<em>单态的</em>。</p>
+<p>类型借助附录 P 定义的 <code>typeString</code> 和
+<code>funtyString</code> 函数打印。</p>
+<p>类型的相等性由相互递归的函数 <code>eqType</code> 和
+<code>eqTypes</code> 检查：</p>
+<p>332a. ⟨types for Typed Impcore 331f⟩ +≡　(S391a)　◁ 331f　332b ▷</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>eqType  : ty      * ty      -&gt; <span class="dt">bool</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>eqTypes : ty <span class="dt">list</span> * ty <span class="dt">list</span> -&gt; <span class="dt">bool</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> eqType (INTTY,      INTTY)      = <span class="kw">true</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  | eqType (BOOLTY,     BOOLTY)     = <span class="kw">true</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  | eqType (UNITTY,     UNITTY)     = <span class="kw">true</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  | eqType (ARRAYTY t1, ARRAYTY t2) = eqType (t1, t2)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  | eqType (_,          _)         = <span class="kw">false</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="kw">and</span> eqTypes (ts1, ts2) = ListPair.allEq eqType (ts1, ts2)</span></code></pre></div>
+<p>检查类型相等性时应始终使用 <code>eqType</code>，不要使用内置的
+<code>=</code> 运算符。下文第 6.6.6
+节会说明，同一种类型有时可能有多种表示；<code>=</code>
+会认为它们不同，但实际上应当把它们看作相同。使用 <code>eqType</code>
+能正确处理这些情况；若使用
+<code>=</code>，就有引入难以发现的缺陷的风险。</p>
+<p>函数类型的相等性用函数 <code>eqFunty</code> 检查。</p>
+<p>332b. ⟨types for Typed Impcore 331f⟩ +≡　(S391a)　◁ 332a</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>eqFunty : funty * funty -&gt; <span class="dt">bool</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> eqFunty (FUNTY (args, result), FUNTY (args&#39;, result&#39;)) =</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  eqTypes (args, args&#39;) <span class="kw">andalso</span> eqType (result, result&#39;)</span></code></pre></div>
+<p>转到运行时，值只有两种形式。整数、布尔或 unit 类型的值用
+<code>NUM</code> 形式表示；数组类型的值用 <code>ARRAY</code>
+形式表示。</p>
+<p>332c. ⟨definitions of exp and value for Typed Impcore 332c⟩
+≡　(S391b)　332d ▷</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> value = NUM   <span class="kw">of</span> <span class="dt">int</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>               | ARRAY <span class="kw">of</span> value <span class="dt">array</span></span></code></pre></div>
+<p>最后来看语法。Typed Impcore 包含无类型 Impcore
+中的所有表达式形式，另外还增加了相等性、打印和数组操作的新形式。</p>
+<p>332d. ⟨definitions of exp and value for Typed Impcore 332c⟩
++≡　(S391b)　◁ 332c</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> exp = LITERAL <span class="kw">of</span> value</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>             | VAR     <span class="kw">of</span> name</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>             | SET     <span class="kw">of</span> name * exp</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>             | IFX     <span class="kw">of</span> exp * exp * exp</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>             | WHILEX  <span class="kw">of</span> exp * exp</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>             | BEGIN   <span class="kw">of</span> exp <span class="dt">list</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>             | APPLY   <span class="kw">of</span> name * exp <span class="dt">list</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>             ⟨Typed Impcore syntax for equality <span class="kw">and</span> printing 332e⟩</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>             ⟨array extensions to Typed Impcore’s abstract syntax 344d⟩</span></code></pre></div>
+<p>在 Typed Impcore 中，<code>=</code>、<code>print</code> 和
+<code>println</code>
+操作不能由原语函数实现，因为它们可以作用于多种类型的值：它们是<em>多态的</em>。在
+Typed Impcore 或 C 这样的单态语言中，每个多态原语都需要自己的语法。</p>
+<p>332e. ⟨Typed Impcore syntax for equality and printing 332e⟩
+≡　(332d)</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>| EQ      <span class="kw">of</span> exp * exp</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>| PRINTLN <span class="kw">of</span> exp</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>| PRINT   <span class="kw">of</span> exp</span></code></pre></div>
+<p>同样，下文第 6.3.2 节将说明，Typed Impcore
+的数组操作也需要专用语法。这种专用语法很常见；许多语言用方括号书写数组语法。再如，C
+中的指针通过含有 <code>*</code> 或 <code>-&gt;</code>
+的语法形式解引用。</p>
+<p>在 Typed Impcore
+中，函数定义的语法包含显式的形参类型和显式的结果类型。语法把形参的类型放在名字右边；这遵循了形式语义、Pascal
+类语言和 ML 类语言的惯例，但不同于 C。</p>
+<p>333a. ⟨definition of def for Typed Impcore 333a⟩ ≡　(S391b)</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">type</span> userfun = { formals : (name * ty) <span class="dt">list</span>, body : exp, returns : ty }</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> def = VAL    <span class="kw">of</span> name * exp</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>             | EXP    <span class="kw">of</span> exp</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>             | DEFINE <span class="kw">of</span> name * userfun</span></code></pre></div>
+<p>Typed Impcore 的单元测试包含来自无类型 Impcore 和 µScheme 的
+<code>check-expect</code>、<code>check-error</code>，并增加了两个与类型有关的新单元测试：</p>
+<p>333b. ⟨definition of unit_test for Typed Impcore 333b⟩ ≡　(S391b)</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> unit_test = CHECK_EXPECT        <span class="kw">of</span> exp * exp</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>                   | CHECK_ASSERT        <span class="kw">of</span> exp</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>                   | CHECK_ERROR         <span class="kw">of</span> exp</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>                   | CHECK_TYPE_ERROR    <span class="kw">of</span> def</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>                   | CHECK_FUNCTION_TYPE <span class="kw">of</span> name * funty</span></code></pre></div>
+<p>与 Impcore 一样，在 Typed Impcore
+中函数不是普通值。函数有两种形式：<code>USERDEF</code>
+表示用户定义的函数，<code>PRIMITIVE</code>
+表示原语函数。由于类型系统排除了原语操作中的大多数错误，原语函数的表示比第
+5 章更简单：Typed Impcore 用类型为 <code>value list -&gt; value</code>
+的 ML 函数表示原语函数，没有类型为 <code>exp</code> 的参数。</p>
+<p>333c. ⟨definition of type func, to represent a Typed Impcore function
+333c⟩ ≡　(S391b)</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> func = USERDEF   <span class="kw">of</span> name <span class="dt">list</span> * exp</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>              | PRIMITIVE <span class="kw">of</span> value <span class="dt">list</span> -&gt; value</span></code></pre></div>
+<p><code>func</code> 不包含类型；只有类型检查期间才需要类型，而
+<code>func</code> 表示在所有类型都检查完毕后的运行时使用。</p>
+<h2 id="p357-type-system">6.1.4 Typed Impcore 的类型系统</h2>
+<p>按照设计，Typed Impcore 的静态类型系统比 Impcore
+的动态类型系统限制更多。例如，静态类型系统区分整数和布尔值，所以不允许用整数控制
+<code>if</code> 表达式。这种限制应该不会给你带来太多负担；如果想把整数
+<code>i</code> 当作布尔值，只要写
+<code>(!= i 0)</code>。同样，如果想把布尔值 <code>b</code>
+当作整数，就写 <code>(if b 1 0)</code>。Typed Impcore 还禁止把
+<code>while</code>
+循环的结果赋给整数变量；这样做本来也没有充分的理由，因为结果总是零。</p>
+<p>只有定义中的表达式（也称为<em>项</em>）都有类型，Typed Impcore
+才接受该定义。哪些项有类型，由一个形式证明系统（类型系统）决定；它与决定哪些项有值的形式证明系统（操作语义）有关。类型系统用希腊字母
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+构成的元变量指代类型（读作“tau”，与“wow”押韵），用希腊字母
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+构成的元变量记住变量或函数的类型（读作“gamma”）。</p>
+<p>Typed Impcore 的类型系统把下列要素联系起来：<em>简单类型</em>，写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>；三个<em>基本类型</em>，写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>INT</mo><annotation encoding="application/x-tex">\operatorname{INT}</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>BOOL</mo><annotation encoding="application/x-tex">\operatorname{BOOL}</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>UNIT</mo><annotation encoding="application/x-tex">\operatorname{UNIT}</annotation></semantics></math>；一个<em>类型构造器</em>，写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ARRAY</mo><annotation encoding="application/x-tex">\operatorname{ARRAY}</annotation></semantics></math>；许多<em>函数类型</em>，写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>f</mi></msub><annotation encoding="application/x-tex">\tau_f</annotation></semantics></math>；以及三个<em>类型环境</em>，写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ξ</mi></msub><annotation encoding="application/x-tex">\Gamma_\xi</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ϕ</mi></msub><annotation encoding="application/x-tex">\Gamma_\phi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ρ</mi></msub><annotation encoding="application/x-tex">\Gamma_\rho</annotation></semantics></math>。这三个类型环境分别给出全局变量、函数和形式参数的类型。</p>
+<p>简单类型要么是基本类型，要么是将数组构造器应用于一个简单类型得到的类型。<a
+href="#fn1" class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a> 由于 Typed Impcore
+的每种类型都需要各自专用的抽象语法，我采用惯用于抽象语法的小型大写字体书写这些名字。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>:</mo><mo>:=</mo><mo>INT</mo><mo>∣</mo><mo>BOOL</mo><mo>∣</mo><mo>UNIT</mo><mo>∣</mo><mo>ARRAY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\tau ::= \operatorname{INT}\mid\operatorname{BOOL}\mid\operatorname{UNIT}\mid\operatorname{ARRAY}(\tau)
+</annotation></semantics></math></p>
+<p>函数类型由实参类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\tau_1</annotation></semantics></math>
+到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>n</mi></msub><annotation encoding="application/x-tex">\tau_n</annotation></semantics></math>
+以及结果类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+构成。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>f</mi></msub><mo>:</mo><mo>:=</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">
+\tau_f ::= \tau_1\times\cdots\times\tau_n\to\tau
+</annotation></semantics></math></p>
+<p>正如函数不是值，函数类型也不是值的类型。</p>
+<p>整数、布尔和数组类型描述的值，分别表示整数、布尔值和数组。unit
+类型的作用更微妙；它的目的就是与其他类型不同。对于纯粹为副作用而执行、不产生有意义的值的表达式，例如
+<code>while</code> 循环或 <code>println</code>
+表达式，我们赋予它这个类型。在大多数带类型的语言中，只为副作用而执行的操作，都用一种特殊类型描述。在
+C、C++ 和 Java 中，该类型称为
+<code>void</code>，因为它<em>没有居民</em>，也就是说，没有类型为
+<code>void</code> 的值。在函数式语言 ML 中，这种特殊类型称为
+<code>unit</code>，因为 unit 类型恰好有一个居民。对于 Typed
+Impcore，unit 类型比 <code>void</code>
+更合适，因为其中每次终止的求值都会产生一个值。</p>
+<p>在 ML 中，unit 类型的居民是空元组，写作
+<code>()</code>。它的值没有什么值得关注的：每个类型为 <code>unit</code>
+的表达式都产生同一个空元组，除非求值不终止或抛出异常。在 Typed Impcore
+中，unit 类型的居民是值 0；但只要类型系统设计和实现正确，任何 Typed
+Impcore 程序都无法分辨这个居民究竟是什么。</p>
+<h2 id="p358-typing-rules">6.1.5 Typed Impcore 的类型规则</h2>
+<p>类型系统采用与操作语义相同种类的形式规则书写，只有判断形式不同。操作语义中的判断决定表达式何时能求值得到一个值，类型系统中的判断则决定表达式何时具有类型。类型系统的判断与对应操作语义的判断密切相关（练习
+26）。</p>
+<h3 id="p358-type-formation">类型形成规则</h3>
+<p>类型系统通常从说明什么是类型、什么不是类型的规则开始。Typed Impcore
+的类型非常简单，实际上并不需要规则；上面那个关于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的小文法已经足以说明。不过，Typed Impcore 的判断形式是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>τ</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow></menclose><annotation encoding="application/x-tex">\boxed{\tau\text{ is a type}}</annotation></semantics></math>（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+是类型），规则如下：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mo>UNIT</mo><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(UnitType)</mtext><mspace width="2.0em"></mspace><mfrac><mrow></mrow><mrow><mo>INT</mo><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(IntType)</mtext><mspace width="2.0em"></mspace><mfrac><mrow></mrow><mrow><mo>BOOL</mo><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(BoolType)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{}{\operatorname{UNIT}\text{ is a type}}\;\text{(UnitType)}\qquad\frac{}{\operatorname{INT}\text{ is a type}}\;\text{(IntType)}\qquad\frac{}{\operatorname{BOOL}\text{ is a type}}\;\text{(BoolType)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>τ</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow><mrow><mo>ARRAY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is a type</mtext></mrow></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(ArrayType)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\tau\text{ is a type}}{\operatorname{ARRAY}(\tau)\text{ is a type}}\;\text{(ArrayType)}
+</annotation></semantics></math></p>
+<p>在解释器中，每个 <code>ty</code> 类型的值（片段
+331f）都是一个类型。</p>
+<h3 id="p359-expression-judgment">表达式的类型判断</h3>
+<p>表达式的类型判断是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow></menclose><annotation encoding="application/x-tex">\boxed{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e:\tau}</annotation></semantics></math>，意思是给定类型环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub></mrow><annotation encoding="application/x-tex">\Gamma_\xi,\Gamma_\phi,\Gamma_\rho</annotation></semantics></math>，表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+具有类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>。这种形式的判断由
+Typed Impcore 类型系统的规则证明。这些规则是确定的；在类型正确的 Typed
+Impcore 程序中，每个表达式恰好有一种类型。换句话说，给定环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub></mrow><annotation encoding="application/x-tex">\Gamma_\xi,\Gamma_\phi,\Gamma_\rho</annotation></semantics></math>
+和抽象语法树
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>，至多存在一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>，使得
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e:\tau</annotation></semantics></math>（练习
+20）。找出这个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>，或者在它不存在时报错，就是<em>类型检查器</em>的工作。</p>
+<h3 id="p359-expression-rules">表达式的类型规则</h3>
+<p>所有字面量都是整数。这条规则是可靠的，因为 Typed Impcore
+没有布尔字面量：语法分析器只创建整数字面量。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>INT</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(Literal)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{LITERAL}(v):\operatorname{INT}}\;\text{(Literal)}
+</annotation></semantics></math></p>
+<p>如果变量已在环境中绑定，那么对它的使用就是类型正确的。与第 1
+章一样，形参遮蔽全局变量。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ρ</mi></msub></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(FormalVar)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{x\in\operatorname{dom}\Gamma_\rho}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{VAR}(x):\Gamma_\rho(x)}\;\text{(FormalVar)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mspace width="2.0em"></mspace><mi>x</mi><mo>∈</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ξ</mi></msub></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(GlobalVar)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{x\notin\operatorname{dom}\Gamma_\rho\qquad x\in\operatorname{dom}\Gamma_\xi}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{VAR}(x):\Gamma_\xi(x)}\;\text{(GlobalVar)}
+</annotation></semantics></math></p>
+<p>如果右侧的类型与被赋值变量的类型匹配，赋值就是类型正确的。换句话说，给变量赋值不得改变其类型。与操作语义一样，这些规则要查阅两个环境。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>x</mi><mo>∈</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mspace width="2.0em"></mspace><msub><mi>Γ</mi><mi>ρ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr></mtable><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(FormalAssign)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}x\in\operatorname{dom}\Gamma_\rho\qquad\Gamma_\rho(x)=\tau\\\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e:\tau\end{gathered}}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{SET}(x,e):\tau}\;\text{(FormalAssign)}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>x</mi><mo>∉</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mspace width="2.0em"></mspace><mi>x</mi><mo>∈</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mspace width="2.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr></mtable><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(GlobalAssign)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}x\notin\operatorname{dom}\Gamma_\rho\qquad x\in\operatorname{dom}\Gamma_\xi\qquad\Gamma_\xi(x)=\tau\\\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e:\tau\end{gathered}}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{SET}(x,e):\tau}\;\text{(GlobalAssign)}
+</annotation></semantics></math></p>
+<p>如果赋值类型正确，它的类型就是变量的类型，也是赋给变量的值的类型。也可以给赋值赋予
+<code>unit</code> 类型，但这样就会排除 <code>(set x (set y 0))</code>
+之类的表达式。Typed Impcore 与 C 一样，允许这样的表达式。</p>
+<p>如果条件是布尔值，且两个分支具有相同类型，条件表达式就是类型正确的。此时，条件表达式的类型就是两个分支共有的类型。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><mo>BOOL</mo><mspace width="2.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>2</mn></msub><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>3</mn></msub><mo>:</mo><mi>τ</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(If)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_1:\operatorname{BOOL}\qquad \Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_2:\tau\qquad \Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_3:\tau}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{IF}(e_1,e_2,e_3):\tau}\;\text{(If)}
+</annotation></semantics></math></p>
+<p>与字面量、变量和赋值的规则不同，If 规则的结构与操作语义中的 IF
+规则不同。操作语义有两条规则：一条对应
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mn>1</mn></msub><mo>⇓</mo><mo>BOOLV</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">#𝚝</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">e_1\Downarrow\operatorname{BOOLV}(\texttt{\#t})</annotation></semantics></math>，并求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>；另一条对应
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mn>1</mn></msub><mo>⇓</mo><mo>BOOLV</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">#𝚏</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">e_1\Downarrow\operatorname{BOOLV}(\texttt{\#f})</annotation></semantics></math>，并求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math>。每条规则都只求值三个子表达式中的两个。类型系统只关心
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+的类型，不关心它的值，因此只需要一条规则，检查全部三个子表达式的类型。</p>
+<p>如果条件是布尔值，且循环体类型正确，WHILE 循环就是类型正确的。循环体
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+的类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+没有用于规则结论，因为重要的只是类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+存在，而不是它具体是什么。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><mo>BOOL</mo><mspace width="2.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>2</mn></msub><mo>:</mo><mi>τ</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>WHILE</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>UNIT</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(While)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_1:\operatorname{BOOL}\qquad \Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_2:\tau}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{WHILE}(e_1,e_2):\operatorname{UNIT}}\;\text{(While)}
+</annotation></semantics></math></p>
+<p>如前所述，WHILE 循环为副作用而执行，不产生有用的结果，因此被赋予 unit
+类型。</p>
+<p>与 If 规则一样，While 规则的结构也不同于操作语义中的 WHILE
+规则。操作语义有两条规则：一条对应
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mn>1</mn></msub><mo>⇓</mo><mo>BOOLV</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">#𝚝</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">e_1\Downarrow\operatorname{BOOLV}(\texttt{\#t})</annotation></semantics></math>，使循环继续迭代；另一条对应
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mn>1</mn></msub><mo>⇓</mo><mo>BOOLV</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="monospace">#𝚏</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">e_1\Downarrow\operatorname{BOOLV}(\texttt{\#f})</annotation></semantics></math>，使循环终止。类型系统只需要一条规则，检查两个类型。</p>
+<p>如果所有子表达式都类型正确，BEGIN
+表达式就是类型正确的。除最后一个子表达式外，其他子表达式都只为副作用而执行，因此要求它们具有
+UNIT 类型也合情合理。但我希望允许在 BEGIN 表达式中使用 SET
+表达式，所以允许 BEGIN 序列中的子表达式具有任意类型。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mspace width="1.0em"></mspace><mi>⋯</mi><mspace width="1.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mi>n</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>BEGIN</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(Begin)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_1:\tau_1\quad\cdots\quad \Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_n:\tau_n}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{BEGIN}(e_1,\ldots,e_n):\tau_n}\;\text{(Begin)}
+</annotation></semantics></math></p>
+<p>提及
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">e_1,\ldots,e_{n-1}</annotation></semantics></math>
+的前提不可缺少，因为尽管
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">e_1,\ldots,e_{n-1}</annotation></semantics></math>
+的类型具体是什么并不重要，但它们必须有类型。</p>
+<p>空 BEGIN 总是类型正确的，类型为 UNIT。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>BEGIN</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>UNIT</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(EmptyBegin)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{BEGIN}():\operatorname{UNIT}}\;\text{(EmptyBegin)}
+</annotation></semantics></math></p>
+<p>如果函数应用的实参数目和类型都正确，函数应用就是类型正确的。函数的类型在函数类型环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ϕ</mi></msub><annotation encoding="application/x-tex">\Gamma_\phi</annotation></semantics></math>
+中查找。函数应用的类型就是该函数的结果类型。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>Γ</mi><mi>ϕ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi><mspace width="2.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(Apply)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma_\phi(f)=\tau_1\times\cdots\times\tau_n\to\tau\qquad \Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_i:\tau_i,\quad 1\le i\le n}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{APPLY}(f,e_1,\ldots,e_n):\tau}\;\text{(Apply)}
+</annotation></semantics></math></p>
+<p>这是单态语言的典型做法：每种多态操作都有自己的语法形式和类型规则。如果相等性测试比较的是同一类型的两个值，它就是类型正确的。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><msub><mi>e</mi><mn>2</mn></msub><mo>:</mo><mi>τ</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>EQ</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>BOOL</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(Eq)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_1:\tau\qquad \Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e_2:\tau}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{EQ}(e_1,e_2):\operatorname{BOOL}}\;\text{(Eq)}
+</annotation></semantics></math></p>
+<p>如果子表达式类型正确，<code>print</code> 或 <code>println</code>
+表达式就是类型正确的。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ρ</mi></msub><mo>⊢</mo><mo>PRINTLN</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>UNIT</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(Println)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash e:\tau}{\Gamma_\xi,\Gamma_\phi,\Gamma_\rho\vdash\operatorname{PRINTLN}(e):\operatorname{UNIT}}\;\text{(Println)}
+</annotation></semantics></math></p>
+<h3 id="p360-definition-rules">定义的类型判断与类型规则</h3>
+<p>与对应的操作语义规则一样，定义的类型规则可能产生带有新绑定的类型环境。判断形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msubsup><mi>Γ</mi><mi>ξ</mi><mi>′</mi></msubsup><mo>,</mo><msubsup><mi>Γ</mi><mi>ϕ</mi><mi>′</mi></msubsup><mo stretchy="false" form="postfix">⟩</mo></mrow></menclose><annotation encoding="application/x-tex">\boxed{\langle d,\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\xi^{\prime},\Gamma_\phi^{\prime}\rangle}</annotation></semantics></math>，表示在类型环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ξ</mi></msub><annotation encoding="application/x-tex">\Gamma_\xi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ϕ</mi></msub><annotation encoding="application/x-tex">\Gamma_\phi</annotation></semantics></math>
+下为定义
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+确定类型后，新的环境是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>Γ</mi><mi>ξ</mi><mi>′</mi></msubsup><annotation encoding="application/x-tex">\Gamma_\xi^{\prime}</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>Γ</mi><mi>ϕ</mi><mi>′</mi></msubsup><annotation encoding="application/x-tex">\Gamma_\phi^{\prime}</annotation></semantics></math>。</p>
+<p>如果变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+此前没有绑定，它的 VAL 绑定只要求右侧类型正确。新绑定的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+取得右侧的类型。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><mi>x</mi><mo>∉</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ξ</mi></msub></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>τ</mi><mo stretchy="false" form="postfix">}</mo><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(NewVal)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\{\}\vdash e:\tau\qquad x\notin\operatorname{dom}\Gamma_\xi}{\langle\operatorname{VAL}(x,e),\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\xi\{x\mapsto\tau\},\Gamma_\phi\rangle}\;\text{(NewVal)}
+</annotation></semantics></math></p>
+<p>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+已有绑定，VAL 绑定的行为就像 SET。而且，与 SET 一样，VAL 也不得改变
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+的类型（练习 29）。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><msub><mi>Γ</mi><mi>ξ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>τ</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(OldVal)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\{\}\vdash e:\tau\qquad\Gamma_\xi(x)=\tau}{\langle\operatorname{VAL}(x,e),\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\xi,\Gamma_\phi\rangle}\;\text{(OldVal)}
+</annotation></semantics></math></p>
+<p>顶层表达式要接受检查，但它不改变类型环境。（在无类型 Impcore
+中，顶层表达式的值会绑定到全局变量 <code>it</code>。但在 Typed Impcore
+中，不能允许 <code>it</code>
+的类型改变，否则类型系统就会失去可靠性。因此，顶层表达式不创建绑定。）</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>EXP</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(Exp)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma_\xi,\Gamma_\phi,\{\}\vdash e:\tau}{\langle\operatorname{EXP}(e),\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\xi,\Gamma_\phi\rangle}\;\text{(Exp)}
+</annotation></semantics></math></p>
+<p>函数定义更新函数环境。定义给出了每个形参
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+的类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\tau_i</annotation></semantics></math>，以及结果的类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>。在每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+都具有类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\tau_i</annotation></semantics></math>
+的环境中，函数体
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+必须类型正确，并具有类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>。在这种情况下，函数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+以函数类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau_1\times\cdots\times\tau_n\to\tau</annotation></semantics></math>
+加入类型环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>ϕ</mi></msub><annotation encoding="application/x-tex">\Gamma_\phi</annotation></semantics></math>。由于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+可能递归调用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+还要加入用来检查
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的类型环境。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> are types</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>τ</mi><mi>f</mi></msub><mo>=</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>f</mi><mo>∉</mo><mo>dom</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="prefix">{</mo><mi>f</mi><mo>↦</mo><msub><mi>τ</mi><mi>f</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>DEFINE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="prefix">{</mo><mi>f</mi><mo>↦</mo><msub><mi>τ</mi><mi>f</mi></msub><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(Define)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}\tau_1,\ldots,\tau_n\text{ are types}\\\tau_f=\tau_1\times\cdots\times\tau_n\to\tau\\f\notin\operatorname{dom}\Gamma_\phi\\\Gamma_\xi,\Gamma_\phi\{f\mapsto\tau_f\},\{x_1\mapsto\tau_1,\ldots,x_n\mapsto\tau_n\}\vdash e:\tau\end{gathered}}{\langle\operatorname{DEFINE}(f,(\langle x_1:\tau_1,\ldots,x_n:\tau_n\rangle,e:\tau)),\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\xi,\Gamma_\phi\{f\mapsto\tau_f\}\rangle}\;\text{(Define)}
+</annotation></semantics></math></p>
+<p>除了对函数体
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的类型判断，这条规则还使用了类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\tau_1</annotation></semantics></math>
+到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>n</mi></msub><annotation encoding="application/x-tex">\tau_n</annotation></semantics></math>
+的良构性判断。一般来说，当类型出现在语法中时，该语法的规则可能需要一个声明该类型良构的前提。（这里的结果类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+不需要这样的前提，因为只要判断形式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>⋯</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\cdots\vdash e:\tau</annotation></semantics></math>
+可推导，就保证
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+良构；见练习 22。）</p>
+<p>函数可以重新定义，但重新定义不得改变它的类型（练习 29）。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> are types</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>Γ</mi><mi>ϕ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="prefix">{</mo><mi>f</mi><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>DEFINE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>Γ</mi><mi>ξ</mi></msub><mo>,</mo><msub><mi>Γ</mi><mi>ϕ</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">(Redefine)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}\tau_1,\ldots,\tau_n\text{ are types}\\\Gamma_\phi(f)=\tau_1\times\cdots\times\tau_n\to\tau\\\Gamma_\xi,\Gamma_\phi\{f\mapsto\tau_1\times\cdots\times\tau_n\to\tau\},\{x_1\mapsto\tau_1,\ldots,x_n\mapsto\tau_n\}\vdash e:\tau\end{gathered}}{\langle\operatorname{DEFINE}(f,(\langle x_1:\tau_1,\ldots,x_n:\tau_n\rangle,e:\tau)),\Gamma_\xi,\Gamma_\phi\rangle\to\langle\Gamma_\xi,\Gamma_\phi\rangle}\;\text{(Redefine)}
+</annotation></semantics></math></p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"
+role="doc-endnote"><p>换句话说，类型以归纳方式定义，基本类型就是基本情形。在
+Typed Impcore 中，数组类型不包含数组的大小。<a href="#fnref1"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="6.html" title="6 第 6 章 Impcore 与 µScheme 的类型系统">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.2.html" title="6.2 Typed Impcore 的类型检查解释器">下一章 →</a></nav>
+</main></body>
+</html>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.2 垃圾收集基础</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="4.1.html" title="4.1 什么是垃圾，垃圾从何而来">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.3.html" title="4.3 µScheme+ 中的托管堆">下一章 →</a></nav>
+<p class="source">原 PDF 第 283-287 页 · 原书第 259、260、261、262、263 页</p>
+<h1 id="p283-garbage-collection-basics">4.2 垃圾收集基础</h1>
+<p>托管堆至少有两个组成部分：垃圾收集器和分配器。垃圾收集器吸引了所有注意力，但分配器也不应被忽视；两者协同工作。它们共同为第三个角色服务：按照垃圾收集领域那套古怪的术语，分配对象并用它们完成有用工作的客户代码叫作<em>赋值器</em>。</p>
+<p>最好的托管堆利用多个处理器核心和多个控制线程，为赋值器提供新对象，同时尽可能少地打断其工作（第
+4.9
+节）。不过，为了把基本思想讲具体，本章的例子采用一种简单得多的模型，叫作<em>停止整个程序</em>。赋值器在单个线程中运行，不时分配一个新对象，或改变（修改）旧对象中的某个指针。（正是这些修改不断累积，最终使对象变得不可达。）分配器通常能迅速满足请求；但如果做不到，它就完全暂停赋值器的执行——“停止整个程序”——并在同一个线程中运行垃圾收集器。</p>
+<p>本章的系统还作了另一个简化假设：在堆上分配的所有对象大小都相同。</p>
+<h2 id="p284-performance">4.2.1 性能</h2>
+<p>托管堆的性能可以从多个维度衡量。我着重讨论其中三个：</p>
+<ul>
+<li><em>分配代价。</em> 分配一个对象需要多长时间？</li>
+<li><em>收集器开销。</em>
+平均每分配一个对象，运行垃圾收集器需要额外做多少工作？</li>
+<li><em>内存开销。</em>
+平均每个对象，需要多少额外内存来保存支持托管堆的数据结构？</li>
+</ul>
+<p>前两个指标合起来给出每次分配的代价，以时间衡量。第三个指标给出垃圾收集的空间开销，例如整个堆的大小与程序数据大小之比。在采用垃圾收集的系统中，调整堆的大小就能用空间换时间：只要物理内存足够，扩大堆就能降低每次分配的代价。堆的大小记作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>H</mi><annotation encoding="application/x-tex">H</annotation></semantics></math>。</p>
+<p>还有第四个指标也值得留意：</p>
+<ul>
+<li><em>停顿时间。</em> 垃圾收集器运行时，程序会暂停多长时间？</li>
+</ul>
+<p>对于必须与用户交互的程序，以及必须及时响应请求的服务器，这个指标最为重要。通过另一种权衡也能改善它：增加每次分配的开销，可以缩短停顿时间。先进技术一直在进步；曾经，停顿时间为
+50 毫秒的收集器就可以自称“实时”。在我写作时，Go 和 OCaml
+的通用实现已能把停顿时间降到 10 毫秒以下，而“实时”意味着不到 1
+毫秒，甚至更短。人的反应时间也只有大约 100 毫秒，因此 10
+毫秒的停顿时间使垃圾收集在交互式应用中十分有效。</p>
+<h2 id="p284-reachability-and-roots">4.2.2 可达性与根</h2>
+<p>如前面的例子所示，随着程序运行，在堆上分配的对象可能不再与计算有关。而且，这可能以不可预测的方式、在不可预测的时间发生。堆对象可能一经使用就再也不需要，也可能被绑定到全局环境中，一直存活到本次会话结束。一般而言，某个特定堆对象是否与未来的某次计算有关，是不可判定的。好在，我们可以近似确定这些有关的堆对象构成的集合。这种近似的效果相当好，计算代价相当低，实现也相当容易。</p>
+<p>定义这种近似，依据的是以下观察：解释器的状态中包含指向数据结构的指针，这些数据结构又包含指针，如此延续。如果解释器沿着这些指针可以到达堆上分配的某个对象，那么这个对象就是<em>可达的</em>。由于任何可达对象都可能在未来的计算中用到，因此可达对象被视为<em>活数据</em>。无法到达的对象都是<em>不可达的</em>，可以安全回收。</p>
+<p>活数据用归纳法定义。基础情形由一组<em>根</em>给出，下面会列举这些根；按照定义，根是活的。归纳步骤规定，活对象所指向的任何对象本身也是活的。因此，从根开始追踪指针，就能找到全部活数据。活数据的量记作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>。</p>
+<p>在编译后的代码中，根存在于三个地方：</p>
+<ul>
+<li>全局变量，从它们出发可能到达堆上分配的对象</li>
+<li>调用栈上任意位置的局部变量和形式参数，从它们出发可能到达堆上分配的对象</li>
+<li>硬件寄存器，从它们出发可能到达堆上分配的对象</li>
+</ul>
+<p>在我们的 µScheme+ 解释器中，根也存在于相同的三个地方：</p>
+<ul>
+<li>全局变量存放在类型为 <code>Env</code> 的数据结构
+<code>roots.globals</code> 中。（µScheme+
+还有一种“隐藏的”全局变量：待执行的单元测试列表。每份待执行的单元测试列表都关联着一个定义来源，列表存放在类型为
+<code>Sourcelist</code> 的数据结构 <code>roots.sources</code>
+中。）</li>
+<li>局部变量和形式参数存放在求值栈（第三章）的 <code>ENV</code>
+帧中；求值栈是类型为 <code>Stack</code> 的数据结构
+<code>roots.stack</code>。</li>
+<li>最接近“硬件寄存器”的是 C 代码中的局部变量。它们的地址记录在类型为
+<code>Registerlist</code> 的数据结构 <code>roots.registers</code>
+中。</li>
+</ul>
+<h3 id="p285-tricolor-marking">三色标记</h3>
+<p>分配出的对象与它们之间的指针共同构成一张图。沿指针访问，相当于追踪这张图的边。追踪算法用一种叫作<em>三色标记</em>的抽象来建模。在这个模型中，每个对象按如下方式着色：</p>
+<ul>
+<li><em>白色</em>对象尚未被垃圾收集器访问。</li>
+<li><em>灰色</em>对象已经被访问，但其后继尚未全部被访问。</li>
+<li><em>黑色</em>对象已经被访问，而且其所有后继也都已被访问。</li>
+</ul>
+<p>这些颜色是抽象的；即使在本章构建的简单收集器中，节点也不会直接被涂成白色、灰色或黑色。对象的颜色是通过考察其他性质确定的。以这种方式抽象掉表示细节，需要多费一些心思，但这样做是有回报的，因为三色标记可以指导多种不同收集器的实现。</p>
+<p>最容易获得的回报来自<em>着色不变式</em>：黑色对象绝不指向白色对象；黑色对象只指向灰色对象或其他黑色对象。另一项回报来自对收集器工作方式的抽象描述：标记清扫收集器和复制收集器使用不同算法遍历对象图，但从抽象层面看，两种算法都符合以下描述：</p>
+<pre class="text"><code>color all the roots gray
+while there is a gray object remaining
+    choose a gray object
+    if the object has a white successor
+        color that successor gray
+    else
+        color the gray object black</code></pre>
+<p>这段伪代码先把所有根标为灰色；只要还有灰色对象，就选取一个。如果它有白色后继，就把该后继标为灰色；否则，把所选的灰色对象标为黑色。</p>
+<p>这个算法保持着色不变式。而且，它会终止：对象的数量有限；每个灰色对象最终都会变成黑色；黑色对象不会再变色。算法终止时，堆中只剩黑色和白色对象。黑色对象恰好是从根可达的那些对象，即活数据。白色对象不可达，可以重新使用。</p>
+<p>着色抽象并没有完整规定一个算法：它既没有说明接下来选哪个灰色对象，也没有说明把哪个白色后继标为灰色。大多数现代收集器按深度优先顺序选择对象。不过，我们这个简单的、停止整个程序的复制收集器按广度优先顺序选择对象。</p>
+<h2 id="p286-heap-growth">4.2.3 堆增长</h2>
+<p>除了回收和重用不可达对象，垃圾收集器还管理堆的大小。收集器至少必须确保堆足够大，能够容纳程序的全部活数据。例如，如果赋值器要计算一个列表，其中列出长度为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+的列表的所有排列，那么仅仅保存答案就需要
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi>!</mi></mrow><annotation encoding="application/x-tex">n!</annotation></semantics></math>
+个列表，每个列表有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+个元素。如果堆上没有足够的可用对象，程序就必然失败。</p>
+<p>较早的收集器并不操心堆的大小：在最早采用垃圾收集的系统中，计算机每次只运行一个程序，该程序占用全部物理内存。收集器面临的重大挑战，是在堆几乎已满时仍获得合理的性能。例如，如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>−</mo><mi>L</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">H-L=1</annotation></semantics></math>，就只剩一个空闲位置，每次分配后都必须运行垃圾收集器。代价极高。</p>
+<p>如今，大多数垃圾收集器在虚拟内存中运行。收集器必须让堆足够小，以保证虚拟内存有良好的性能；同时又必须让堆足够大，以避免开销过高。收集器可以从一个相当小的堆开始，然后随着活数据增长而扩大堆。为了摊销扩大堆的代价，收集器每次可以扩充相当大的一块，例如许多个虚拟内存页。</p>
+<p>堆应该如何增长？这个问题很难回答得好。本书采用一条简单的经验法则：让<em>堆大小与活数据之比</em>保持大致不变，记作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>=</mo><mfrac><mi>H</mi><mi>L</mi></mfrac></mrow><annotation encoding="application/x-tex">\gamma=\frac{H}{L}</annotation></semantics></math>。其倒数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mi>L</mi><mi>H</mi></mfrac><mo>=</mo><mfrac><mn>1</mn><mi>γ</mi></mfrac></mrow><annotation encoding="application/x-tex">\frac{L}{H}=\frac{1}{\gamma}</annotation></semantics></math>
+衡量堆内存中用于保存程序数据的比例。下文将会看到，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+为不保存数据的内存比例给出界限，同时也是预测垃圾收集开销的良好指标。改变
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+可以调节空间与时间之间的权衡。当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+太小时，两次收集之间的分配次数太少，收集开销就会变高。当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+至少为 2
+时，标记清扫收集器的性能很好。对于复制收集器，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+至少需要为 3（Hertz and Berger 2005）。相比之下，对于
+<code>malloc</code> 和 <code>free</code>
+的标准实现，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+在 1.1 到 1.4 之间似乎就足够了（Wilson et al. 1995；Johnstone and Wilson
+1998）。</p>
+<p>把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+提高到 5 或 7，可以大幅降低垃圾收集的开销。更大的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+要求更大的堆，这意味着更多内存不保存数据，但这些内存并没有被浪费。它们用于减少时间：分配所花的时间、收集所花的时间、考虑程序中的对象是否需要显式释放所花的时间，以及追查内存泄漏、重复释放和悬空指针错误所花的时间。其他动态分配系统也会用空间换时间；例如，快速的
+<code>malloc</code> 实现所需的堆，可能是简单的首次适配实现所需堆大小的
+1.4 到 2 倍（Grunwald and Zorn 1993）。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="4.1.html" title="4.1 什么是垃圾，垃圾从何而来">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.3.html" title="4.3 µScheme+ 中的托管堆">下一章 →</a></nav>
+</main></body>
+</html>

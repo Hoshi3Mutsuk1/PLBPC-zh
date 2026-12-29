@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3.5 核心 µScheme+ 的语义</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="3.4.html" title="3.4 操作语义：降低到核心语言">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.6.html" title="3.6 解释器">下一章 →</a></nav>
+<p class="source">原 PDF 第 239-247 页 · 原书第 215、216、217、218、219、220、221、222、223 页</p>
+<h1 id="p239-semantics">3.5 核心 µScheme+ 的语义</h1>
+<p>核心 µScheme+ 的操作语义为 §3.3
+中的抽象机转移示例提供了依据。这是一种<em>抽象机语义</em>，由下面这个机器状态间的<em>转移关系</em>定义：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mi>/</mi><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mi>′</mi><mi>/</mi><mi>v</mi><mi>′</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo>,</mo><mi>S</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">\langle e/v, \rho , \sigma , S\rangle \to \langle e&#39;/v&#39;, \rho &#39;, \sigma &#39;, S&#39;\rangle.</annotation></semantics></math></p>
+<p>记号
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mi>/</mi><mi>v</mi></mrow><annotation encoding="application/x-tex">e/v</annotation></semantics></math>
+表示当前项，可以是表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>，也可以是值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>。</p>
+<p>一次抽象机转移只描述求值的一步，而非整个表达式的求值。整个表达式的求值通常需要多步。可能包含多步（零步或更多）的转移写成</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mi>/</mi><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mover><mo>→</mo><mo accent="false">*</mo></mover><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mi>′</mi><mi>/</mi><mi>v</mi><mi>′</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo>,</mo><mi>S</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">\langle e/v, \rho , \sigma , S\rangle \to^* \langle e&#39;/v&#39;, \rho &#39;, \sigma &#39;, S&#39;\rangle.</annotation></semantics></math></p>
+<p>这样经过的状态序列，常称为<em>归约序列</em>。</p>
+<p>有些特殊状态和转移值得留意；识别它们有助于理解机器怎样工作。</p>
+<ul>
+<li><p>形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e, \rho , \sigma , []\rangle</annotation></semantics></math>
+的状态是<em>初始状态</em>，用于求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>。</p></li>
+<li><p>形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle v, \rho , \sigma , []\rangle</annotation></semantics></math>
+的状态是<em>终止状态</em>，在求值完成后到达。只有这种形式才是可接受的终止状态；如果机器处于任何其他状态又无法转移，就认为它卡住了。</p></li>
+<li><p>对于形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mi>′</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>F</mi><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e, \rho , \sigma , S\rangle \to \langle e&#39;, \rho , \sigma , F :: S\rangle</annotation></semantics></math>
+的转移，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">e&#39;</annotation></semantics></math>
+很可能是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+中第一个需要求值的子表达式，而
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>
+是把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+中的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">e&#39;</annotation></semantics></math>
+换成孔所形成的帧。</p></li>
+<li><p>对于形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>F</mi><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle v, \rho , \sigma , F :: S\rangle \to \langle e, \rho , \sigma , S\rangle</annotation></semantics></math>
+的转移，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+可能是在检查
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>
+之后从
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>
+中取出的。</p></li>
+</ul>
+<p>这些特殊情况都没有描述控制运算符的求值；控制运算符通常要检查栈上的多个帧。</p>
+<p>推导规则描述了抽象机允许的转移。这些规则所描述的动作与大步规则不同。在大步语义中，一种典型语法形式的求值动作由一条规则描述，而
+<code>if</code> 或 <code>while</code>
+这样的条件形式通常由两条规则描述，分别用于条件为真和为假。在抽象机语义中，一种语法形式的求值动作通常分散在至少两条规则中，有时更多。一条规则说明该形式作为当前项出现时怎么办，另一条说明它作为帧出现在栈上时怎么办。栈帧规则往往不像大步规则那样统一。有些形式从不出现在栈上，另一些形式可能以孔位于不同位置的帧出现，因此后一类形式需要多条规则。</p>
+<p>抽象机规则的工作方式与大步规则差别很大，因此它们的编排也不同于第一、二章。同一种语法形式的规则仍放在一起，但各形式根据求值对栈的影响分成以下几组：</p>
+<ul>
+<li><p>被降低的形式，不改变栈</p></li>
+<li><p>其他不改变栈的形式：LITERAL、VAR 和 LAMBDA</p></li>
+<li><p>只向栈中压入一个帧的形式：SET 和 IF</p></li>
+<li><p>依次求值子表达式的形式：APPLY、LET 和 LETREC</p></li>
+<li><p>检查栈并跳到远处的形式：LONG-LABEL、LONG-GOTO 和 RETURN</p></li>
+</ul>
+<p>书中其他分组大多按相同顺序列出相同构造（字面量、变量、<code>set</code>、<code>if</code>、<code>while</code>
+等），与本节的分组不同。</p>
+<p>为便于比较小步归约规则与大步自然演绎规则，µScheme+
+的规则旁列出了相应的 µScheme 规则。如果想直接跳到控制运算符，请看印刷页
+221 的 §3.5.5。</p>
+<h2 id="p240-lowering">3.5.1 经降低消去的形式</h2>
+<p>如果表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+可以降低，那么每当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+作为待求值的当前项出现时，就立即被它降低后的形式替换：</p>
+<figure>
+<img src="../assets/3.5-lower.png" alt="lower" />
+<figcaption aria-hidden="true">lower</figcaption>
+</figure>
+<p>图解：LOWER
+的前提是当前表达式可以降低。转移时用降低所得的表达式替换当前项，保留栈、环境和存储。</p>
+<p>无需查询栈、环境和存储，它们也不改变。</p>
+<p>虽然语义规定表达式只在即将求值时降低，但降低关系只依赖
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的语法形式，不依赖机器状态的任何其他属性。这种独立性带来一种优化：可以在求值开始前，预先降低所有能够降低的表达式。在我的实现中，即使表达式在循环中求值，也不会被降低超过一次。</p>
+<h2 id="p240-no-stack">3.5.2 不检查也不改变栈的形式</h2>
+<p>字面量的求值无需查看栈或存储。小步规则看起来与大步规则几乎完全一样。</p>
+<figure>
+<img src="../assets/3.5-literal.png" alt="literal" />
+<figcaption aria-hidden="true">literal</figcaption>
+</figure>
+<p>图解：BIG-STEP-LITERAL 与 SMALL-STEP-LITERAL
+分别是字面量的大步与小步规则：直接得到字面量中的值，存储不变；小步规则还保持环境和栈不变。</p>
+<p>同样，变量在一个小步中求值。查找与大步规则相同，栈
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
+不被检查，也不改变。</p>
+<figure>
+<img src="../assets/3.5-var.png" alt="var" />
+<figcaption aria-hidden="true">var</figcaption>
+</figure>
+<p>图解：BIG-STEP-VAR 与 SMALL-STEP-VAR
+都要求变量在环境中有绑定，且所绑定的位置在存储中有值。求值结果就是该位置所存的值。</p>
+<p>LAMBDA
+表达式也在一步中求值，与大步语义相同：表达式与当前环境被捕获到闭包中。小步规则同样看起来与大步规则几乎完全一样，栈不被检查，也不改变。</p>
+<figure>
+<img src="../assets/3.5-closure.png" alt="closure" />
+<figcaption aria-hidden="true">closure</figcaption>
+</figure>
+<p>图解：BIG-STEP-MKCLOSURE 与 SMALL-STEP-MKCLOSURE
+都要求形参名字两两不同。构造的闭包包含 LAMBDA 表达式和当前环境。</p>
+<h2 id="p241-single-frame">3.5.3 向栈中压入单个帧的形式</h2>
+<p>如果一种形式的语义要求先求值表达式，再做某件事，那么它必须向栈中压入一个帧。最简单的此类形式是赋值。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖲</mi><mi>𝖤</mi><mi>𝖳</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{SET}(x, e)</annotation></semantics></math>
+的规则先压入一个表示“我必须给
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+赋值”的帧，再把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+设为当前项，以便求值。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值完成后，弹出 SET 帧，用它更新
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>。分析大步规则，就能推得这一“压栈—求值—出栈”序列：</p>
+<figure>
+<img src="../assets/3.5-assign-big.png" alt="assign-big" />
+<figcaption aria-hidden="true">assign-big</figcaption>
+</figure>
+<p>图解：BIG-STEP-ASSIGN
+要求变量已有绑定。先求值右侧表达式，再在所得存储中把变量绑定的位置更新为求得的值。</p>
+<p>横线上方的求值判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e, \rho , \sigma \rangle \Downarrow \langle v, \sigma &#39;\rangle</annotation></semantics></math>，总是通过这样一个小步实现：将
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+设为当前项，并压入一个知道该怎样处理
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+的帧。对于 SET，帧是把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+换成孔得到的：</p>
+<figure>
+<img src="../assets/3.5-assign-small.png" alt="assign-small" />
+<figcaption aria-hidden="true">assign-small</figcaption>
+</figure>
+<p>图解：SMALL-STEP-ASSIGN 要求变量已有绑定。压入右侧位置为孔的 SET
+帧，然后求值右侧表达式。</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的求值完成时，值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+是当前项，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖲</mi><mi>𝖤</mi><mi>𝖳</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{SET}(x, \bullet )</annotation></semantics></math>
+帧位于栈顶。抽象机必须弹栈，更新位置
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ℓ</mo><mo>=</mo><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\ell=\rho(x)</annotation></semantics></math>，并产生
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>。</p>
+<figure>
+<img src="../assets/3.5-assign-finish.png" alt="assign-finish" />
+<figcaption aria-hidden="true">assign-finish</figcaption>
+</figure>
+<p>图解：FINISH-ASSIGN 弹出 SET
+帧，用当前值更新帧中变量所绑定的位置，并保留当前值作为赋值结果。</p>
+<p>这条规则的可靠性依赖语义的一项元理论性质：如果机器经历从
+SMALL-STEP-ASSIGN 到 FINISH-ASSIGN 的一系列转移，两端状态的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+分量保证相同。这一性质成立，是因为每条改变环境的规则都会小心地把旧环境保存在栈上。</p>
+<p>另一种只压入一个帧的表达式是 IF。与赋值一样，IF
+的求值分成两步：先求值条件，再从两个分支之一继续。因为有两种继续方式，原有的大步语义有两条规则：一条用于条件为真，一条用于条件为假。</p>
+<figure>
+<img src="../assets/3.5-if-big.png" alt="if-big" />
+<figcaption aria-hidden="true">if-big</figcaption>
+</figure>
+<p>图解：BIG-STEP-IFTRUE 与 BIG-STEP-IFFALSE
+都先求值条件，再使用所得存储求值其中一个分支。条件结果为 <code>#f</code>
+时选第三个表达式，其余情况选第二个。</p>
+<p>查看两条规则横线上方的部分。它们都从同一个判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e_1, \rho , \sigma \rangle \Downarrow \langle v_1, \sigma &#39;\rangle</annotation></semantics></math>
+开始。因此，小步语义可以从求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+开始，压入一个等待值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>
+的帧。这个帧也是把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+换成孔得到的。帧
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖨</mi><mi>𝖥</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mo>•</mo><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{IF}(\bullet , e_2, e_3)</annotation></semantics></math>
+将
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math>
+都保存在栈上，所以无论
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>
+是什么，机器都知道怎样继续：</p>
+<figure>
+<img src="../assets/3.5-if-start.png" alt="if-start" />
+<figcaption aria-hidden="true">if-start</figcaption>
+</figure>
+<p>图解：SMALL-STEP-IF 压入保存两个分支的 IF 帧，开始求值条件。</p>
+<p>当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖨</mi><mi>𝖥</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mo>•</mo><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{IF}(\bullet , e_2, e_3)</annotation></semantics></math>
+在栈上且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+是当前项时，机器按大步规则的要求，继续求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math>：</p>
+<figure>
+<img src="../assets/3.5-if-finish.png" alt="if-finish" />
+<figcaption aria-hidden="true">if-finish</figcaption>
+</figure>
+<p>图解：SMALL-STEP-IF-TRUE 与 SMALL-STEP-IF-FALSE 都会弹出 IF
+帧。当前值为 <code>#f</code> 时进入假分支，其余情况进入真分支。</p>
+<h2 id="p242-sequence">3.5.4 依次求值表达式的形式</h2>
+<p>求值表达式序列的形式（APPLY、LET 和 LETREC）采用与 SET 和 IF
+相同的想法：压入一个帧，其中的孔标明机器在等待什么。但因为序列中的值一次交付一个，规则更复杂。每种形式至少使用三类规则：</p>
+<ul>
+<li><p>每种形式都有一条用于它作为当前项出现时的规则。这条规则在第一个位置放入孔，将该形式变成一个帧。</p></li>
+<li><p>每种形式都有一条用于孔在序列中间时的规则。它用值填孔，再把孔移到序列的下一个位置。</p></li>
+<li><p>每种形式都有一条用于孔在序列最后位置时的规则。它收集整个序列，然后继续。</p></li>
+</ul>
+<p>此外，APPLY
+还有一条专门用于孔在第一个位置时的规则，因为那里是函数位置而不是实参位置，而函数需要特殊处理。</p>
+<h3 id="p243-application">函数应用</h3>
+<p>函数应用要做很多事。它的大步规则如下：</p>
+<figure>
+<img src="../assets/3.5-apply-big.png" alt="apply-big" />
+<figcaption aria-hidden="true">apply-big</figcaption>
+</figure>
+<p>图解：BIG-STEP-APPLYCLOSURE
+先求值函数表达式得到闭包，再依次求值各实参。为形参分配两两不同且不在初始存储定义域内的位置，扩展闭包环境和实参求值完成后的存储，然后求值函数体。</p>
+<p>把这条规则理解为“收集序列，然后继续”，它的工作方式如下：</p>
+<ul>
+<li><p>表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">e, e_1, \ldots, e_n</annotation></semantics></math>
+依次求值。</p></li>
+<li><p>当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值得到闭包
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mi>f</mi></msub><annotation encoding="application/x-tex">v_f</annotation></semantics></math>，实参求值得到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">v_1, \ldots, v_n</annotation></semantics></math>
+后，就在扩展
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\rho _c</annotation></semantics></math>
+得到的新环境中求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mi>f</mi></msub><annotation encoding="application/x-tex">v_f</annotation></semantics></math>
+的函数体。</p></li>
+</ul>
+<p>小步规则使用一个不变式求值序列：当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">e, e_1, \ldots, e_{i-1}</annotation></semantics></math>
+已求值，轮到开始求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+时，当前项是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>，栈顶保存帧
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖠</mi><mi>𝖯</mi><mi>𝖯</mi><mi>𝖫</mi><mi>𝖸</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mi>f</mi></msub><mo>,</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><mo>•</mo><mo>,</mo><msub><mi>e</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{APPLY}(v_f, v_1, \ldots , v_{i-1}, \bullet , e_{i+1}, \ldots , e_n)</annotation></semantics></math>。这里
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mi>f</mi></msub><annotation encoding="application/x-tex">v_f</annotation></semantics></math>
+是函数表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的值（预期是闭包或原语函数），<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">v_1, \ldots, v_{i-1}</annotation></semantics></math>
+是前
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">i-1</annotation></semantics></math>
+个实参的求值结果。当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+求值完成，留下当前项
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mi>i</mi></msub><annotation encoding="application/x-tex">v_i</annotation></semantics></math>
+时，孔向右移一个位置，在栈顶留下
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖠</mi><mi>𝖯</mi><mi>𝖯</mi><mi>𝖫</mi><mi>𝖸</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mi>f</mi></msub><mo>,</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>i</mi></msub><mo>,</mo><mo>•</mo><mo>,</mo><msub><mi>e</mi><mrow><mi>i</mi><mo>+</mo><mn>2</mn></mrow></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{APPLY}(v_f, v_1, \ldots , v_i, \bullet , e_{i+2}, \ldots , e_n)</annotation></semantics></math>：</p>
+<figure>
+<img src="../assets/3.5-apply-next.png" alt="apply-next" />
+<figcaption aria-hidden="true">apply-next</figcaption>
+</figure>
+<p>图解：SMALL-STEP-APPLY-NEXT-ARG：用已得到的实参值填孔，把孔向右移，并求值下一个实参。</p>
+<p>这条规则对应的转移，完成大步判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mi>i</mi></msub><mo>,</mo><mi>ρ</mi><mo>,</mo><msub><mi>σ</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mi>i</mi></msub><mo>,</mo><msub><mi>σ</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e_i, \rho , \sigma _{i-1}\rangle \Downarrow \langle v_i, \sigma _i\rangle</annotation></semantics></math>
+的右侧（其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><msub><mi>v</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">v = v_i</annotation></semantics></math>），并开始下一个判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>,</mo><mi>ρ</mi><mo>,</mo><msub><mi>σ</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>σ</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e_{i+1}, \rho , \sigma _i\rangle \Downarrow \langle v_{i+1}, \sigma _{i+1}\rangle</annotation></semantics></math>。如果孔在第一个（函数）位置，就应用一条十分相似的规则：</p>
+<figure>
+<img src="../assets/3.5-apply-first.png" alt="apply-first" />
+<figcaption aria-hidden="true">apply-first</figcaption>
+</figure>
+<p>图解：SMALL-STEP-APPLY-FIRST-ARG：保存函数位置的值，开始求值第一个实参。</p>
+<p>当函数应用作为当前表达式出现时，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖠</mi><mi>𝖯</mi><mi>𝖯</mi><mi>𝖫</mi><mi>𝖸</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{APPLY}(v, e_1, \ldots , e_n)</annotation></semantics></math>
+帧首次被压入栈中。函数位置的表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+成为新的当前项，即下一个要求值的项。</p>
+<figure>
+<img src="../assets/3.5-apply-start.png" alt="apply-start" />
+<figcaption aria-hidden="true">apply-start</figcaption>
+</figure>
+<p>图解：SMALL-STEP-APPLY
+把函数位置换成孔并压入所得帧，然后开始求值函数表达式。</p>
+<p>译注：原书上段把首次压栈的帧写成函数位置已有值。按图中规则，首次压栈时函数位置为孔。</p>
+<p>最后，所有实参都求值后，栈顶保存一个孔在最右端的 APPLY 帧；机器状态为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mi>n</mi></msub><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖠</mi><mi>𝖯</mi><mi>𝖯</mi><mi>𝖫</mi><mi>𝖸</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mi>f</mi></msub><mo>,</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>S</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle v_n, \rho , \sigma , \mathsf{APPLY}(v_f, v_1, \ldots , v_{n-1}, \bullet ) :: S\rangle</annotation></semantics></math>。现在怎么办？回看大步规则，最后一条小步规则必须实现大步判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mi>c</mi></msub><mo>,</mo><msub><mi>ρ</mi><mi>c</mi></msub><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mo>ℓ</mo><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mo>ℓ</mo><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>,</mo><msub><mi>σ</mi><mi>n</mi></msub><mo stretchy="false" form="prefix">{</mo><msub><mo>ℓ</mo><mn>1</mn></msub><mo>↦</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mo>ℓ</mo><mi>n</mi></msub><mo>↦</mo><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e_c, \rho _c\{x_1 \mapsto \ell _1, \ldots , x_n \mapsto \ell _n\}, \sigma _n\{\ell _1 \mapsto v_1, \ldots , \ell _n \mapsto v_n\}\rangle \Downarrow \langle v, \sigma &#39;\rangle</annotation></semantics></math>。把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>c</mi></msub><annotation encoding="application/x-tex">e_c</annotation></semantics></math>
+设为当前项很容易，但环境是另一回事。在新环境中求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>c</mi></msub><annotation encoding="application/x-tex">e_c</annotation></semantics></math>
+后，机器必须把环境恢复为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>。为了在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>c</mi></msub><annotation encoding="application/x-tex">e_c</annotation></semantics></math>
+执行期间保存
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>，抽象机将它以新帧
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho , \mathsf{CALL})</annotation></semantics></math>
+的形式压栈。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+是保存的环境，标记 CALL 说明为什么保存它。</p>
+<figure>
+<img src="../assets/3.5-apply-last.png" alt="apply-last" />
+<figcaption aria-hidden="true">apply-last</figcaption>
+</figure>
+<p>图解：SMALL-STEP-APPLY-LAST-ARG
+只适用于闭包。将形参绑定到彼此不同且尚未分配的位置，并在存储中写入对应的实参值。压栈保存调用者环境后，在扩展的闭包环境中求值函数体。</p>
+<p>译注：原图在起始状态用不带下标的存储记号，进入函数体时改用带下标的记号，规则内未另行说明两者的关系。此处进入函数体时使用的是实参求值完成后的存储，并写入形参对应的位置。</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>c</mi></msub><annotation encoding="application/x-tex">e_c</annotation></semantics></math>
+求值完成后，遇到栈上的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho , \mathsf{CALL})</annotation></semantics></math>，便恢复
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>：</p>
+<figure>
+<img src="../assets/3.5-restore-env.png" alt="restore-env" />
+<figcaption aria-hidden="true">restore-env</figcaption>
+</figure>
+<p>图解：SMALL-STEP-RESTORE-ENVIRONMENT 从 ENV
+帧取回环境，保留当前值和存储。<code>tag</code> 标记保存环境的原因。</p>
+<p>用日常语言说，环境在调用前压栈，在调用结束时弹出。这部分语义模拟真实语言的实际实现：环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+保存机器寄存器和局部变量，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho , \mathsf{CALL})</annotation></semantics></math>
+被称为“栈帧”（有时也称“活动记录”）。</p>
+<p>SMALL-STEP-APPLY-LAST-ARG 只在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mi>f</mi></msub><annotation encoding="application/x-tex">v_f</annotation></semantics></math>
+是闭包时适用。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mi>f</mi></msub><annotation encoding="application/x-tex">v_f</annotation></semantics></math>
+是原语函数时，要应用其他规则，例如：</p>
+<figure>
+<img src="../assets/3.5-apply-add.png" alt="apply-add" />
+<figcaption aria-hidden="true">apply-add</figcaption>
+</figure>
+<p>图解：SMALL-STEP-APPLYADD
+要求加法原语的两个实参均为数值。弹出应用帧，以两个实参的和为当前值。</p>
+<h3 id="p244-let">LET 表达式</h3>
+<p>LET 形式中也有表达式序列。在 µScheme+ 中，只有 LET 和 LETREC
+属于核心；LETSTAR 会被降低。与 APPLY 一样，LET
+依次求值表达式，构造新环境，并在其中求值主体。</p>
+<figure>
+<img src="../assets/3.5-let-big.png" alt="let-big" />
+<figcaption aria-hidden="true">let-big</figcaption>
+</figure>
+<p>图解：LET
+大步规则要求变量名互异，新位置也两两不同且不在初始存储的定义域内。依次在原环境中求值各右侧表达式，随后扩展环境以绑定变量，并将所得值写入新位置，再求值主体。</p>
+<p>LET 由以下小步规则实现：</p>
+<figure>
+<img src="../assets/3.5-let-small.png" alt="let-small" />
+<figcaption aria-hidden="true">let-small</figcaption>
+</figure>
+<p>图解：SMALL-STEP-NEXT-LET-EXP
+填入当前结果、移动孔并求值下一个右侧表达式。SMALL-STEP-LET
+要求变量名互异，并开始求值第一个右侧表达式。SMALL-STEP-LET-BODY
+分配互异的新位置并存入各右侧表达式的值，压入带 <code>NONCALL</code>
+标记的环境帧，再在扩展环境中求值主体。SMALL-STEP-RESTORE-LET-ENVIRONMENT
+从该帧恢复环境。</p>
+<p>译注：LET 大步规则的首个右侧表达式从带下标 <code>0</code>
+的存储开始，图中未把它与初始存储显式等同。小步的 LET-BODY
+在转移前后使用不同的存储记号，也在进入主体时改用带下标的最后一个值，未显式联结它与转移前的当前值。</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖭</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho , \mathsf{NONCALL})</annotation></semantics></math>
+帧与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho , \mathsf{CALL})</annotation></semantics></math>
+的行为相同，只有被控制运算符 <code>return</code> 查看时例外，如印刷页
+222 所示。</p>
+<p>LETREC 表达式与 LET 很相似，只是在求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">e_1, \ldots, e_n</annotation></semantics></math>
+<em>之前</em>，就把新分配的位置绑定到环境中。</p>
+<figure>
+<img src="../assets/3.5-letrec-big.png" alt="letrec-big" />
+<figcaption aria-hidden="true">letrec-big</figcaption>
+</figure>
+<p>图解：LETREC
+大步规则要求变量名和新位置各自两两不同，新位置不在原存储的定义域内，各右侧表达式均为
+LAMBDA。先扩展环境并用未指定值初始化这些位置，再在新环境中依次求值各右侧表达式。把所得值写入相应位置后，求值主体。</p>
+<p>LETREC 由相似的小步规则实现，先看这一条：</p>
+<figure>
+<img src="../assets/3.5-letrec-next.png" alt="letrec-next" />
+<figcaption aria-hidden="true">letrec-next</figcaption>
+</figure>
+<p>图解：SMALL-STEP-NEXT-LETREC-EXP：保存当前结果，移动孔，开始求值下一右侧表达式。</p>
+<p>同样，旧环境保存在引入新环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho &#39;</annotation></semantics></math>
+的那个转移中。对 LETREC 而言，这意味着进入 LETREC
+本身时保存，而不是进入主体时：</p>
+<figure>
+<img src="../assets/3.5-letrec-start-body.png" alt="letrec-start-body" />
+<figcaption aria-hidden="true">letrec-start-body</figcaption>
+</figure>
+<p>图解：SMALL-STEP-LETREC
+要求变量名和新位置各自两两不同，新位置不在原存储的定义域内，各右侧表达式均为
+LAMBDA。扩展环境并用未指定值初始化新位置后，压入保存旧环境的 NONCALL
+帧及等待第一个结果的 LETREC
+帧，然后求值第一个右侧表达式。SMALL-STEP-LETREC-BODY
+根据当前环境找出各位置，写入右侧表达式的结果。最后一个结果取自当前项，随后求值主体。</p>
+<h2 id="p245-control">3.5.5 检查栈的形式：LONG-LABEL、LONG-GOTO 和
+RETURN</h2>
+<p>终于来到控制运算符了！这些运算符不容易用大步语义描述。每个运算符携带一个表达式，开始时都把自身压栈，其中表达式的位置换成孔。该表达式成为当前项，等它归约为值，好戏才开始：</p>
+<ol type="1">
+<li><p>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖫</mi><mi>𝖠</mi><mi>𝖡</mi><mi>𝖤</mi><mi>𝖫</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mo>,</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{LONG\text{-}LABEL}(L, \bullet )</annotation></semantics></math>
+位于栈顶，它什么也不做——它只是给 LONG-GOTO
+标出目的地。弹出此帧，继续求值。</p></li>
+<li><p>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖦</mi><mi>𝖮</mi><mi>𝖳</mi><mi>𝖮</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mo>,</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{LONG\text{-}GOTO}(L, \bullet )</annotation></semantics></math>
+位于栈顶，它查看栈上紧邻的更旧一帧。如果那一帧是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖫</mi><mi>𝖮</mi><mi>𝖭</mi><mi>𝖦</mi><mtext mathvariant="normal">-</mtext><mi>𝖫</mi><mi>𝖠</mi><mi>𝖡</mi><mi>𝖤</mi><mi>𝖫</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mo>,</mo><mo>•</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{LONG\text{-}LABEL}(L, \bullet )</annotation></semantics></math>，LONG-GOTO
+就已抵达目的地。两个帧一起弹出。否则，丢弃下一帧，再检查之后更旧的一帧，继续求值。</p></li>
+<li><p>RETURN 的工作方式与 LONG-GOTO 类似，但目的地不是 LONG-LABEL
+帧，而是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho , \mathsf{CALL})</annotation></semantics></math>
+形式的帧。</p></li>
+</ol>
+<p>丢弃一部分栈称为<em>栈展开</em>。</p>
+<p>LONG-LABEL
+表达式将标号压栈并求值主体。它还将当前环境保存在标号正下方，以便控制转移之后能够正确恢复环境。</p>
+<figure>
+<img src="../assets/3.5-label.png" alt="label" />
+<figcaption aria-hidden="true">label</figcaption>
+</figure>
+<p>图解：LABEL 压入标号帧，在其下保存带 <code>NONCALL</code>
+标记的环境帧，然后求值主体。</p>
+<p>如果从未发生控制转移，LONG-LABEL 帧最终会到达栈顶，在那里被忽略。</p>
+<figure>
+<img src="../assets/3.5-label-unused.png" alt="label-unused" />
+<figcaption aria-hidden="true">label-unused</figcaption>
+</figure>
+<p>图解：LABEL-UNUSED：主体正常完成，弹出标号帧，保留当前值。</p>
+<p>LONG-LABEL 帧实际上用作 LONG-GOTO 的目标；LONG-GOTO
+先求值自身携带的表达式：</p>
+<figure>
+<img src="../assets/3.5-goto.png" alt="goto" />
+<figcaption aria-hidden="true">goto</figcaption>
+</figure>
+<p>图解：GOTO：压入带孔的跳转帧，求值携带的表达式。</p>
+<p>表达式求值后，LONG-GOTO 继续寻找匹配的标号。</p>
+<figure>
+<img src="../assets/3.5-goto-transfer.png" alt="goto-transfer" />
+<figcaption aria-hidden="true">goto-transfer</figcaption>
+</figure>
+<p>图解：GOTO-TRANSFER：紧邻的下一帧标号匹配时，弹出跳转帧与标号帧，保留传递的值。</p>
+<p>如果紧邻的更旧一帧不是标号
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>，LONG-GOTO
+就展开它：</p>
+<figure>
+<img src="../assets/3.5-goto-unwind.png" alt="goto-unwind" />
+<figcaption aria-hidden="true">goto-unwind</figcaption>
+</figure>
+<p>图解：GOTO-UNWIND
+在紧邻的下一帧并非目标标号帧时适用。丢弃这一帧，保留跳转帧并继续搜索。</p>
+<p>RETURN 与 LONG-GOTO 类似，但它寻找的是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖤</mi><mi>𝖭</mi><mi>𝖵</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mstyle mathvariant="sans-serif"><mi>𝖢</mi><mi>𝖠</mi><mi>𝖫</mi><mi>𝖫</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{ENV}(\rho &#39;, \mathsf{CALL})</annotation></semantics></math>
+形式的帧，而不是相应的 LONG-LABEL。</p>
+<figure>
+<img src="../assets/3.5-return.png" alt="return" />
+<figcaption aria-hidden="true">return</figcaption>
+</figure>
+<p>图解：RETURN
+先压栈保存带孔的返回帧，再求值携带的表达式。RETURN-TRANSFER 找到带
+<code>CALL</code>
+标记的环境帧时，弹出返回帧和环境帧，恢复环境。RETURN-UNWIND
+遇到其他帧时将它丢弃，接着向栈底查找。</p>
+<h2 id="p246-definitions">3.5.6 定义的求值规则</h2>
+<p>与第二章一样，判断形式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle d, \rho , \sigma \rangle \to \langle \rho &#39;, \sigma &#39;\rangle</annotation></semantics></math>
+表示在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+和存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+中求值定义
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>，结果是新环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho &#39;</annotation></semantics></math>
+与新存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma &#39;</annotation></semantics></math>。这个判断与第二章一样是大步判断。同样，DEFINE
+是通过 VAL 定义把函数名绑定到 LAMBDA
+表达式的语法糖，顶层表达式是绑定全局变量 <code>it</code> 的语法糖，因此
+DEFINE 与 EXP 的规则和第二章相同。但由于表达式的求值判断不同，VAL
+绑定的求值规则也不同，它们使用本章介绍的小步求值关系。</p>
+<p>VAL 形式的处理取决于其变量是否已经绑定在环境中。</p>
+<figure>
+<img src="../assets/3.5-define-big.png" alt="define-big" />
+<figcaption aria-hidden="true">define-big</figcaption>
+</figure>
+<p>图解：BIG-STEP-DEFINEOLDGLOBAL
+在名字已有绑定时适用，求值右侧后更新原位置，保留原环境。BIG-STEP-DEFINENEWGLOBAL
+为尚未绑定的名字分配存储中没有的位置，先扩展环境并将该位置初始化为未指定值，再通过
+SET 完成赋值，返回扩展后的环境和所得存储。</p>
+<p>这些规则的小步版本几乎相同，区别仅在横线上方：把大步判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e, \rho , \sigma \rangle \Downarrow \langle v, \sigma &#39;\rangle</annotation></semantics></math>
+换成小步求值关系的传递闭包
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="false" form="postfix">⟩</mo><msup><mo>→</mo><mo>*</mo></msup><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">[</mo><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e, \rho , \sigma , []\rangle \to^* \langle v, \rho &#39;, \sigma &#39;, []\rangle</annotation></semantics></math>。最终的值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+和存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma &#39;</annotation></semantics></math>
+用于横线下方，最终环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho &#39;</annotation></semantics></math>
+则被丢弃。（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho &#39;</annotation></semantics></math>
+与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+相同，是这一语义的一条元定理。）</p>
+<figure>
+<img src="../assets/3.5-define-small.png" alt="define-small" />
+<figcaption aria-hidden="true">define-small</figcaption>
+</figure>
+<p>图解：SMALL-STEP-DEFINEOLDGLOBAL 与 SMALL-STEP-DEFINENEWGLOBAL
+把横线上的求值判断改为从空栈到空栈的零步或多步转移。变量是否已有绑定及新位置的条件仍与大步规则对应。</p>
+<p>译注：原图中的新全局定义规则从扩展后的环境开始求值，前提的终止状态却写作扩展前的环境。按上文所述的元定理，该终止状态的环境应与求值开始时的环境一致。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="3.4.html" title="3.4 操作语义：降低到核心语言">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.6.html" title="3.6 解释器">下一章 →</a></nav>
+</main></body>
+</html>

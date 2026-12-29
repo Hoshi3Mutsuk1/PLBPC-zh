@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.7 标记压缩收集</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="4.6.html" title="4.6 收集器的调试">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.8.html" title="4.8 引用计数">下一章 →</a></nav>
+<p class="source">原 PDF 第 307-307 页 · 原书第 283 页</p>
+<h1 id="p307-mark-compact-collection">4.7 标记压缩收集</h1>
+<p>复制收集的一大优势是：通过把活对象移入目标空间，它能为分配腾出连续的空闲空间。<em>标记压缩收集</em>也能产生连续的空闲空间。与标记清扫收集器一样，标记压缩收集器会标记活对象；但它并不把回收的对象清扫到空闲链表中，而是移动活对象，消除它们之间的空隙，使空闲空间连成一片。移动活对象时，通常采用一种“滑动”算法，保持活对象在内存中的先后顺序。这种算法保留了可能影响赋值器性能的局部性特征。</p>
+<p>标记压缩收集在分配方面具有与复制收集器相同的好处：能从一块连续内存中快速分配对象。而且，它占用的空间更少。不过，由于它可能需要访问每个活对象两次——一次标记，一次压缩，因此它比复制收集或标记清扫收集都更耗时。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="4.6.html" title="4.6 收集器的调试">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.8.html" title="4.8 引用计数">下一章 →</a></nav>
+</main></body>
+</html>

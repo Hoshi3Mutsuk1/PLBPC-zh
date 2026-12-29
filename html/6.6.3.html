@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.6.3 多态的核心：量化类型</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="6.6.2.html" title="6.6.2 类型形成规则的替代：种类">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.4.html" title="6.6.4 Typed µScheme 的抽象语法、值与求值">下一章 →</a></nav>
+<p class="source">原 PDF 第 380-385 页 · 原书第 356、357、358、359、360、361 页</p>
+<h1 id="p380-quantified-types">6.6.3 多态的核心：量化类型</h1>
+<p>第二章有许多多态函数，其中最简单的函数之一是
+<code>length</code>。在（无类型的）µScheme 中定义的 <code>length</code>
+可以应用于任意值列表，而不论其元素是什么类型：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> length </span>(xs)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">if</span> (<span class="kw">null?</span> xs) <span class="dv">0</span> (<span class="op">+</span> <span class="dv">1</span> (<span class="kw">length</span> (<span class="kw">cdr</span> xs)))))</span></code></pre></div>
+<p>假设可以在 Typed Impcore 中定义
+<code>length</code>，它会具有什么类型？在 Typed Impcore 或 C
+这样的单态语言中，一个函数至多只能有一种类型，因此定义时必须指定元素类型。要把
+<code>length</code> 用于不同类型的列表，就需要不同的版本：</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> int </span>lengthI (<span class="op">[</span>xs : (<span class="kw">list</span> int)<span class="op">]</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">if</span> (<span class="kw">null?</span> xs) <span class="dv">0</span> (<span class="op">+</span> <span class="dv">1</span> (lengthI (<span class="kw">cdr</span> xs)))))</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> int </span>lengthB (<span class="op">[</span>xs : (<span class="kw">list</span> bool)<span class="op">]</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">if</span> (<span class="kw">null?</span> xs) <span class="dv">0</span> (<span class="op">+</span> <span class="dv">1</span> (lengthB (<span class="kw">cdr</span> xs)))))</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> int </span>lengthS (<span class="op">[</span>xs : (<span class="kw">list</span> sym)<span class="op">]</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">if</span> (<span class="kw">null?</span> xs) <span class="dv">0</span> (<span class="op">+</span> <span class="dv">1</span> (lengthS (<span class="kw">cdr</span> xs)))))</span></code></pre></div>
+<p>这种重复白费精力；除了类型之外，这些函数完全相同。但是，Typed Impcore
+的类型系统无法表达这样的意思：<code>length</code>
+适用于任何列表，与元素类型无关。要表达 <code>length</code>
+可以适用于任意元素类型这一点，就需要<em>类型变量</em>和<em>量化类型</em>。</p>
+<p>类型变量代表一个未知的类型；量化类型则允许用任意类型代换类型变量。本书用希腊字母
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+表示类型变量，用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+表示量化类型。例如，多态 <code>length</code> 函数的类型是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>α</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>α</mi><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mo>→</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle></mrow><annotation encoding="application/x-tex">\forall\alpha\, .\, \alpha\;\mathtt{list} \to \mathtt{int}</annotation></semantics></math>。在代码中使用希腊字母和数学符号可能不方便，因此在
+Typed µScheme 中，这个类型写作
+<code>(forall ['a] ((list 'a) -&gt; int))</code>。</p>
+<p><code>forall</code> 类型并不是函数类型；例如，<code>length</code>
+函数必须先经过<em>实例化</em>，才能用于布尔值列表。实例化
+<code>(@ length bool)</code> 会去掉 <code>length</code>
+类型开头的“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>α</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">\forall\alpha.</annotation></semantics></math>”，再在余下的部分中用
+<code>bool</code> 代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>。所得<em>实例</em>的类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mo>→</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle></mrow><annotation encoding="application/x-tex">\mathtt{bool}\;\mathtt{list} \to \mathtt{bool}</annotation></semantics></math>，用
+Typed µScheme 表示则是
+<code>((list bool) -&gt; int)</code>。这个实例可以应用于布尔值列表。</p>
+<blockquote>
+<p>编校注：上段代数记法的结果类型原书印为
+<code>bool</code>；依相邻具体语法及后续示例，应为 <code>int</code>。</p>
+</blockquote>
+<p>与 <code>lambda</code>
+一样，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+也是一种绑定构造，变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+有时称为<em>类型参数</em>。正如形式参数的名字一样，类型参数叫什么并不重要；例如，<code>length</code>
+函数的类型也可以写成
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>β</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>β</mi><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mo>→</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle></mrow><annotation encoding="application/x-tex">\forall\beta\, .\, \beta\;\mathtt{list} \to \mathtt{int}</annotation></semantics></math>，含义不变。这是因为量化类型的含义，取决于去掉量词并对绑定的类型变量作代换时，它表现出的行为。</p>
+<h2 id="p381-kinding">种类规则与表示</h2>
+<p>在抽象语法中，类型变量和量化类型用 <code>TYVAR</code> 和
+<code>FORALL</code> 表示。与 <code>TYCON</code> 和 <code>CONAPP</code>
+一样，<code>TYVAR</code> 和 <code>FORALL</code>
+也受种类规则约束。（种类系统取代了 Typed Impcore
+中的类型形成规则；请记住那句口号：“正如类型对项分类，种类对类型分类。”）</p>
+<p>类型变量的种类与类型构造器的种类一样，都在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>
+中查找。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>α</mi><mo>∈</mo><mo>dom</mo><mi>Δ</mi></mrow><mrow><mi>Δ</mi><mo>⊢</mo><mo>TYVAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mi>Δ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">KindIntroVar</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\alpha \in \operatorname{dom}\Delta}
+     {\Delta \vdash \operatorname{TYVAR}(\alpha) :: \Delta(\alpha)}
+\quad (\text{KindIntroVar})
+</annotation></semantics></math></p>
+<p>量化类型的种类总是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math>，而
+<code>FORALL</code> 量词只能用于种类为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math>
+的类型。在 <code>FORALL</code>
+的主体内，被量化的变量代表类型。因此在推导线之上，要把它们以种类
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">*</annotation></semantics></math>
+引入种类环境。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Δ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>1</mn></msub><mo>:</mo><mo>:</mo><mo>*</mo><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo>:</mo><mo>:</mo><mo>*</mo><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>τ</mi><mo>:</mo><mo>:</mo><mo>*</mo></mrow><mrow><mi>Δ</mi><mo>⊢</mo><mo>FORALL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mo>:</mo><mo>*</mo></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">KindAll</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Delta\{\alpha_1 :: *,\ldots,\alpha_n :: *\} \vdash \tau :: *}
+     {\Delta \vdash \operatorname{FORALL}(\langle\alpha_1,\ldots,\alpha_n\rangle,\tau) :: *}
+\quad (\text{KindAll})
+</annotation></semantics></math></p>
+<p>在某些多态类型系统中，包括函数式语言 Haskell
+的类型系统，类型变量也可以具有其他种类。</p>
+<p>在 Typed µScheme 中，每个类型都用类型层表达式来书写（即第 353 页图
+6.3 中的非终结符 <em>type-exp</em>）。在解释器中，类型层表达式用 ML 类型
+<code>tyex</code> 的值来表示；其形式不仅包括 <code>TYVAR</code> 和
+<code>FORALL</code>，还包括 <code>TYCON</code>、<code>CONAPP</code>
+以及一种函数类型形式。</p>
+<p><strong>357a.</strong> ⟨types for Typed µScheme 357a⟩≡　(S405a) 381a
+▷</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> tyex = TYCON  <span class="kw">of</span> name                  <span class="co">(* type constructor *)</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>              | CONAPP <span class="kw">of</span> tyex * tyex <span class="dt">list</span>      <span class="co">(* type-level application *)</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>              | FUNTY  <span class="kw">of</span> tyex <span class="dt">list</span> * tyex      <span class="co">(* function type *)</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>              | FORALL <span class="kw">of</span> name <span class="dt">list</span> * tyex      <span class="co">(* quantified type *)</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>              | TYVAR  <span class="kw">of</span> name                  <span class="co">(* type variable *)</span></span></code></pre></div>
+<p>尽管并非每个 <code>tyex</code>
+都表示一个良构类型，但除非需要严格区分，把它们统称为“类型”更方便。上述代码注释依次说明：类型构造器、类型层应用、函数类型、量化类型、类型变量。</p>
+<p>下面这些与列表有关的多态函数和值，其类型都是良构类型；这里用具体语法书写：</p>
+<p><strong>357b.</strong> ⟨transcript 357b⟩≡　358a ▷</p>
+<pre class="text"><code>-&gt; length
+&lt;function&gt; : (forall [&#39;a] ((list &#39;a) -&gt; int))
+-&gt; cons
+&lt;function&gt; : (forall [&#39;a] (&#39;a (list &#39;a) -&gt; (list &#39;a)))
+-&gt; car
+&lt;function&gt; : (forall [&#39;a] ((list &#39;a) -&gt; &#39;a))
+-&gt; cdr
+&lt;function&gt; : (forall [&#39;a] ((list &#39;a) -&gt; (list &#39;a)))
+-&gt; &#39;()
+() : (forall [&#39;a] (list &#39;a))</code></pre>
+<p>多态并不限于函数：空列表虽然不是函数，也具有量化类型。</p>
+<p>上述带括号的前缀语法易于解析，也容易理解，但读起来并不那么方便。因此，我还使用一种代数记法：用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
+表示类型构造器，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+表示类型变量，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+表示类型。类型构造器的应用遵循 ML
+的后缀惯例，函数构造器则使用专门的记法：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>:</mo><mo>:=</mo><mi>μ</mi><mo>∣</mo><mi>α</mi><mo>∣</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>τ</mi><mo>∣</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>τ</mi><mo>∣</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\tau ::= \mu \mid \alpha \mid (\tau_1,\ldots,\tau_n)\;\tau
+\mid \forall\alpha_1,\ldots,\alpha_n\, .\,\tau
+\mid \tau_1\times\cdots\times\tau_n\to\tau.
+</annotation></semantics></math></p>
+<h2 id="p382-instantiation">实例化</h2>
+<p>使用这种专门记法，<code>length</code>、<code>cons</code>、<code>car</code>、<code>cdr</code>
+和 <code>'()</code> 的类型写作：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚎</mi><mi>𝚗</mi><mi>𝚐</mi><mi>𝚝</mi><mi>𝚑</mi></mstyle></mtd><mtd columnalign="left"><mo>:</mo><mo>∀</mo><mi>α</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>α</mi><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mo>→</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle></mtd></mtr><mtr><mtd columnalign="right"><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚘</mi><mi>𝚗</mi><mi>𝚜</mi></mstyle></mtd><mtd columnalign="left"><mo>:</mo><mo>∀</mo><mi>α</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>α</mi><mo>×</mo><mi>α</mi><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mo>→</mo><mi>α</mi><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle></mtd></mtr><mtr><mtd columnalign="right"><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚊</mi><mi>𝚛</mi></mstyle></mtd><mtd columnalign="left"><mo>:</mo><mo>∀</mo><mi>α</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>α</mi><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mo>→</mo><mi>α</mi></mtd></mtr><mtr><mtd columnalign="right"><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚍</mi><mi>𝚛</mi></mstyle></mtd><mtd columnalign="left"><mo>:</mo><mo>∀</mo><mi>α</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>α</mi><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mo>→</mo><mi>α</mi><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle></mtd></mtr><mtr><mtd columnalign="right"><mstyle mathvariant="monospace"><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="true" form="postfix">)</mo></mrow></mstyle></mtd><mtd columnalign="left"><mo>:</mo><mo>∀</mo><mi>α</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>α</mi><mspace width="0.278em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\mathtt{length}&amp;: \forall\alpha\, .\,\alpha\;\mathtt{list}\to\mathtt{int}\\
+\mathtt{cons}&amp;: \forall\alpha\, .\,\alpha\times\alpha\;\mathtt{list}\to\alpha\;\mathtt{list}\\
+\mathtt{car}&amp;: \forall\alpha\, .\,\alpha\;\mathtt{list}\to\alpha\\
+\mathtt{cdr}&amp;: \forall\alpha\, .\,\alpha\;\mathtt{list}\to\alpha\;\mathtt{list}\\
+\mathtt{&#39;()}&amp;: \forall\alpha\, .\,\alpha\;\mathtt{list}
+\end{aligned}
+</annotation></semantics></math></p>
+<p>具有量化类型的函数（或其他值）必须先<em>实例化</em>，才能使用。实例化确定每个绑定类型变量代表什么类型。对多态表达式作实例化，使用带
+<code>@</code>
+符号的语法形式，其中给出待实例化的表达式，以及用来代换每个绑定类型变量的类型。实例化产生一个<em>实例</em>。实例化操作及所得实例都可以用英语单词“at”来读，例如“length
+at integer”（<code>length</code>
+在整数类型处的实例），适用于下面这些例子：<a href="#fn1"
+class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<p><strong>358a.</strong> ⟨transcript 357b⟩+≡　◁ 357b 358b ▷</p>
+<pre class="text"><code>-&gt; (val length-at-int [@ length int])
+length-at-int : ((list int) -&gt; int)
+-&gt; (val cons-at-bool [@ cons bool])
+cons-at-bool : (bool (list bool) -&gt; (list bool))
+-&gt; pair
+&lt;function&gt; : (forall [&#39;a &#39;b] (&#39;a &#39;b -&gt; (pair &#39;a &#39;b)))
+-&gt; (val car-at-pair [@ car (pair sym int)])
+car-at-pair : ((list (pair sym int)) -&gt; (pair sym int))
+-&gt; (val cdr-at-sym [@ cdr sym])
+cdr-at-sym : ((list sym) -&gt; (list sym))
+-&gt; (val empty-at-int [@ &#39;() int])
+() : (list int)</code></pre>
+<p>在每种情况下，实例的类型都是在 <code>forall</code>
+中，用给出的各个类型参数<em>代换</em>相应的类型变量而得到的。每个实例都是单态的；如果它具有箭头类型，就可以应用于值。</p>
+<p><strong>358b.</strong> ⟨transcript 357b⟩+≡　◁ 358a 358c ▷</p>
+<pre class="text"><code>-&gt; (length-at-int &#39;(1 4 9 16 25))
+5 : int
+-&gt; (cons-at-bool #t &#39;(#f #f))
+(#t #f #f) : (list bool)
+-&gt; (car-at-pair ([@ cons (pair sym int)]
+                       ([@ pair sym int] &#39;Office 231)
+                       [@ &#39;() (pair sym int)]))
+(Office . 231) : (pair sym int)
+-&gt; (cdr-at-sym &#39;(a b c d))
+(b c d) : (list sym)</code></pre>
+<p>要得到所需的实例，需要思考和练习。一个常见错误是：实例化时，把期望实例具有的类型作为代换进去的类型。如果想要类型为
+<code>((list bool) -&gt; int)</code> 的函数，就应把 <code>length</code>
+在 <code>bool</code> 处实例化。如果改为把 <code>length</code> 在所需类型
+<code>((list bool) -&gt; int)</code>
+处实例化，实例就不会具有你期望的类型：</p>
+<p><strong>358c.</strong> ⟨transcript 357b⟩+≡　◁ 358b 359a ▷</p>
+<pre class="text"><code>-&gt; (val useless-length [@ length ((list bool) -&gt; int)])
+useless-length : ((list ((list bool) -&gt; int)) -&gt; int)</code></pre>
+<p>像 <code>useless-length</code>
+这样的函数，其类型本身没有问题，却不能用来求布尔值列表的长度。</p>
+<p><strong>359a.</strong> ⟨transcript 357b⟩+≡　◁ 358c 362 ▷</p>
+<pre class="text"><code>-&gt; (useless-length &#39;(#t #f #f))
+type error: function useless-length of type ...
+-&gt; [@ length bool]
+&lt;function&gt; : ((list bool) -&gt; int)
+-&gt; ([@ length bool] &#39;(#t #f #f))
+3 : int</code></pre>
+<p>正如 <code>car-at-pair</code> 的例子和最后两个 <code>length</code>
+的例子所示，实例不必命名，可以直接使用。</p>
+<h2 id="p383-type-abstraction">引入多态值</h2>
+<p>实例化形式 <code>@</code>
+使你能够<em>使用</em>多态值；它是量化类型的消去形式。要<em>创建</em>多态值，则需要引入形式。在
+Typed µScheme 中，引入形式使用 <code>type-lambda</code>
+书写，有时称为<em>类型抽象</em>。例如，我用 <code>type-lambda</code>
+定义多态函数 <code>list1</code>、<code>list2</code> 和
+<code>list3</code>。</p>
+<p><strong>359b.</strong> ⟨predefined Typed µScheme functions
+359b⟩≡　359c ▷</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(val list1 (type-lambda <span class="op">[</span>&#39;a<span class="op">]</span> (<span class="kw">lambda</span> (<span class="op">[</span>x : &#39;a<span class="op">]</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>                                  (<span class="op">[</span>@ <span class="kw">cons</span> &#39;a<span class="op">]</span> x <span class="op">[</span>@ &#39;() &#39;a<span class="op">]</span>))))</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>(val list2 (type-lambda <span class="op">[</span>&#39;a<span class="op">]</span> (<span class="kw">lambda</span> (<span class="op">[</span>x : &#39;a<span class="op">]</span> <span class="op">[</span>y : &#39;a<span class="op">]</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>                                  (<span class="op">[</span>@ <span class="kw">cons</span> &#39;a<span class="op">]</span> x (<span class="op">[</span>@ list1 &#39;a<span class="op">]</span> y)))))</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>(val list3 (type-lambda <span class="op">[</span>&#39;a<span class="op">]</span> (<span class="kw">lambda</span> (<span class="op">[</span>x : &#39;a<span class="op">]</span> <span class="op">[</span>y : &#39;a<span class="op">]</span> <span class="op">[</span>z : &#39;a<span class="op">]</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>                                  (<span class="op">[</span>@ <span class="kw">cons</span> &#39;a<span class="op">]</span> x (<span class="op">[</span>@ list2 &#39;a<span class="op">]</span> y z)))))</span></code></pre></div>
+<p>另一个例子是，用 <code>type-lambda</code>
+定义第二章中的一些高阶函数。它们的类型如下：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mstyle mathvariant="monospace"><mi>𝚘</mi></mstyle></mtd><mtd columnalign="left"><mo>:</mo><mo>∀</mo><mi>α</mi><mo>,</mo><mi>β</mi><mo>,</mo><mi>γ</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>β</mi><mo>→</mo><mi>γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>×</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>→</mo><mi>β</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>→</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>→</mo><mi>γ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚞</mi><mi>𝚛</mi><mi>𝚛</mi><mi>𝚢</mi></mstyle></mtd><mtd columnalign="left"><mo>:</mo><mo>∀</mo><mi>α</mi><mo>,</mo><mi>β</mi><mo>,</mo><mi>γ</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>×</mo><mi>β</mi><mo>→</mo><mi>γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>→</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>→</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>β</mi><mo>→</mo><mi>γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mstyle mathvariant="monospace"><mi>𝚞</mi><mi>𝚗</mi><mi>𝚌</mi><mi>𝚞</mi><mi>𝚛</mi><mi>𝚛</mi><mi>𝚢</mi></mstyle></mtd><mtd columnalign="left"><mo>:</mo><mo>∀</mo><mi>α</mi><mo>,</mo><mi>β</mi><mo>,</mo><mi>γ</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>→</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>β</mi><mo>→</mo><mi>γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>→</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>×</mo><mi>β</mi><mo>→</mo><mi>γ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\mathtt{o}&amp;: \forall\alpha,\beta,\gamma\, .\,(\beta\to\gamma)\times(\alpha\to\beta)\to(\alpha\to\gamma)\\
+\mathtt{curry}&amp;: \forall\alpha,\beta,\gamma\, .\,(\alpha\times\beta\to\gamma)\to(\alpha\to(\beta\to\gamma))\\
+\mathtt{uncurry}&amp;: \forall\alpha,\beta,\gamma\, .\,(\alpha\to(\beta\to\gamma))\to(\alpha\times\beta\to\gamma)
+\end{aligned}
+</annotation></semantics></math></p>
+<p>它们的实现只用到 <code>type-lambda</code>、<code>lambda</code>
+和函数应用：</p>
+<p><strong>359c.</strong> ⟨predefined Typed µScheme functions 359b⟩+≡　◁
+359b 359d ▷</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(val o (type-lambda <span class="op">[</span>&#39;a &#39;b &#39;c<span class="op">]</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">lambda</span> (<span class="op">[</span>f : (&#39;b -&gt; &#39;c)<span class="op">]</span> <span class="op">[</span>g : (&#39;a -&gt; &#39;b)<span class="op">]</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>        (<span class="kw">lambda</span> (<span class="op">[</span>x : &#39;a<span class="op">]</span>) (f (g x))))))</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>(val curry (type-lambda <span class="op">[</span>&#39;a &#39;b &#39;c<span class="op">]</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>   (<span class="kw">lambda</span> (<span class="op">[</span>f : (&#39;a &#39;b -&gt; &#39;c)<span class="op">]</span>)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>        (<span class="kw">lambda</span> (<span class="op">[</span>x : &#39;a<span class="op">]</span>) (<span class="kw">lambda</span> (<span class="op">[</span>y : &#39;b<span class="op">]</span>) (f x y))))))</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>(val uncurry (type-lambda <span class="op">[</span>&#39;a &#39;b &#39;c<span class="op">]</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>   (<span class="kw">lambda</span> (<span class="op">[</span>f : (&#39;a -&gt; (&#39;b -&gt; &#39;c))<span class="op">]</span>)</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>        (<span class="kw">lambda</span> (<span class="op">[</span>x : &#39;a<span class="op">]</span> <span class="op">[</span>y : &#39;b<span class="op">]</span>) ((f x) y)))))</span></code></pre></div>
+<p>其他一些高阶函数不仅是多态的，而且还是递归的。定义这类函数，要在
+<code>type-lambda</code>（用于多态）内部嵌套
+<code>letrec</code>（用于递归）。</p>
+<p><strong>359d.</strong> ⟨predefined Typed µScheme functions 359b⟩+≡　◁
+359c 360a ▷</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(val <span class="kw">length</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  (type-lambda <span class="op">[</span>&#39;a<span class="op">]</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">letrec</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>         <span class="op">[</span>(<span class="op">[</span>length-mono : ((<span class="kw">list</span> &#39;a) -&gt; int)<span class="op">]</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>              (<span class="kw">lambda</span> (<span class="op">[</span>xs : (<span class="kw">list</span> &#39;a)<span class="op">]</span>)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>                (<span class="kw">if</span> (<span class="op">[</span>@ <span class="kw">null?</span> &#39;a<span class="op">]</span> xs)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>                    <span class="dv">0</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>                    (<span class="op">+</span> <span class="dv">1</span> (length-mono (<span class="op">[</span>@ <span class="kw">cdr</span> &#39;a<span class="op">]</span> xs))))))<span class="op">]</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>         length-mono)))</span></code></pre></div>
+<p>内部函数叫作 <code>length-mono</code>，因为它与任何由
+<code>lambda</code> 引入的值一样，都是单态的，只处理给定元素类型
+<code>'a</code> 的列表：递归调用 <code>length-mono</code>
+<em>不需要</em>实例化。</p>
+<p>每个既多态又递归的函数都采用相同模式定义：从 <code>val</code> 到
+<code>type-lambda</code>，再到 <code>letrec</code>。另一个例子是
+reverse-append 函数的显式类型版本：</p>
+<p><strong>360a.</strong> ⟨predefined Typed µScheme functions 359b⟩+≡　◁
+359d 360b ▷</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(val revapp</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  (type-lambda <span class="op">[</span>&#39;a<span class="op">]</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">letrec</span> <span class="op">[</span>(<span class="op">[</span>revapp-mono : ((<span class="kw">list</span> &#39;a) (<span class="kw">list</span> &#39;a) -&gt; (<span class="kw">list</span> &#39;a))<span class="op">]</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>                    (<span class="kw">lambda</span> (<span class="op">[</span>xs : (<span class="kw">list</span> &#39;a)<span class="op">]</span> <span class="op">[</span>ys : (<span class="kw">list</span> &#39;a)<span class="op">]</span>)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>                      (<span class="kw">if</span> (<span class="op">[</span>@ <span class="kw">null?</span> &#39;a<span class="op">]</span> xs)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>                        ys</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>                        (revapp-mono (<span class="op">[</span>@ <span class="kw">cdr</span> &#39;a<span class="op">]</span> xs)</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>                                     (<span class="op">[</span>@ <span class="kw">cons</span> &#39;a<span class="op">]</span> (<span class="op">[</span>@ <span class="kw">car</span> &#39;a<span class="op">]</span> xs) ys)))))<span class="op">]</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>        revapp-mono)))</span></code></pre></div>
+<p>再看一个例子，<code>filter</code> 定义如下：</p>
+<p><strong>360b.</strong> ⟨predefined Typed µScheme functions 359b⟩+≡　◁
+360a 360c ▷</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(val <span class="kw">filter</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  (type-lambda (&#39;a)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">letrec</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>(<span class="op">[</span>filter-mono : ((&#39;a -&gt; bool) (<span class="kw">list</span> &#39;a) -&gt; (<span class="kw">list</span> &#39;a))<span class="op">]</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>             (<span class="kw">lambda</span> (<span class="op">[</span>p? : (&#39;a -&gt; bool)<span class="op">]</span> <span class="op">[</span>xs : (<span class="kw">list</span> &#39;a)<span class="op">]</span>)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>               (<span class="kw">if</span> (<span class="op">[</span>@ <span class="kw">null?</span> &#39;a<span class="op">]</span> xs)</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>                    <span class="op">[</span>@ &#39;() &#39;a<span class="op">]</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>                    (<span class="kw">if</span> (p? (<span class="op">[</span>@ <span class="kw">car</span> &#39;a<span class="op">]</span> xs))</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>                        (<span class="op">[</span>@ <span class="kw">cons</span> &#39;a<span class="op">]</span> (<span class="op">[</span>@ <span class="kw">car</span> &#39;a<span class="op">]</span> xs)</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>                                       (filter-mono p? (<span class="op">[</span>@ <span class="kw">cdr</span> &#39;a<span class="op">]</span> xs)))</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>                        (filter-mono p? (<span class="op">[</span>@ <span class="kw">cdr</span> &#39;a<span class="op">]</span> xs))))))<span class="op">]</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>       filter-mono)))</span></code></pre></div>
+<p><code>map</code> 也类似：</p>
+<p><strong>360c.</strong> ⟨predefined Typed µScheme functions 359b⟩+≡　◁
+360b</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(val map</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  (type-lambda (&#39;a &#39;b)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">letrec</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>       <span class="op">[</span>(<span class="op">[</span>map-mono : ((&#39;a -&gt; &#39;b) (<span class="kw">list</span> &#39;a) -&gt; (<span class="kw">list</span> &#39;b))<span class="op">]</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>             (<span class="kw">lambda</span> (<span class="op">[</span>f : (&#39;a -&gt; &#39;b)<span class="op">]</span> <span class="op">[</span>xs : (<span class="kw">list</span> &#39;a)<span class="op">]</span>)</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>                (<span class="kw">if</span> (<span class="op">[</span>@ <span class="kw">null?</span> &#39;a<span class="op">]</span> xs)</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>                     <span class="op">[</span>@ &#39;() &#39;b<span class="op">]</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>                     (<span class="op">[</span>@ <span class="kw">cons</span> &#39;b<span class="op">]</span> (f (<span class="op">[</span>@ <span class="kw">car</span> &#39;a<span class="op">]</span> xs))</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>                                    (map-mono f (<span class="op">[</span>@ <span class="kw">cdr</span> &#39;a<span class="op">]</span> xs))))))<span class="op">]</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>       map-mono)))</span></code></pre></div>
+<p>这些例子表明，显式类型和多态会带来书写上的负担。牺牲少许表达能力，就可以通过<em>类型推断</em>消除这种负担，如
+nano-ML（第七章）所做的那样。也可以一次实例化整个模块来减轻负担，如
+Molecule（第九章）所做的那样。</p>
+<p>本节的要点是：多态类型系统中最根本的新思想是<em>量化类型</em>。它有自己专用的语法：<code>forall</code>
+用于形成量化类型，<code>type-lambda</code>
+用于引入量化类型，<code>@</code>
+用于消去量化类型。本章余下部分将展示如何把量化类型与 µScheme
+结合起来，得到 Typed µScheme。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"
+role="doc-endnote"><p>实例化也称为<em>类型应用</em>。它与函数应用有着深刻联系。实例化通过对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+绑定的类型变量作代换来定义。而在 Alonzo Church
+的程序设计语言基础理论——lambda 演算中，函数应用则通过对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+绑定的项变量作代换来定义。<a href="#fnref1" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="6.6.2.html" title="6.6.2 类型形成规则的替代：种类">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.4.html" title="6.6.4 Typed µScheme 的抽象语法、值与求值">下一章 →</a></nav>
+</main></body>
+</html>

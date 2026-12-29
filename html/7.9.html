@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7.9 练习</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="7.8.html" title="7.8 小结">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><span class="nav-button" aria-disabled="true">下一章 →</span></nav>
+<p class="source">原 PDF 第 467-478 页 · 原书第 443、444、445、446、447、448、449、450、451、452、453、454 页</p>
+<h1 id="p467-exercises">7.9 练习</h1>
+<p>表 7.4 汇总了这些练习。我喜欢其中的许多题，不过类型推断是重头戏。</p>
+<ul>
+<li>练习 18 和 19（第 448、449
+页）要求实现约束求解器，并完成类型推断的实现。在着手实现约束求解器之前，我建议先做练习
+12 和 16，它们会帮助你正确求解合取约束。</li>
+<li>练习 1 和 5 能让你深入理解类型系统的性质。</li>
+<li>练习 21 至 23 要求扩展 nano-ML。其中，练习
+21（序对原语）可能最容易，而且很实用。不过，练习 22 能给 nano-ML
+程序员带来最令人满意的好处。</li>
+</ul>
+<p><strong>表 7.4：全部练习及最相关小节的概要</strong></p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>练习</th>
+<th>小节</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>第 5 章</td>
+<td>利用类型推断得到具有不寻常类型的项。</td>
+</tr>
+<tr class="even">
+<td>2 至 4</td>
+<td>7.4.3</td>
+<td>代换：理解幂等性；确认实现的性质；代换保持约束的满足性（§7.5.3）。</td>
+</tr>
+<tr class="odd">
+<td>5 至 7</td>
+<td>7.4</td>
+<td>主类型：等价性、在等价意义下的唯一性。类型方案的最一般实例。</td>
+</tr>
+<tr class="even">
+<td>8 至 11</td>
+<td>7.4、7.5</td>
+<td>编写基于约束的规则；规则的推论。</td>
+</tr>
+<tr class="odd">
+<td>12 至 15</td>
+<td>7.5.3</td>
+<td>约束：合取的可解性、求解器规则的可靠性。</td>
+</tr>
+<tr class="even">
+<td>16 至 20</td>
+<td>7.5、7.6</td>
+<td>约束求解和类型推断的实现。</td>
+</tr>
+<tr class="odd">
+<td>21 至 23</td>
+<td>7.6</td>
+<td>扩展 nano-ML：序对、列表构造形式、可变引用单元。</td>
+</tr>
+<tr class="even">
+<td>24 和 25</td>
+<td>7.6</td>
+<td>改进错误消息；把无类型 nano-ML 项精化为 Typed µScheme 项。</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="p468-short-questions">7.9.1 提取练习及其他简答题</h2>
+<p>A. 在 lambda 演算中，Church 数的后继函数的类型是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mo>∀</mo><mi>α</mi><mi>.</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>→</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>→</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>→</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>→</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>∀</mo><mi>α</mi><mi>.</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>→</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>→</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>→</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(\forall\alpha.(\alpha\to\alpha)\to(\alpha\to\alpha))\to(\forall\alpha.(\alpha\to\alpha)\to(\alpha\to\alpha))</annotation></semantics></math>。这个类型在
+Typed µScheme 中合法，种类为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>*</mo><annotation encoding="application/x-tex">\ast</annotation></semantics></math>，但它不是合法的
+Hindley–Milner 类型。为什么？</p>
+<p>B. 在 Typed µScheme 中，程序员可以使用以 <code>@</code>
+运算符书写的实例化形式，将任何表达式实例化。在 nano-ML
+中，实例化自动完成。哪些语法形式会自动实例化？</p>
+<p>C. 为确保类型良构，Typed µScheme 使用了种类系统。nano-ML
+为什么不需要这样的系统？</p>
+<p>D.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+是什么样的东西？<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+可以应用于什么？</p>
+<p>E. 把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+应用于类型构造器
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>，可能得到哪些结果？</p>
+<p>F. 举一个不幂等的代换的例子。</p>
+<p>G. 函数类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle><mo>×</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle><mo>→</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle></mrow><annotation encoding="application/x-tex">\mathtt{int}\times\mathtt{int}\to\mathtt{int}</annotation></semantics></math>
+打印为 <code>(int int -&gt; int)</code>。它在 nano-ML
+解释器中如何表示？</p>
+<p>H. 非确定性的类型规则 VAR 包含判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≤</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">\tau\leq\sigma</annotation></semantics></math>。这个判断是什么意思？给定某个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>，如果想得到满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≤</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">\tau\leq\sigma</annotation></semantics></math>
+的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>，必须如何构造这样的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>？</p>
+<p>I. 假设
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+中唯一的绑定是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mi>f</mi><mo>↦</mo><mo>∀</mo><mi>α</mi><mi>.</mi><mi>α</mi><mo>→</mo><mi>β</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{f\mapsto\forall\alpha.\alpha\to\beta\}</annotation></semantics></math>。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+有哪些自由类型变量？</p>
+<p>J. 如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sigma=\operatorname{generalize}(\tau,A)</annotation></semantics></math>
+且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>
+为空，那么关于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+的自由类型变量，我们知道什么？</p>
+<p>K. 在非确定性类型系统中，项 <code>(lambda (x y) x)</code>
+是否具有类型 <code>(int int -&gt; int)</code>？</p>
+<p>L. <code>(lambda (x y) x)</code> 的主类型（或主类型方案）是什么？</p>
+<p>M. 在初始基中，应赋予原语函数“<code>null?</code>”什么主类型方案？</p>
+<p>N. 代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mn>1</mn></msub><mo>∘</mo><msub><mi>θ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\theta_1\circ\theta_2</annotation></semantics></math>
+与代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mn>2</mn></msub><mo>∘</mo><msub><mi>θ</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">\theta_2\circ\theta_1</annotation></semantics></math>
+有什么区别（如果有的话）？</p>
+<p>O. 约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>∧</mo><msub><mi>C</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">C_1\land C_2</annotation></semantics></math>
+与约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>2</mn></msub><mo>∧</mo><msub><mi>C</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">C_2\land C_1</annotation></semantics></math>
+有什么区别（如果有的话）？</p>
+<p>P. 约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>1</mn></msub><mo>∼</mo><msub><mi>τ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\tau_1\sim\tau_2</annotation></semantics></math>
+与约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>2</mn></msub><mo>∼</mo><msub><mi>τ</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">\tau_2\sim\tau_1</annotation></semantics></math>
+有什么区别（如果有的话）？</p>
+<p>Q.
+对于类型推断，我为什么建议不要实现显式代换方法？哪一条类型规则能作为例子，说明这种方法的困难？</p>
+<p>R. 约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>∼</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle></mrow><annotation encoding="application/x-tex">\alpha\sim\mathtt{bool}</annotation></semantics></math>
+能被满足吗？若能，由什么代换满足？约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>×</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle><mo>∼</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle><mo>×</mo><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha\times\mathtt{int}\sim\mathtt{bool}\times\alpha</annotation></semantics></math>
+呢？约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>×</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚗</mi><mi>𝚝</mi></mstyle><mo>∼</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle><mo>×</mo><mi>β</mi></mrow><annotation encoding="application/x-tex">\alpha\times\mathtt{int}\sim\mathtt{bool}\times\beta</annotation></semantics></math>
+呢？</p>
+<p>S. 若要使约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>∼</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>→</mo><msub><mi>τ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\tau\sim\tau_1\to\tau_2</annotation></semantics></math>
+被满足，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+必须具有什么形式？</p>
+<p>T. 如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\theta_1</annotation></semantics></math>
+解出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\theta_2</annotation></semantics></math>
+解出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>2</mn></msub><annotation encoding="application/x-tex">C_2</annotation></semantics></math>，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mn>2</mn></msub><mo>∘</mo><msub><mi>θ</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">\theta_2\circ\theta_1</annotation></semantics></math>
+是否解出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>∧</mo><msub><mi>C</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">C_1\land C_2</annotation></semantics></math>？</p>
+<p>U. 求解形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>∧</mo><msub><mi>C</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">C_1\land C_2</annotation></semantics></math>
+的约束的算法是什么？</p>
+<p>V. 在解释器中，为什么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+的表示与第 6 章中的表示不同？</p>
+<p>W. 给定约束列表
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">C_1,\ldots,C_n</annotation></semantics></math>，应调用解释器中的哪个函数，把它们合并为单个约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>∧</mo><mi>⋯</mi><mo>∧</mo><msub><mi>C</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">C_1\land\cdots\land C_n</annotation></semantics></math>？（合并后的约束也可以写为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>⋀</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>C</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\bigwedge\{C_1,\ldots,C_n\}</annotation></semantics></math>。）</p>
+<p>X. 当约束无法求解时，应调用解释器中的哪个函数？</p>
+<p>Y. 在片段 438e 中，将 <code>f</code> 和 <code>actuals</code>
+合为一个列表的写法有些别扭。代码是怎样工作的？还有什么写法？你认为我为什么这样写？</p>
+<h2 id="p469-manipulating-inference">7.9.2 运用类型推断</h2>
+<p><strong>1. 类型看似不可能的函数。</strong></p>
+<ol type="a">
+<li><p>不使用任何原语，也不使用 <code>letrec</code>，用 nano-ML
+写一个类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>α</mi><mo>,</mo><mi>β</mi><mi>.</mi><mi>α</mi><mo>→</mo><mi>β</mi></mrow><annotation encoding="application/x-tex">\forall\alpha,\beta.\alpha\to\beta</annotation></semantics></math>
+的函数。</p></li>
+<li><p>根据你的经验，如果看到某个函数的结果类型是一个量化的类型变量，你应对这个函数得出什么结论？</p></li>
+</ol>
+<h2 id="p469-substitution-properties">7.9.3 代换的性质</h2>
+<p><strong>2. 幂等性。</strong> 若
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>∘</mo><mi>θ</mi><mo>=</mo><mi>θ</mi></mrow><annotation encoding="application/x-tex">\theta\circ\theta=\theta</annotation></semantics></math>，就称代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+是<em>幂等的</em>。</p>
+<ol type="a">
+<li><p>举一个不幂等的代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mi>x</mi></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\theta_x=(\alpha\mapsto\tau)</annotation></semantics></math>
+的例子。</p></li>
+<li><p>证明
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mi>x</mi></msub><mo>∘</mo><msub><mi>θ</mi><mi>x</mi></msub><mo>≠</mo><msub><mi>θ</mi><mi>x</mi></msub></mrow><annotation encoding="application/x-tex">\theta_x\circ\theta_x\ne\theta_x</annotation></semantics></math>。</p></li>
+<li><p>证明：如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>∉</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\alpha\notin\operatorname{ftv}(\tau)</annotation></semantics></math>，则
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>↦</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\alpha\mapsto\tau)</annotation></semantics></math>
+幂等。</p></li>
+<li><p>为解释器中的 <code>|--&gt;</code> 函数加入检查，使得在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>∈</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\alpha\in\operatorname{ftv}(\tau)</annotation></semantics></math>
+时，调用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+<code>|--&gt;</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+会抛出异常 <code>BugInTypeInference</code>。</p></li>
+</ol>
+<p><strong>3. 生成代换的代码。</strong> 回看第 6 章第 371 页的函数
+<code>tysubst</code>，考察其内部函数
+<code>subst</code>，它是一个从类型到类型的函数。在 <code>varenv</code>
+有限这一前提下，说明 <code>subst</code> 满足第 409、410 页对代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+所宣称的每一项性质。</p>
+<p><strong>4. 代换保持满足性。</strong> 查看 §7.5.3
+中满足性的定义，证明：如果约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+被满足，且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+是代换，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">\theta C</annotation></semantics></math>
+也被满足。</p>
+<h2 id="p470-scheme-properties">7.9.4 类型方案和主类型的性质</h2>
+<p><strong>5. 最一般实例。</strong> 证明：对任意类型方案
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>，都存在一个最一般实例
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>≤</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">\tau\leq\sigma</annotation></semantics></math>。实例
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+的最一般实例，当且仅当</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><msup><mi>τ</mi><mi>′</mi></msup><mi>.</mi><mspace width="0.222em"></mspace><msup><mi>τ</mi><mi>′</mi></msup><mo>≤</mo><mi>σ</mi><mo>⟹</mo><msup><mi>τ</mi><mi>′</mi></msup><mo>≤</mo><mi>τ</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\forall\tau^{\prime}.\ \tau^{\prime}\leq\sigma\implies\tau^{\prime}\leq\tau.
+</annotation></semantics></math></p>
+<p><strong>6. 主类型的唯一性。</strong>
+主类型在变量重命名的意义下唯一。</p>
+<ol type="a">
+<li><p>举出一个环境和一个项，使该项具有不止一个主类型。给出两个不同的主类型。</p></li>
+<li><p>证明：如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><msub><mi>τ</mi><mi>P</mi></msub></mrow><annotation encoding="application/x-tex">\Gamma\vdash e:\tau_P</annotation></semantics></math>
+且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><msubsup><mi>τ</mi><mi>P</mi><mi>′</mi></msubsup></mrow><annotation encoding="application/x-tex">\Gamma\vdash e:\tau_P^{\prime}</annotation></semantics></math>，而且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>P</mi></msub><annotation encoding="application/x-tex">\tau_P</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>τ</mi><mi>P</mi><mi>′</mi></msubsup><annotation encoding="application/x-tex">\tau_P^{\prime}</annotation></semantics></math>
+都是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+中的主类型，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>τ</mi><mi>P</mi><mi>′</mi></msubsup><annotation encoding="application/x-tex">\tau_P^{\prime}</annotation></semantics></math>
+可以由
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>P</mi></msub><annotation encoding="application/x-tex">\tau_P</annotation></semantics></math>
+通过变量重命名得到。请使用第 416 页主类型的定义。</p></li>
+</ol>
+<p><strong>7. 类型方案的等价性。</strong>
+<code>check-principal-type</code> 的实现以表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+和类型方案
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+为输入。它先为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+推断出主类型方案
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>P</mi></msub><annotation encoding="application/x-tex">\sigma_P</annotation></semantics></math>，再检查
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>P</mi></msub><annotation encoding="application/x-tex">\sigma_P</annotation></semantics></math>
+是否与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+等价。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mi>P</mi></msub><mo>≤</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">\sigma_P\leq\sigma</annotation></semantics></math>
+且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>≤</mo><msub><mi>σ</mi><mi>P</mi></msub></mrow><annotation encoding="application/x-tex">\sigma\leq\sigma_P</annotation></semantics></math>，即二者具有相同的实例，那么这两个类型方案等价。不过，《Standard
+ML 的定义》从语法上定义了类型方案的等价性：</p>
+<blockquote>
+<p>如果两个类型方案
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>σ</mi><mi>′</mi></msup><annotation encoding="application/x-tex">\sigma^{\prime}</annotation></semantics></math>
+可以通过对绑定类型变量重命名、重新排序，以及从前缀中删除没有出现在主体中的类型变量而互相得到，就认为它们相等。［<em>前缀</em>是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+和点号之间的变量列表。——NR］</p>
+</blockquote>
+<p>证明这些定义等价。</p>
+<ol type="a">
+<li><p>证明：对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+中的绑定类型变量重命名，不会改变它的实例集合。</p></li>
+<li><p>证明：对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+中的绑定类型变量重新排序，不会改变它的实例集合。只须证明交换相邻的类型变量不会改变实例集合即可。</p></li>
+<li><p>证明：如果某个类型变量出现在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+的前缀中，却不出现在主体中，那么从前缀中删除该变量不会改变实例集合。</p></li>
+<li><p>据此得出结论：如果按照《Standard ML 的定义》认为类型方案
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>σ</mi><mi>′</mi></msup><annotation encoding="application/x-tex">\sigma^{\prime}</annotation></semantics></math>
+相等，那么它们具有相同的实例，因此 <code>check-principal-type</code>
+也认为它们相等。</p></li>
+</ol>
+<h2 id="p470-rule-properties">7.9.5 类型规则及其性质</h2>
+<p><strong>8. 为类型规则加入约束。</strong> 参考第 450、451
+页的规则汇总，将下列规则改写为使用显式约束的规则：</p>
+<ol type="a">
+<li>BEGIN 规则：</li>
+</ol>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mo>BEGIN</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">BEGIN</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma\vdash e_i:\tau_i,\quad 1\leq i\leq n}{\Gamma\vdash\operatorname{BEGIN}(e_1,\ldots,e_n):\tau_n}\quad(\text{BEGIN})
+</annotation></semantics></math></p>
+<ol start="2" type="a">
+<li>LAMBDA 规则：</li>
+</ol>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mo>LAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">LAMBDA</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma\{x_1\mapsto\tau_1,\ldots,x_n\mapsto\tau_n\}\vdash e:\tau}{\Gamma\vdash\operatorname{LAMBDA}(\langle x_1,\ldots,x_n\rangle,e):\tau_1\times\cdots\times\tau_n\to\tau}\quad(\text{LAMBDA})
+</annotation></semantics></math></p>
+<p><strong>9. 递归定义。</strong> 在 nano-ML 中，语法分析器强制要求
+<code>val-rec</code> 定义的右侧必须是
+<code>lambda</code>。但类型规则允许形如 <code>(val-rec x x)</code>
+的定义。给定这个定义，按照规则为 <code>x</code> 推断出的类型方案
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+是什么？是否有任何值属于这个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>？换句话说，是否存在一个能存入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>、又与这个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+一致的值？</p>
+<p><strong>10. 顶层类型环境中没有自由类型变量。</strong> 证明：在
+nano-ML 中，顶层类型环境从不包含自由类型变量。应对用于创建
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+的步骤序列作归纳：</p>
+<ol type="a">
+<li><p>证明空类型环境不含自由类型变量。</p></li>
+<li><p>利用片段 S425c 的代码，说明：如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+不含自由类型变量，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>addPrim</mo><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>p</mi><mo>,</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{addPrim}((x,p,\tau),(\Gamma,\rho))</annotation></semantics></math>
+返回的序对中的新环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>Γ</mi><mi>′</mi></msup><annotation encoding="application/x-tex">\Gamma^{\prime}</annotation></semantics></math>
+也不含自由类型变量。</p></li>
+<li><p>说明：如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+不含自由类型变量，且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>Γ</mi><mi>′</mi></msup><annotation encoding="application/x-tex">\Gamma^{\prime}</annotation></semantics></math>
+由
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><msup><mi>Γ</mi><mi>′</mi></msup></mrow><annotation encoding="application/x-tex">\langle\operatorname{VAL}(x,e),\Gamma\rangle\to\Gamma^{\prime}</annotation></semantics></math>
+指定，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>Γ</mi><mi>′</mi></msup><annotation encoding="application/x-tex">\Gamma^{\prime}</annotation></semantics></math>
+不含自由类型变量。</p></li>
+<li><p>说明：如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Γ</mi><annotation encoding="application/x-tex">\Gamma</annotation></semantics></math>
+不含自由类型变量，且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>Γ</mi><mi>′</mi></msup><annotation encoding="application/x-tex">\Gamma^{\prime}</annotation></semantics></math>
+由
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="normal">VAL-REC</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><msup><mi>Γ</mi><mi>′</mi></msup></mrow><annotation encoding="application/x-tex">\langle\text{VAL-REC}(x,e),\Gamma\rangle\to\Gamma^{\prime}</annotation></semantics></math>
+指定，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>Γ</mi><mi>′</mi></msup><annotation encoding="application/x-tex">\Gamma^{\prime}</annotation></semantics></math>
+不含自由类型变量。</p></li>
+</ol>
+<p><strong>11. 类型推断与非确定性规则的一致性。</strong>
+证明：只要能使用 §7.5.1 的显式代换规则推导出判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\theta\Gamma\vdash e:\tau</annotation></semantics></math>，那么令
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>Γ</mi><mi>′</mi></msup><mo>=</mo><mi>θ</mi><mi>Γ</mi></mrow><annotation encoding="application/x-tex">\Gamma^{\prime}=\theta\Gamma</annotation></semantics></math>，就也能使用
+§7.4.5 的非确定性规则推导出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>Γ</mi><mi>′</mi></msup><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\Gamma^{\prime}\vdash e:\tau</annotation></semantics></math>。</p>
+<p>为 nano-ML
+证明这个性质会很繁琐，因为它的语法形式太多。因此，只为它的一个子集证明这个性质；我把该子集称为“pico-ML”，它只包含以下形式：<code>lambda</code>、函数应用、变量和
+<code>let</code>。<code>let</code> 和 <code>lambda</code>
+都恰好绑定一个名字，函数应用也恰好有一个实参。</p>
+<p>反方向又如何？如果存在使用非确定性规则的推导，是否就有使用显式代换的对应推导？有，但对应推导得到的类型可能不同。对于使用非确定性规则可推导出的类型，我们最多只能说，它一定是通过显式代换类型推断所推导出的类型的一个<em>实例</em>。类型推断推导出的类型很特别，因为所有其他可推导出的类型都是它的实例；它就是该项的主类型。证明主类型存在，以及证明类型推断算法能找到主类型，都超出了本书的范围。</p>
+<h2 id="p471-constraint-properties">7.9.6 约束及约束求解的性质</h2>
+<p><strong>12. 可解性与合取。</strong></p>
+<ol type="a">
+<li><p>利用 §7.5.3 的证明系统，证明：如果约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>∧</mo><msub><mi>C</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">C_1\land C_2</annotation></semantics></math>
+可解，那么约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>2</mn></msub><annotation encoding="application/x-tex">C_2</annotation></semantics></math>
+也都可解。</p></li>
+<li><p>找出具体的一对约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>2</mn></msub><annotation encoding="application/x-tex">C_2</annotation></semantics></math>，使得
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>
+可解，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>2</mn></msub><annotation encoding="application/x-tex">C_2</annotation></semantics></math>
+可解，但
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>∧</mo><msub><mi>C</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">C_1\land C_2</annotation></semantics></math>
+不可解。<em>证明</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>∧</mo><msub><mi>C</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">C_1\land C_2</annotation></semantics></math>
+不可解。</p></li>
+</ol>
+<p><strong>13. SOLVEDCONJUNCTION 规则的可靠性。</strong>
+利用约束被满足的定义，证明第 429 页的 SOLVEDCONJUNCTION
+规则是可靠的。也就是说，证明只要两个前提都成立，结论也成立。这里重列这条规则：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>θ</mi><mn>1</mn></msub><msub><mi>C</mi><mn>1</mn></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is satisfied</mtext></mrow><mspace width="2.0em"></mspace><msub><mi>θ</mi><mn>2</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mn>1</mn></msub><msub><mi>C</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is satisfied</mtext></mrow></mrow><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mn>2</mn></msub><mo>∘</mo><msub><mi>θ</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>C</mi><mn>1</mn></msub><mo>∧</mo><msub><mi>C</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is satisfied</mtext></mrow></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">SOLVEDCONJUNCTION</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\theta_1 C_1\text{ is satisfied}\qquad\theta_2(\theta_1 C_2)\text{ is satisfied}}{(\theta_2\circ\theta_1)(C_1\land C_2)\text{ is satisfied}}\quad(\text{SOLVEDCONJUNCTION})
+</annotation></semantics></math></p>
+<p><strong>记法说明。</strong> 规则中的“is
+satisfied”表示相应约束被满足。</p>
+<p><strong>14. SOLVECONAPPCONAPP 规则的可靠性。</strong>
+利用将代换应用于约束和类型的定律，证明第 430 页的 SOLVECONAPPCONAPP
+规则既可靠又完备。也就是说，证明代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+解出约束</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>CONAPP</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>∼</mo><mo>CONAPP</mo><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>τ</mi><mi>′</mi></msup><mo>,</mo><mo stretchy="false" form="prefix">⟨</mo><msubsup><mi>τ</mi><mn>1</mn><mi>′</mi></msubsup><mo>,</mo><mi>…</mi><mo>,</mo><msubsup><mi>τ</mi><mi>n</mi><mi>′</mi></msubsup><mo stretchy="false" form="postfix">⟩</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\operatorname{CONAPP}(\tau,\langle\tau_1,\ldots,\tau_n\rangle)\sim\operatorname{CONAPP}(\tau^{\prime},\langle\tau_1^{\prime},\ldots,\tau_n^{\prime}\rangle)
+</annotation></semantics></math></p>
+<p>当且仅当它也解出约束</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>∼</mo><msup><mi>τ</mi><mi>′</mi></msup><mo>∧</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>∼</mo><msubsup><mi>τ</mi><mn>1</mn><mi>′</mi></msubsup><mo>∧</mo><mi>⋯</mi><mo>∧</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>∼</mo><msubsup><mi>τ</mi><mi>n</mi><mi>′</mi></msubsup><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\tau\sim\tau^{\prime}\land\tau_1\sim\tau_1^{\prime}\land\cdots\land\tau_n\sim\tau_n^{\prime}.
+</annotation></semantics></math></p>
+<p><strong>15. 出现检查的必要性。</strong> 证明：如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\tau_2</annotation></semantics></math>
+中出现
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>，但它<em>不等于</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>，那么不存在使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mi>α</mi><mo>=</mo><mi>θ</mi><msub><mi>τ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\theta\alpha=\theta\tau_2</annotation></semantics></math>
+成立的代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>。（提示：数一数类型构造器。）</p>
+<h2 id="p472-inference-implementation">7.9.7
+约束求解和类型推断的实现</h2>
+<p><strong>16. 合取约束练习。</strong>
+约束求解中最常见的错误是错误地处理合取（§7.5.3）。在着手编写求解器之前，这道题要求你构造一些例子，验证朴素的方法有时有效，但并非总是有效。</p>
+<ol type="a">
+<li>找出两个约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>2</mn></msub><annotation encoding="application/x-tex">C_2</annotation></semantics></math>
+以及代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\theta_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\theta_2</annotation></semantics></math>，使得</li>
+</ol>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>
+有自由类型变量，</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>2</mn></msub><annotation encoding="application/x-tex">C_2</annotation></semantics></math>
+有自由类型变量，</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\theta_1</annotation></semantics></math>
+解出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>，</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\theta_2</annotation></semantics></math>
+解出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>2</mn></msub><annotation encoding="application/x-tex">C_2</annotation></semantics></math>，并且</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mn>2</mn></msub><mo>∘</mo><msub><mi>θ</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">\theta_2\circ\theta_1</annotation></semantics></math>
+解出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>∧</mo><msub><mi>C</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">C_1\land C_2</annotation></semantics></math>。</li>
+</ul>
+<ol start="2" type="a">
+<li>找出两个约束
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>2</mn></msub><annotation encoding="application/x-tex">C_2</annotation></semantics></math>
+以及代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\theta_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\theta_2</annotation></semantics></math>，使得</li>
+</ol>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>
+有自由类型变量，</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>2</mn></msub><annotation encoding="application/x-tex">C_2</annotation></semantics></math>
+有自由类型变量，</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\theta_1</annotation></semantics></math>
+解出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>1</mn></msub><annotation encoding="application/x-tex">C_1</annotation></semantics></math>，</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\theta_2</annotation></semantics></math>
+解出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>2</mn></msub><annotation encoding="application/x-tex">C_2</annotation></semantics></math>，并且</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mn>2</mn></msub><mo>∘</mo><msub><mi>θ</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">\theta_2\circ\theta_1</annotation></semantics></math>
+不解出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>1</mn></msub><mo>∧</mo><msub><mi>C</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">C_1\land C_2</annotation></semantics></math>。</li>
+</ul>
+<p><strong>17. 理解递归求解器。</strong> 第 431 页讨论了约束 7.1
+的求解，其中涉及生成并求解约束 7.2 至
+7.11。请按照递归求解器<em>求解这些约束的顺序</em>，列出它们的编号。</p>
+<p><strong>18. 实现约束求解器。</strong> 利用 §7.5.3 的思路，实现函数
+<code>solve</code>，它接受一个 <code>con</code>
+类型的约束作为实参，并返回一个 <code>subst</code>
+类型的幂等代换。（如果只用值 <code>idsubst</code> 以及函数
+<code>|--&gt;</code> 和 <code>compose</code> 创建代换，而且按练习 2
+所述使用
+<code>|--&gt;</code>，就能保证得到的代换幂等。）得到的代换应解出该约束，遵守定律</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>solves</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>solve</mo><mspace width="0.222em"></mspace><mi>C</mi><mo>,</mo><mi>C</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\operatorname{solves}(\operatorname{solve}\ C,C).
+</annotation></semantics></math></p>
+<p>如果约束无解，就调用片段 437a 中的函数
+<code>unsatisfiableEquality</code>，它会抛出 <code>TypeError</code>
+异常。</p>
+<p><strong>19. 实现类型推断。</strong> 完成函数 <code>ty</code> 和
+<code>literal</code> 的定义，使它们不再抛出
+<code>LeftAsExercise</code>。如果代码发现类型错误，应抛出异常
+<code>TypeError</code>。</p>
+<p>函数 <code>literal</code>
+必须为整数字面量、布尔字面量、符号字面量（类型为
+<code>sym</code>），以及所有元素具有相同类型的带引号列表（包括空列表）赋予合适的类型。例如，值
+<code>'(1 2 3)</code> 必须具有类型 <code>int list</code>。用
+<code>CLOSURE</code> 或 <code>PRIMITIVE</code> 创建的值不可能出现在
+<code>LITERAL</code> 节点中，因此，如果你的 <code>literal</code>
+函数遇到这样的值，可以抛出 <code>BugInTypeInference</code>。</p>
+<p>参考 nano-ML 的类型规则可能会有所帮助；这些规则汇总在第 450、451
+页的图 7.5 至 7.8 中。也别忘了 <code>typesof</code> 函数。</p>
+<p><strong>20. 利用合一求解约束。</strong> Milner
+最初提出的类型推断表述依赖于显式代换的合一。为说明合一与约束求解同样强大，假设你有一个函数
+<code>unify</code>：给定任意两个类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\tau_1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\tau_2</annotation></semantics></math>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>unify</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><msub><mi>τ</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{unify}(\tau_1,\tau_2)</annotation></semantics></math>
+返回一个使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><msub><mi>τ</mi><mn>1</mn></msub><mo>=</mo><mi>θ</mi><msub><mi>τ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\theta\tau_1=\theta\tau_2</annotation></semantics></math>
+成立的代换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>；若不存在这样的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>，则抛出异常。请用
+<code>unify</code> 实现约束求解器。</p>
+<p><em>提示：</em>
+为帮助把约束求解问题转化为合一问题，试着<em>反向</em>使用第 430 页的
+SOLVECONAPPCONAPP 规则。</p>
+<h2 id="p473-extending-nano-ml">7.9.8 扩展 nano-ML</h2>
+<p><strong>21. 序对原语。</strong> 为 nano-ML 添加原语
+<code>pair</code>、<code>fst</code> 和
+<code>snd</code>。为这些原语赋予合适的类型。函数 <code>pair</code>
+应能创建任意类型的序对，函数 <code>fst</code> 和 <code>snd</code>
+应能取出任意序对中的元素。</p>
+<p><strong>22. 列表构造形式。</strong> 在 nano-ML
+中，构建一个大列表最方便的方法，是使用包含大量 <code>cons</code>
+应用的大表达式。但如第 430
+页的边栏所述，使用我的数据结构做类型推断，所需的时间和空间都与
+<code>cons</code>
+应用次数的平方成正比。可以通过更高效的表示解决这个问题，但通过语言设计，还有一个简单得令人惊讶的办法：为
+nano-ML 添加 LIST 表达式形式，其作用应与 Standard ML
+的方括号加逗号语法相同。这个形式应遵守以下操作语义规则：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><msub><mi>v</mi><mn>1</mn></msub><mspace width="1.0em"></mspace><mi>⋯</mi><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mi>n</mi></msub><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><msub><mi>v</mi><mi>n</mi></msub><mspace width="2.0em"></mspace><mi>v</mi><mo>=</mo><mo>PAIR</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mo>PAIR</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><mo>PAIR</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mi>n</mi></msub><mo>,</mo><mo>NIL</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LIST</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mi>v</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">LIST</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\langle e_1,\rho\rangle\Downarrow v_1\quad\cdots\quad\langle e_n,\rho\rangle\Downarrow v_n\qquad v=\operatorname{PAIR}(v_1,\operatorname{PAIR}(v_2,\ldots,\operatorname{PAIR}(v_n,\operatorname{NIL}))) }{\langle\operatorname{LIST}(e_1,\ldots,e_n),\rho\rangle\Downarrow v}\quad(\text{LIST})
+</annotation></semantics></math></p>
+<p>以下是非确定性的类型规则：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><mi>τ</mi><mspace width="1.0em"></mspace><mi>⋯</mi><mspace width="1.0em"></mspace><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mi>n</mi></msub><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mo>LIST</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi><mspace width="0.222em"></mspace><mstyle mathvariant="monospace"><mi>𝚕</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">LIST</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma\vdash e_1:\tau\quad\cdots\quad\Gamma\vdash e_n:\tau}{\Gamma\vdash\operatorname{LIST}(e_1,\ldots,e_n):\tau\ \mathtt{list}}\quad(\text{LIST})
+</annotation></semantics></math></p>
+<p>按照以下四步，为 nano-ML 实现列表构造形式：</p>
+<ol type="a">
+<li><p>扩展 <code>exp</code> 的抽象语法，加入分支
+<code>LIST of exp list</code>。</p></li>
+<li><p>扩展语法分析器，使它接受 <code>(list</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">e_1\ \cdots\ e_n</annotation></semantics></math>
+<code>)</code> 并创建 <code>LIST</code> 节点。以 <code>begin</code>
+的语法分析器为范本。</p></li>
+<li><p>扩展求值器以处理 <code>LIST</code> 分支。</p></li>
+<li><p>扩展类型推断以处理 <code>LIST</code> 分支。</p></li>
+</ol>
+<h3 id="p474-figure-7-5">图 7.5：表达式的非确定性类型规则</h3>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\Gamma\vdash e:\tau}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>σ</mi><mspace width="2.0em"></mspace><mi>τ</mi><mo>≤</mo><mi>σ</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mi>x</mi><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">VAR</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma(x)=\sigma\qquad\tau\leq\sigma}{\Gamma\vdash x:\tau}\quad(\text{VAR})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>:</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle><mspace width="2.0em"></mspace><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mn>2</mn></msub><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mn>3</mn></msub><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">IF</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma\vdash e_1:\mathtt{bool}\qquad\Gamma\vdash e_2:\tau\qquad\Gamma\vdash e_3:\tau}{\Gamma\vdash\operatorname{IF}(e_1,e_2,e_3):\tau}\quad(\text{IF})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi><mspace width="2.0em"></mspace><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">APPLY</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma\vdash e_i:\tau_i,\quad1\leq i\leq n\qquad\Gamma\vdash e:\tau_1\times\cdots\times\tau_n\to\tau}{\Gamma\vdash\operatorname{APPLY}(e,e_1,\ldots,e_n):\tau}\quad(\text{APPLY})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mo>LAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">LAMBDA</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma\{x_1\mapsto\tau_1,\ldots,x_n\mapsto\tau_n\}\vdash e:\tau}{\Gamma\vdash\operatorname{LAMBDA}(\langle x_1,\ldots,x_n\rangle,e):\tau_1\times\cdots\times\tau_n\to\tau}\quad(\text{LAMBDA})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>σ</mi><mi>i</mi></msub><mo>=</mo><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>σ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>σ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr></mtable><mrow><mi>Γ</mi><mo>⊢</mo><mo>LET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">LET</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}\Gamma\vdash e_i:\tau_i,\quad1\leq i\leq n\\\sigma_i=\operatorname{generalize}(\tau_i,\operatorname{ftv}(\Gamma)),\quad1\leq i\leq n\\\Gamma\{x_1\mapsto\sigma_1,\ldots,x_n\mapsto\sigma_n\}\vdash e:\tau\end{gathered}}{\Gamma\vdash\operatorname{LET}(\langle x_1,e_1,\ldots,x_n,e_n\rangle,e):\tau}\quad(\text{LET})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><msup><mi>Γ</mi><mi>′</mi></msup><mo>=</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>τ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="center"><msup><mi>Γ</mi><mi>′</mi></msup><mo>⊢</mo><msub><mi>e</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>σ</mi><mi>i</mi></msub><mo>=</mo><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>σ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>σ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr></mtable><mrow><mi>Γ</mi><mo>⊢</mo><mo>LETREC</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">LETREC</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}\Gamma^{\prime}=\Gamma\{x_1\mapsto\tau_1,\ldots,x_n\mapsto\tau_n\}\\\Gamma^{\prime}\vdash e_i:\tau_i,\quad1\leq i\leq n\\\sigma_i=\operatorname{generalize}(\tau_i,\operatorname{ftv}(\Gamma)),\quad1\leq i\leq n\\\Gamma\{x_1\mapsto\sigma_1,\ldots,x_n\mapsto\sigma_n\}\vdash e:\tau\end{gathered}}{\Gamma\vdash\operatorname{LETREC}(\langle x_1,e_1,\ldots,x_n,e_n\rangle,e):\tau}\quad(\text{LETREC})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><mo>LET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mo>LETSTAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><mi>n</mi><mo>&gt;</mo><mn>0</mn></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mo>LETSTAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">LETSTAR</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma\vdash\operatorname{LET}(\langle x_1,e_1\rangle,\operatorname{LETSTAR}(\langle x_2,e_2,\ldots,x_n,e_n\rangle,e)):\tau\qquad n&gt;0}{\Gamma\vdash\operatorname{LETSTAR}(\langle x_1,e_1,\ldots,x_n,e_n\rangle,e):\tau}\quad(\text{LETSTAR})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mo>LETSTAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">EMPTYLETSTAR</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma\vdash e:\tau}{\Gamma\vdash\operatorname{LETSTAR}(\langle\rangle,e):\tau}\quad(\text{EMPTYLETSTAR})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mi>i</mi></msub><mo>:</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mrow><mrow><mi>Γ</mi><mo>⊢</mo><mo>BEGIN</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msub><mi>τ</mi><mi>n</mi></msub></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">BEGIN</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma\vdash e_i:\tau_i,\quad1\leq i\leq n}{\Gamma\vdash\operatorname{BEGIN}(e_1,\ldots,e_n):\tau_n}\quad(\text{BEGIN})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Γ</mi><mo>⊢</mo><mo>BEGIN</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mstyle mathvariant="monospace"><mi>𝚞</mi><mi>𝚗</mi><mi>𝚒</mi><mi>𝚝</mi></mstyle><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">EMPTYBEGIN</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\Gamma\vdash\operatorname{BEGIN}():\mathtt{unit}\quad(\text{EMPTYBEGIN})
+</annotation></semantics></math></p>
+<h3 id="p474-figure-7-6">图 7.6：定义的非确定性类型规则</h3>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><msup><mi>Γ</mi><mi>′</mi></msup></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\langle d,\Gamma\rangle\to\Gamma^{\prime}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><mi>σ</mi><mo>=</mo><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>σ</mi><mo stretchy="false" form="postfix">}</mo></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">VAL</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma\vdash e:\tau\qquad\sigma=\operatorname{generalize}(\tau,\operatorname{ftv}(\Gamma))}{\langle\operatorname{VAL}(x,e),\Gamma\rangle\to\Gamma\{x\mapsto\sigma\}}\quad(\text{VAL})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>τ</mi><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><mi>σ</mi><mo>=</mo><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo>,</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="normal">VAL-REC</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>σ</mi><mo stretchy="false" form="postfix">}</mo></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">VALREC</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\Gamma\{x\mapsto\tau\}\vdash e:\tau\qquad\sigma=\operatorname{generalize}(\tau,\operatorname{ftv}(\Gamma))}{\langle\text{VAL-REC}(x,e),\Gamma\rangle\to\Gamma\{x\mapsto\sigma\}}\quad(\text{VALREC})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚝</mi></mstyle><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><msup><mi>Γ</mi><mi>′</mi></msup></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>EXP</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><msup><mi>Γ</mi><mi>′</mi></msup></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">EXP</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\langle\operatorname{VAL}(\mathtt{it},e),\Gamma\rangle\to\Gamma^{\prime}}{\langle\operatorname{EXP}(e),\Gamma\rangle\to\Gamma^{\prime}}\quad(\text{EXP})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="normal">VAL-REC</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><mo>LAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><msup><mi>Γ</mi><mi>′</mi></msup></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>DEFINE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><msup><mi>Γ</mi><mi>′</mi></msup></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">DEFINE</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\langle\text{VAL-REC}(f,\operatorname{LAMBDA}(\langle x_1,\ldots,x_n\rangle,e)),\Gamma\rangle\to\Gamma^{\prime}}{\langle\operatorname{DEFINE}(f,(\langle x_1,\ldots,x_n\rangle,e)),\Gamma\rangle\to\Gamma^{\prime}}\quad(\text{DEFINE})
+</annotation></semantics></math></p>
+<h3 id="p475-figure-7-7">图 7.7：表达式的基于约束的类型规则</h3>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{C,\Gamma\vdash e:\tau}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>Γ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>∀</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>α</mi><mi>n</mi></msub><mi>.</mi><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><msubsup><mi>α</mi><mn>1</mn><mi>′</mi></msubsup><mo>,</mo><mi>…</mi><mo>,</mo><msubsup><mi>α</mi><mi>n</mi><mi>′</mi></msubsup><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> are fresh and distinct</mtext></mrow></mtd></mtr></mtable><mrow><mstyle mathvariant="bold"><mi>𝐓</mi></mstyle><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>x</mi><mo>:</mo><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>α</mi><mn>1</mn></msub><mo>↦</mo><msubsup><mi>α</mi><mn>1</mn><mi>′</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mo>∘</mo><mi>⋯</mi><mo>∘</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>α</mi><mi>n</mi></msub><mo>↦</mo><msubsup><mi>α</mi><mi>n</mi><mi>′</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">VAR</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}\Gamma(x)=\forall\alpha_1,\ldots,\alpha_n.\tau\\\alpha_1^{\prime},\ldots,\alpha_n^{\prime}\text{ are fresh and distinct}\end{gathered}}{\mathbf T,\Gamma\vdash x:((\alpha_1\mapsto\alpha_1^{\prime})\circ\cdots\circ(\alpha_n\mapsto\alpha_n^{\prime}))\,\tau}\quad(\text{VAR})
+</annotation></semantics></math></p>
+<p><strong>记法说明。</strong> 这里的“fresh and
+distinct”要求变量既新鲜又互不相同。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><msub><mi>τ</mi><mn>2</mn></msub><mo>,</mo><msub><mi>τ</mi><mn>3</mn></msub></mrow><mrow><mi>C</mi><mo>∧</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>∼</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚘</mi><mi>𝚘</mi><mi>𝚕</mi></mstyle><mo>∧</mo><msub><mi>τ</mi><mn>2</mn></msub><mo>∼</mo><msub><mi>τ</mi><mn>3</mn></msub><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msub><mi>τ</mi><mn>2</mn></msub></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">IF</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{C,\Gamma\vdash e_1,e_2,e_3:\tau_1,\tau_2,\tau_3}{C\land\tau_1\sim\mathtt{bool}\land\tau_2\sim\tau_3,\Gamma\vdash\operatorname{IF}(e_1,e_2,e_3):\tau_2}\quad(\text{IF})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo>:</mo><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mo>,</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub><mspace width="2.0em"></mspace><mi>α</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is fresh</mtext></mrow></mrow><mrow><mi>C</mi><mo>∧</mo><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mo>∼</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>×</mo><mi>⋯</mi><mo>×</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>→</mo><mi>α</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>α</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">APPLY</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{C,\Gamma\vdash e,e_1,\ldots,e_n:\hat{\tau},\tau_1,\ldots,\tau_n\qquad\alpha\text{ is fresh}}{C\land\hat{\tau}\sim\tau_1\times\cdots\times\tau_n\to\alpha,\Gamma\vdash\operatorname{APPLY}(e,e_1,\ldots,e_n):\alpha}\quad(\text{APPLY})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub></mtd></mtr><mtr><mtd columnalign="center"><mi>θ</mi><mi>C</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is satisfied</mtext></mrow><mspace width="2.0em"></mspace><mi>θ</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is idempotent</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><msup><mi>C</mi><mi>′</mi></msup><mo>=</mo><mo>⋀</mo><mo stretchy="false" form="prefix">{</mo><mi>α</mi><mo>∼</mo><mi>θ</mi><mi>α</mi><mo>∣</mo><mi>α</mi><mo>∈</mo><mo>dom</mo><mi>θ</mi><mo>∩</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>σ</mi><mi>i</mi></msub><mo>=</mo><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∪</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>C</mi><mi>′</mi></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>C</mi><mi>b</mi></msub><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>σ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>σ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr></mtable><mrow><msup><mi>C</mi><mi>′</mi></msup><mo>∧</mo><msub><mi>C</mi><mi>b</mi></msub><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>LET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">LET</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}C,\Gamma\vdash e_1,\ldots,e_n:\tau_1,\ldots,\tau_n\\\theta C\text{ is satisfied}\qquad\theta\text{ is idempotent}\\ C^{\prime}=\bigwedge\{\alpha\sim\theta\alpha\mid\alpha\in\operatorname{dom}\theta\cap\operatorname{ftv}(\Gamma)\}\\\sigma_i=\operatorname{generalize}(\theta\tau_i,\operatorname{ftv}(\Gamma)\cup\operatorname{ftv}(C^{\prime})),\quad1\leq i\leq n\\ C_b,\Gamma\{x_1\mapsto\sigma_1,\ldots,x_n\mapsto\sigma_n\}\vdash e:\tau\end{gathered}}{C^{\prime}\land C_b,\Gamma\vdash\operatorname{LET}(\langle x_1,e_1,\ldots,x_n,e_n\rangle,e):\tau}\quad(\text{LET})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> are all LAMBDA expressions</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><msup><mi>Γ</mi><mi>′</mi></msup><mo>=</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>α</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>α</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> where all </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>α</mi><mi>i</mi></msub><mtext mathvariant="normal">’s are distinct and fresh</mtext></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>C</mi><mi>r</mi></msub><mo>,</mo><msup><mi>Γ</mi><mi>′</mi></msup><mo>⊢</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo>:</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>τ</mi><mi>n</mi></msub></mtd></mtr><mtr><mtd columnalign="center"><mi>C</mi><mo>=</mo><msub><mi>C</mi><mi>r</mi></msub><mo>∧</mo><msub><mi>τ</mi><mn>1</mn></msub><mo>∼</mo><msub><mi>α</mi><mn>1</mn></msub><mo>∧</mo><mi>⋯</mi><mo>∧</mo><msub><mi>τ</mi><mi>n</mi></msub><mo>∼</mo><msub><mi>α</mi><mi>n</mi></msub></mtd></mtr><mtr><mtd columnalign="center"><mi>θ</mi><mi>C</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is satisfied</mtext></mrow><mspace width="2.0em"></mspace><mi>θ</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is idempotent</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><msup><mi>C</mi><mi>′</mi></msup><mo>=</mo><mo>⋀</mo><mo stretchy="false" form="prefix">{</mo><mi>α</mi><mo>∼</mo><mi>θ</mi><mi>α</mi><mo>∣</mo><mi>α</mi><mo>∈</mo><mo>dom</mo><mi>θ</mi><mo>∩</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>σ</mi><mi>i</mi></msub><mo>=</mo><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><msub><mi>τ</mi><mi>i</mi></msub><mo>,</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∪</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>C</mi><mi>′</mi></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="1.0em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>C</mi><mi>b</mi></msub><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>σ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>σ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr></mtable><mrow><msup><mi>C</mi><mi>′</mi></msup><mo>∧</mo><msub><mi>C</mi><mi>b</mi></msub><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mo>LETREC</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>τ</mi></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">LETREC</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}e_1,\ldots,e_n\text{ are all LAMBDA expressions}\\\Gamma^{\prime}=\Gamma\{x_1\mapsto\alpha_1,\ldots,x_n\mapsto\alpha_n\},\text{ where all }\alpha_i\text{’s are distinct and fresh}\\ C_r,\Gamma^{\prime}\vdash e_1,\ldots,e_n:\tau_1,\ldots,\tau_n\\ C=C_r\land\tau_1\sim\alpha_1\land\cdots\land\tau_n\sim\alpha_n\\\theta C\text{ is satisfied}\qquad\theta\text{ is idempotent}\\ C^{\prime}=\bigwedge\{\alpha\sim\theta\alpha\mid\alpha\in\operatorname{dom}\theta\cap\operatorname{ftv}(\Gamma)\}\\\sigma_i=\operatorname{generalize}(\theta\tau_i,\operatorname{ftv}(\Gamma)\cup\operatorname{ftv}(C^{\prime})),\quad1\leq i\leq n\\ C_b,\Gamma\{x_1\mapsto\sigma_1,\ldots,x_n\mapsto\sigma_n\}\vdash e:\tau\end{gathered}}{C^{\prime}\land C_b,\Gamma\vdash\operatorname{LETREC}(\langle x_1,e_1,\ldots,x_n,e_n\rangle,e):\tau}\quad(\text{LETREC})
+</annotation></semantics></math></p>
+<p><strong>记法说明。</strong>
+侧条件要求相应约束被满足、代换幂等；LETREC 还要求所有右侧都是 LAMBDA
+表达式，并要求引入递归环境的所有类型变量既互不相同又新鲜。</p>
+<h3 id="p475-figure-7-8">图 7.8：定义的基于约束的类型规则</h3>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><menclose notation="box"><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><msup><mi>Γ</mi><mi>′</mi></msup></mrow></menclose><annotation encoding="application/x-tex">
+\boxed{\langle d,\Gamma\rangle\to\Gamma^{\prime}}
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>C</mi><mo>,</mo><mi>Γ</mi><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>θ</mi><mi>C</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is satisfied</mtext></mrow><mspace width="2.0em"></mspace><mi>θ</mi><mi>Γ</mi><mo>=</mo><mi>Γ</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>σ</mi><mo>=</mo><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mi>τ</mi><mo>,</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>σ</mi><mo stretchy="false" form="postfix">}</mo></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">VAL</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}C,\Gamma\vdash e:\tau\\\theta C\text{ is satisfied}\qquad\theta\Gamma=\Gamma\\\sigma=\operatorname{generalize}(\theta\tau,\operatorname{ftv}(\Gamma))\end{gathered}}{\langle\operatorname{VAL}(x,e),\Gamma\rangle\to\Gamma\{x\mapsto\sigma\}}\quad(\text{VAL})
+</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><mi>C</mi><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>α</mi><mo stretchy="false" form="postfix">}</mo><mo>⊢</mo><mi>e</mi><mo>:</mo><mi>τ</mi><mspace width="2.0em"></mspace><mi>α</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is fresh</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>C</mi><mo>∧</mo><mi>α</mi><mo>∼</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> is satisfied</mtext></mrow><mspace width="2.0em"></mspace><mi>θ</mi><mi>Γ</mi><mo>=</mo><mi>Γ</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>σ</mi><mo>=</mo><mo>generalize</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mi>α</mi><mo>,</mo><mo>ftv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>Γ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="normal">VAL-REC</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>Γ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mi>Γ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>σ</mi><mo stretchy="false" form="postfix">}</mo></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">VALREC with constraints</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+\frac{\begin{gathered}C,\Gamma\{x\mapsto\alpha\}\vdash e:\tau\qquad\alpha\text{ is fresh}\\\theta(C\land\alpha\sim\tau)\text{ is satisfied}\qquad\theta\Gamma=\Gamma\\\sigma=\operatorname{generalize}(\theta\alpha,\operatorname{ftv}(\Gamma))\end{gathered}}{\langle\text{VAL-REC}(x,e),\Gamma\rangle\to\Gamma\{x\mapsto\sigma\}}\quad(\text{VALREC with constraints})
+</annotation></semantics></math></p>
+<p><strong>记法说明。</strong> 这些规则中的“is
+fresh”要求类型变量新鲜，“is satisfied”要求相应约束被满足；“VALREC with
+constraints”即带约束的 VALREC 规则。</p>
+<p><strong>23. 可变引用单元与值限制。</strong></p>
+<ol type="a">
+<li><p>加入新原语 <code>ref</code>、<code>!</code> 和
+<code>:=</code>，其含义与完整 ML 中相同。你需要使用 ML 的“ref
+单元”加入一种新的值形式，还需要扩展 <code>primitiveEquality</code>
+函数来比较引用单元是否相等。不过，你应该无须改动环境或求值器。</p></li>
+<li><p>用扩展后的 nano-ML
+写一个能破坏类型系统的程序，也就是说，使求值器抛出异常
+<code>BugInTypeInference</code>。例如，尝试写一个把 <code>+</code>
+应用于非整数实参的程序。（提示：<code>(ref (lambda (x) x))</code>。）</p></li>
+<li><p>通过实现对多态的“值限制”来恢复类型安全：只有当名字绑定到语法值（变量、字面量或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+抽象）时，才泛化由 <code>val</code> 绑定的名字的类型。</p></li>
+</ol>
+<h2 id="p476-improving-interpreter">7.9.9 改进解释器</h2>
+<p><strong>24. 改进错误消息。</strong> 改进解释器的错误消息：</p>
+<ol type="a">
+<li><p>如果类型错误来自函数应用，就显示函数及其实参。显示函数期望的实参类型，以及实参实际具有的类型。</p></li>
+<li><p>如果类型错误来自 IF 表达式，就显示条件的类型与 <code>bool</code>
+不一致，或显示两个分支的类型不一致。</p></li>
+<li><p>突出显示不一致类型之间的差异。例如，如果消息是</p></li>
+</ol>
+<pre class="text"><code>function cons expected int * int list, got int * int,</code></pre>
+<p>这比说“cannot unify int and int list”（无法合一 int 和 int
+list）要好，但还不如显示是哪个实参引起了问题，例如：</p>
+<pre class="text"><code>function cons expected int * &gt;&gt;int list&lt;&lt;, got int * &gt;&gt;int&lt;&lt;.</code></pre>
+<p>为完成这一部分，定义一个更完善的 <code>unsatisfiableEquality</code>
+版本会有所帮助：它返回的字符串应突出显示不匹配的类型。</p>
+<p>要把类型错误与函数应用联系起来，请看第 421 页的 APPLY
+规则，检查前提中的约束是否可解；如果可解，再检查结论中的约束是否可解。</p>
+<p><strong>25. 精化为显式带类型的项。</strong>
+修改类型推断的实现，使解释器接受一个无类型项，并推断出一个 Typed µScheme
+中显式带类型的项，而不是在一步中完成类型推断和类型检查。向原始代码添加信息，就是<em>精化</em>的一个例子。我建议把
+Typed µScheme 的语法复制到解释器的一个子模块中，例如</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">structure</span> Typed = <span class="kw">struct</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">datatype</span> exp = …</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    .</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    .</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    .</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div>
+<p>然后就可以把 LAMBDA 翻译为 <code>Typed.LAMBDA</code>，依此类推。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="7.8.html" title="7.8 小结">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><span class="nav-button" aria-disabled="true">下一章 →</span></nav>
+</main></body>
+</html>

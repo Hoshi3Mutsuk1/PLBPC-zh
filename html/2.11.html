@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.11 操作语义</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="2.10.html" title="2.10 实践 V：续文传递风格">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.12.html" title="2.12 解释器">下一章 →</a></nav>
+<p class="source">原 PDF 第 168-176 页 · 原书第 144、145、146、147、148、149、150、151、152 页</p>
+<h1 id="p168-operational-semantics">2.11 操作语义</h1>
+<p>µScheme 的操作语义与 Impcore
+的操作语义相近，也使用同样的技术——抽象机、大步求值判断、推导规则等等。但
+Impcore 与 µScheme 对环境的处理不同：</p>
+<ul>
+<li>Impcore 使用三个环境，分别绑定函数、全局变量和形式参数。µScheme
+只用一个环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+绑定所有名字。</li>
+<li>Impcore 的环境把名字绑定到值；µScheme
+的环境把名字绑定到可变位置。<code>SET</code>
+改变位置中的内容，而不是环境中的绑定。显式存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+是从位置到值的函数，可以把它看作机器内存。</li>
+<li>Impcore 不复制环境，重新绑定时实现可以修改环境数据结构。µScheme
+每次求值 lambda
+都会复制环境，因此修改环境数据结构是不安全的；实现会构造带新绑定的扩展环境。</li>
+</ul>
+<p>µScheme 语义假定新位置无限供应。分配新位置
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math>
+写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ℓ</mo><mo>∉</mo><mo>dom</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">\ell\notin\operatorname{dom}\sigma</annotation></semantics></math>。§2.12
+用供应有限的 <code>malloc</code>
+实现这个判断；第四章的分配器通过重用旧位置，营造出供应无限的效果。</p>
+<p>在 µScheme 中，抽象机于环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中求值表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+时，处于状态
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma\rangle</annotation></semantics></math>。求值判断写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma\rangle\Downarrow\langle v,\sigma&#39;\rangle</annotation></semantics></math>。它说明两件事：</p>
+<ul>
+<li>当存储状态为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+时，在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中求值表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的结果是值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>。</li>
+<li>求值可以更新存储，得到新存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;</annotation></semantics></math>。</li>
+</ul>
+<p>求值表达式永远不会改变环境，至多改变存储。因此，求值判断的右侧无须写出新的环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>。</p>
+<p>求值绝不复制存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>；规则产生新存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;</annotation></semantics></math>
+时就丢弃旧存储。因此每个存储只使用一次，称为<em>单线程</em>或<em>线性</em>。之所以如此设计，是因为单线程存储可以高效实现：规则需要新存储时，实现无须另建一个，只须修改先前的存储。</p>
+<h2 id="p168-abstract-syntax-values">2.11.1 抽象语法和值</h2>
+<p>µScheme 的抽象语法很直接。它包含 Impcore 的定义与表达式，另有
+<code>LETX</code> 和 <code>LAMBDAX</code> 表达式。而 <code>APPLY</code>
+可以应用任意表达式，不限于名字。</p>
+<p><strong>144. ⟨ast.t 144⟩≡</strong>（续见 145a）</p>
+<pre class="text"><code>Def*    = VAL    (Name name, Exp exp)
+        | EXP    (Exp)
+        | DEFINE (Name name, Lambda lambda)</code></pre>
+<p><strong>145a. ⟨ast.t 144⟩+≡</strong>（承接 144）</p>
+<pre class="text"><code>Exp*    = LITERAL (Value)
+        | VAR     (Name)
+        | SET     (Name name, Exp exp)
+        | IFX     (Exp cond, Exp truex, Exp falsex)
+        | WHILEX  (Exp cond, Exp body)
+        | BEGIN   (Explist)
+        | APPLY   (Exp fn, Explist actuals)
+        | LETX    (Letkeyword let, Namelist xs, Explist es, Exp body)
+        | LAMBDAX (Lambda)</code></pre>
+<p><code>Value</code> 和 <code>Lambda</code>
+的定义会在解释器（§2.12）中展示；类型 <code>Letkeyword</code>
+则在这里定义。</p>
+<p><strong>145b. ⟨type definitions for µScheme 145b⟩≡</strong>（源自
+S318a；续见 152b）</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">enum</span> Letkeyword <span class="op">{</span> LET<span class="op">,</span> LETSTAR<span class="op">,</span> LETREC <span class="op">}</span> Letkeyword<span class="op">;</span></span></code></pre></div>
+<p>µScheme 的值可以是符号、数、布尔值、空列表、cons
+单元、闭包或原语函数。这些值写成
+<code>SYMBOL(s)</code>、<code>NUMBER(n)</code>、<code>BOOLV(b)</code>、<code>NIL</code>、<code>PAIR⟨ℓ₁,ℓ₂⟩</code>、<code>⟨|LAMBDA(⟨x₁,…,xₙ⟩,e),ρ|⟩</code>
+和 <code>PRIMITIVE(p)</code>。相应的数据定义见解释器一节（§2.12）。</p>
+<h2 id="p169-variables-functions">2.11.2 变量与函数</h2>
+<p>语义中最有趣的部分是 lambda、let
+和函数应用的规则。关键思想涉及可变位置：</p>
+<ul>
+<li>每个变量指向一个位置。读取或更改变量时，必须先在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中查找名字（以确定其位置），再查看或修改该位置中的内容（即查询
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>，或产生新的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;</annotation></semantics></math>）。<a
+href="#fn1" class="footnote-ref" id="fnref1"
+role="doc-noteref"><sup>1</sup></a></li>
+<li>let 绑定分配新位置，将位置绑定到变量，并初始化位置。</li>
+<li>函数应用也分配新位置来存放实际参数的值，然后把这些位置绑定到所应用函数的形式参数名。</li>
+</ul>
+<h3 id="p169-variables">变量</h3>
+<p>单一环境使查找变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+的值变得容易。查找分两步：先用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho(x)</annotation></semantics></math>
+找到保存
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+的位置，再用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sigma(\rho(x))</annotation></semantics></math>
+取出其值。在编译系统中，两步发生在不同时间：编译时编译器决定把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+放在哪里，运行时机器指令从那里取值。</p>
+<p>查找变量不会改变存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>。</p>
+<figure>
+<img src="../assets/2.11-var.png" alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>VAR：名字已经绑定，而且对应位置属于存储的定义域。</p>
+<p>赋值先把名字转换为位置，再改变该位置中的值，从而产生新存储。右侧表达式的求值也可能将存储从
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+改为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;</annotation></semantics></math>。</p>
+<figure>
+<img src="../assets/2.11-assign.png" alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>ASSIGN：使用右侧表达式求值后返回的存储，更新相应位置。</p>
+<p>存储的传递很微妙：结论必须扩展
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;</annotation></semantics></math>，而不是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>。若扩展的是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>，语义就表示
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+所作的修改应被撤销。程序员会对此感到意外，实现者也不得不复制旧的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>，待
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值后重新装回；代价相当高。</p>
+<h3 id="p170-let-rules">let、let* 和 letrec</h3>
+<p><code>LET</code>
+表达式先求值所有右侧表达式，再把名字绑定到求得的值，最后在得到的环境中求值主体。在全部右侧表达式求值之前，不会向环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+添加任何东西。</p>
+<figure>
+<img src="../assets/2.11-let.png" alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>LET：各名字彼此不同，新位置也彼此不同。</p>
+<p>位置
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>ℓ</mo><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mo>ℓ</mo><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\ell_1,\ldots,\ell_n</annotation></semantics></math>
+不仅是新的，而且彼此不同。</p>
+<p>相比之下，<code>LETSTAR</code>
+表达式每求值一次，就立刻把结果绑定到环境中；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+的下标显示这一过程。</p>
+<figure>
+<img src="../assets/2.11-letstar.png" alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>LETSTAR：每一步扩展先前的环境，并扩展该步求值所返回的存储。</p>
+<p>最后，<code>LETREC</code>
+在求值表达式之前就将位置绑定到环境中，因此每个右侧表达式都可以引用新名字，而这些名字表示新位置，不表示旧位置。</p>
+<figure>
+<img src="../assets/2.11-letrec.png" alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>LETREC：名字彼此不同，新位置也彼此不同；每个右侧表达式都是 LAMBDA
+形式，位置最初含未指定值。</p>
+<p>直到所有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">e_1,\ldots,e_n</annotation></semantics></math>
+求值完成之后，位置
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>ℓ</mo><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mo>ℓ</mo><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\ell_1,\ldots,\ell_n</annotation></semantics></math>
+的内容才确定。换言之，求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+时，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+已绑定到新的、尚未初始化的位置。初始化之前使用这些位置不安全；使用含“未指定”值的位置是不受检查的运行时错误。为了安全，像完整
+Scheme 一样，每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+的求值必须不依赖任何
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>j</mi></msub><annotation encoding="application/x-tex">x_j</annotation></semantics></math>
+的值，也不能修改任何
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>j</mi></msub><annotation encoding="application/x-tex">x_j</annotation></semantics></math>。也就是说，求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+不得读取或写入任何位置
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mo>ℓ</mo><mi>j</mi></msub><annotation encoding="application/x-tex">\ell_j</annotation></semantics></math>
+的内容。为保证求值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+不读取或写入任何位置，µScheme 强制每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+都是 <code>LAMBDA</code> 表达式。</p>
+<h3 id="p171-static-closures">函数抽象、应用与静态作用域闭包</h3>
+<p>函数抽象把当前环境和 lambda 表达式一起封装进闭包。<code>LAMBDA</code>
+复制当前环境。正因为环境可以复制，它才把名字映射到位置，而不是映射到值；否则不同闭包便无法共享一个可变位置。§2.7.1
+的“可重置计数器”就是这种共享的一个例子。</p>
+<figure>
+<img src="../assets/2.11-mkclosure.png" alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>MKCLOSURE：形式参数名彼此不同。</p>
+<p>应用闭包 <code>⟨|LAMBDA(⟨x₁,…,xₙ⟩,e_c),ρ_c|⟩</code> 时，函数主体
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>c</mi></msub><annotation encoding="application/x-tex">e_c</annotation></semantics></math>
+在闭包内的环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\rho_c</annotation></semantics></math>
+中求值。这个环境增加了形参到新位置
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>ℓ</mo><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mo>ℓ</mo><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\ell_1,\ldots,\ell_n</annotation></semantics></math>
+的绑定；这些位置由实参值初始化，之后函数主体可以修改它们。</p>
+<figure>
+<img src="../assets/2.11-applyclosure.png" alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>APPLYCLOSURE：新位置彼此不同；主体使用闭包保存的环境。</p>
+<p><code>ApplyClosure</code> 与 Impcore 的 <code>ApplyUser</code>
+很相似，但有两处关键区别：</p>
+<ul>
+<li>µScheme 可用任意表达式指定函数，该表达式必须求值得到闭包；Impcore
+则在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+中按名字查找用户定义函数。两者都含形参和主体，只有闭包还携带
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\rho_c</annotation></semantics></math>，其中保存主体提及的变量的位置。<a
+href="#fn2" class="footnote-ref" id="fnref2"
+role="doc-noteref"><sup>2</sup></a> Impcore
+的函数都在顶层定义，无须捕获环境：变量不是形参，就能在全局环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+中找到。</li>
+<li>µScheme 的形参扩展闭包中的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\rho_c</annotation></semantics></math>，而非空环境。与
+<code>let</code>
+绑定的名字一样，它们绑定到新位置，而不是直接绑定到值。</li>
+</ul>
+<p>与 Impcore
+一样，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>c</mi></msub><annotation encoding="application/x-tex">e_c</annotation></semantics></math>
+的求值不依赖调用函数的环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>，因此无论从哪里调用，µScheme
+函数的行为都一样。（也与 Impcore 一样，求值并不独立于调用当时的存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>；涉及可变状态时，同一函数即便从源码同一地点调用，在不同时刻仍可能表现不同。§2.7.1
+的计数器步进函数就是例子。）</p>
+<p><code>APPLYCLOSURE</code>
+规则所描述的一等嵌套函数实现称为<em>静态作用域闭包</em>。“闭包”已经介绍过；“静态作用域”是指变量的含义（作用域）由代码所在的编译时（静态）上下文决定：变量要么绑定于全局环境，要么由静态包围该代码的
+let 和 lambda
+绑定。静态作用域取决于文本的性质，因此也叫<em>词法作用域</em>。以
+<code>(lambda (x) (+ x y))</code> 为例，程序员（或 Scheme
+的实现）只要向外查找绑定 <code>y</code> 的 <code>let</code> 或
+<code>lambda</code>，便能知道 <code>y</code>
+的含义。查找在最外层定义处停止；若到顶层仍未找到局部绑定，<code>y</code>
+必须在全局环境中由 <code>val</code> 或 <code>define</code> 绑定。</p>
+<h3 id="p172-dynamic-scoping">动态作用域：静态作用域的另一种选择</h3>
+<p>闭包是 Scheme 的创新；早期 Lisp 中没有闭包。早期 Lisp
+把每个函数表示为只有形参和主体的裸 <code>LAMBDA</code> 表达式，和
+Impcore
+表示用户定义函数的方式大致相同。这种表示可以很简单地实现，而且无须复制环境。早期
+Lisp 把 <code>LAMBDA</code> 当作值，采用下图中的函数抽象规则。</p>
+<figure>
+<img src="../assets/2.11-lisp-lambda.png" alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>早期 Lisp 的 LAMBDA 规则：lambda 表达式本身就是值。</p>
+<p>早期 Lisp
+应用函数时，在调用者的环境中增添形参绑定，再求值函数体：</p>
+<figure>
+<img src="../assets/2.11-lisp-apply.png" alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>早期 Lisp 的 APPLYLAMBDA
+规则：新位置彼此不同；主体使用调用者的环境。</p>
+<p>这条规则比 Scheme 的规则容易实现，却大幅限制 lambda 的用处：在早期
+Lisp 中，像 <code>o</code> 和 <code>curry</code> 这样含内部 lambda
+的高阶函数不能按预期工作。</p>
+<p>为了寻找自由变量的位置，早期 Lisp
+的实现查看调用函数、调用函数的调用者，依此类推。函数的调用上下文是动态属性，因此原来的规则是一种<em>动态作用域</em>。动态作用域出现是因为
+McCarthy
+没有意识到需要闭包；有人提醒他注意原来的行为后，他把这种语义描述为 Lisp
+解释器中的错误。Scheme 的静态作用域普遍被视为改进，Common Lisp 在 1980
+年代采纳了静态作用域。若想试验带动态作用域的语言，可以用 Emacs
+Lisp。Abelson 与 Sussman（1985，第 321–325
+页）给出了一些有趣的例子。</p>
+<h3 id="p173-formal-environment">形参的独立环境</h3>
+<p>函数应用取出闭包中的环境，并添入形参的绑定：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mi>c</mi></msub><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">\rho_c\{x_1\mapsto v_1,\ldots,x_n\mapsto v_n\}.</annotation></semantics></math></p>
+<p>这里的意思是形参遮蔽同名的外层变量。为了形式化这一思想，可以把形参单独放在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mi>f</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\rho_f=\{x_1\mapsto v_1,\ldots,x_n\mapsto v_n\}</annotation></semantics></math>
+中。再用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>+</mo><annotation encoding="application/x-tex">+</annotation></semantics></math>
+符号组合两个环境，得到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mi>c</mi></msub><mo>+</mo><msub><mi>ρ</mi><mi>f</mi></msub></mrow><annotation encoding="application/x-tex">\rho_c+\rho_f</annotation></semantics></math>。函数主体在这个组合环境中求值，它遵守以下两条定律：</p>
+<figure>
+<img src="../assets/2.11-environment-laws.png"
+alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>组合环境的定义域是二者的并集；名字属于形参环境的定义域时查询形参环境，否则查询闭包环境。</p>
+<p>在组合环境中查找
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+时，先查
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mi>f</mi></msub><annotation encoding="application/x-tex">\rho_f</annotation></semantics></math>，找不到才查
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\rho_c</annotation></semantics></math>。也就是说，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mi>f</mi></msub><annotation encoding="application/x-tex">\rho_f</annotation></semantics></math>
+遮蔽
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\rho_c</annotation></semantics></math>。组合更多环境时，这种方式更有用：例如在
+Smalltalk-80
+中，方法主体在由类变量、实例变量、形参及局部变量组成的环境中求值。</p>
+<h2 id="p173-other-expressions">2.11.3 其他表达式的规则</h2>
+<p>µScheme 的其他表达式求值规则与 Impcore 的相应规则非常相似。</p>
+<p>和 Impcore 一样，字面值求值为自身，不改变存储。</p>
+<figure>
+<img src="../assets/2.11-literal.png" alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>LITERAL：返回字面值及未变的存储。</p>
+<p>条件式、循环和顺序表达式也按 Impcore 的方式求值，只是假值由
+<code>BOOLV(#f)</code> 表示，而非 <code>0</code>。</p>
+<figure>
+<img src="../assets/2.11-control-rules.png" alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>IFTRUE 和 IFFALSE 选择分支；WHILEITERATE 和 WHILEEND
+描述迭代与终止；EMPTYBEGIN 返回假，BEGIN 返回最后一个值。</p>
+<h3 id="p174-primitives">原语</h3>
+<p>µScheme 有许多原语，这里只展示其中少数。</p>
+<p><em>算术</em> 算术原语遵守与 Impcore 相同的规则，但记法不同：在
+Impcore 中每个值都是数，在 µScheme 中只有 <code>NUMBER(n)</code>
+形式的值是数。和第一章一样，以加法作为所有算术原语的范例。</p>
+<figure>
+<img src="../assets/2.11-primitive-arithmetic.png"
+alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>APPLYADD：对两个数值应用加法原语。</p>
+<p><em>相等</em> 相等测试有些棘手。原语函数 <code>=</code> 实现关系
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>≡</mo><mi>v</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">v\equiv v&#39;</annotation></semantics></math>，由下面的规则定义：</p>
+<figure>
+<img src="../assets/2.11-primitive-equality-definition.png"
+alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>EQNUMBER、EQSYMBOL、EQBOOL 分别使用数、符号和布尔值的同一性；EQNIL
+规定空列表与自身等价。</p>
+<p>补关系记为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>≢</mo><mi>v</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">v\not\equiv v&#39;</annotation></semantics></math>；仅当无法证明
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>≡</mo><mi>v</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">v\equiv v&#39;</annotation></semantics></math>
+时成立。值得注意的是，<code>PAIR⟨ℓ₁,ℓ₂⟩</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>≢</mo><annotation encoding="application/x-tex">\not\equiv</annotation></semantics></math>
+<code>PAIR⟨ℓ₁,ℓ₂⟩</code>：cons 单元即使与自身相比也不相等。</p>
+<p>原语相等的行为由关系
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>≡</mo><annotation encoding="application/x-tex">\equiv</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>≢</mo><annotation encoding="application/x-tex">\not\equiv</annotation></semantics></math>
+定义。</p>
+<figure>
+<img src="../assets/2.11-primitive-equality-application.png"
+alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>APPLYEQTRUE 在等价可证明时返回真；APPLYEQFALSE
+在不存在这种证明时返回假。</p>
+<p><em>打印</em> 与 Impcore 一样，操作语义没有形式化地记录打印，因此
+<code>println</code> 的语义与恒等函数相同。</p>
+<figure>
+<img src="../assets/2.11-primitive-println.png"
+alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>APPLYPRINTLN：返回实参，同时打印其值。</p>
+<p>原语 <code>println</code> 与 <code>print</code> 的语义相同，而
+<code>printu</code>
+的语义限制更多：只有码点是合适的数时才有定义。其规则要求
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>≤</mo><mi>n</mi><mo>&lt;</mo><msup><mn>2</mn><mn>16</mn></msup></mrow><annotation encoding="application/x-tex">0\le n&lt;2^{16}</annotation></semantics></math>，并打印
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+的 UTF-8 编码。</p>
+<figure>
+<img src="../assets/2.11-primitive-printu.png"
+alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>APPLYPRINTU：返回数值实参，同时打印其 UTF-8 编码。</p>
+<h3 id="p175-list-operations">列表操作</h3>
+<p>原语 <code>cons</code> 构造新的 cons 单元。这个单元是一对位置，保存
+<code>car</code> 与 <code>cdr</code> 的值。</p>
+<figure>
+<img src="../assets/2.11-cons.png" alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>CONS：分配两个不同的新位置并初始化这一对位置。</p>
+<p>原语 <code>car</code> 和 <code>cdr</code> 观察 cons 单元。</p>
+<figure>
+<img src="../assets/2.11-car-cdr.png" alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>CAR 和 CDR 分别返回第一个和第二个位置的内容。</p>
+<p>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+的求值结果不是 <code>PAIR</code>，<code>CAR</code> 和 <code>CDR</code>
+规则都不适用，抽象机便卡住。在这种情况下，我的解释器会给出运行时错误消息。</p>
+<h2 id="p175-definition-rules">2.11.4 求值定义的规则</h2>
+<p>定义通常向环境添加新绑定并改变存储。它的求值判断是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle d,\rho,\sigma\rangle\to\langle\rho&#39;,\sigma&#39;\rangle</annotation></semantics></math>，表示在环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+和存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+中求值定义
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>，产生新环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>
+及新存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;</annotation></semantics></math>。</p>
+<h3 id="p175-global-variables">全局变量</h3>
+<p>把全局变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+绑定到表达式时，所发生的事情取决于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+是否已经绑定在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+中。若已经绑定，<code>VAL</code> 就相当于
+<code>SET</code>：环境不变，存储更新。</p>
+<figure>
+<img src="../assets/2.11-global-old.png" alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>DEFINEOLDGLOBAL：更新已有的全局位置。</p>
+<p>若
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+尚未绑定，<code>VAL</code> 分配新位置
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math>，扩展环境使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+绑定到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math>，在新环境中求值表达式，然后把结果存到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math>：</p>
+<figure>
+<img src="../assets/2.11-global-new.png" alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>DEFINENEWGLOBAL：先安装新绑定，再求值初始化表达式。</p>
+<p>存入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math>
+的“未指定”值，实际上等于让对手查看代码后挑选最不方便的值。依赖未指定值的代码会招致灾难，至少可能造成不受检查的运行时错误。</p>
+<p>为什么 <code>VAL</code> 要在取得可存入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math>
+的值之前，就向
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+添加绑定？这样递归函数才能引用自身。要理解这一点，请想想在下面的阶乘定义中，若等
+lambda 表达式求值后才添加绑定，会发生什么：</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(val fact</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">lambda</span> (n)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">if</span> (<span class="op">=</span> n <span class="dv">0</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>        <span class="dv">1</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        (<span class="op">*</span> n (fact (<span class="op">-</span> n <span class="dv">1</span>))))))</span></code></pre></div>
+<p>若在创建闭包前没有添加绑定，那么以后求值 lambda
+表达式的主体时，就无法调用 <code>fact</code>——闭包保存的环境没有
+<code>fact</code> 的绑定。这就是 µScheme 的 <code>VAL</code> 语义不同于
+Impcore 的原因。</p>
+<h3 id="p176-top-level-functions">顶层函数</h3>
+<p><code>DEFINE</code> 是通过 <code>VAL</code> 定义把函数名绑定到
+<code>LAMBDA</code> 表达式的语法糖。</p>
+<figure>
+<img src="../assets/2.11-definefunction.png" alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>DEFINEFUNCTION：将函数定义归约为 VAL 定义。</p>
+<h3 id="p176-top-level-expressions">顶层表达式</h3>
+<p>顶层表达式是绑定全局变量 <code>it</code> 的语法糖。</p>
+<figure>
+<img src="../assets/2.11-evalexp.png" alt="操作语义原书推导规则" />
+<figcaption aria-hidden="true">操作语义原书推导规则</figcaption>
+</figure>
+<p>EVALEXP：将顶层表达式归约为对 it 的 VAL 定义。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p>在 µScheme
+中，两个变量不会指向同一位置。若
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>
+指向同一位置，那么修改
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+时，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>
+也会改变。这种行为叫“别名”，会让编译器编写者苦不堪言。µScheme
+变量不能形成别名（练习 51）。<a href="#fnref1" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"
+role="doc-endnote"><p>在我的实现中，环境绑定作用域内的所有变量，不只是
+lambda
+表达式主体提及的变量。这种不加区分的绑定可能白白占用内存，也可能增加应用闭包的开销。详情参见第四章第
+299 页练习 19 和第五章第 325 页练习 10。<a href="#fnref2"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="2.10.html" title="2.10 实践 V：续文传递风格">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.12.html" title="2.12 解释器">下一章 →</a></nav>
+</main></body>
+</html>

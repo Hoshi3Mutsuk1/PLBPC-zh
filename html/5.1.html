@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5.1 名字与环境，兼作 ML 入门</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="5.html" title="5 第 5 章 插曲：用 ML 实现 µScheme">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="5.2.html" title="5.2 抽象语法与值">下一章 →</a></nav>
+<p class="source">原 PDF 第 327-330 页 · 原书第 303、304、305、306 页</p>
+<h1 id="p327-names-environments">5.1 名字与环境，兼作 ML 入门</h1>
+<p>在我的 C 代码中，<code>Name</code> 是抽象类型；按照设计，两个
+<code>Name</code> 类型的值可以用 C 内建的 <code>==</code>
+运算符比较。在我的 ML 代码中，名字用字符串表示，因为 ML
+字符串不可变，而且可以用 ML 内建的 <code>=</code>
+运算符进行有意义的比较。</p>
+<p><strong>303.</strong> ⟨support for names and environments 303⟩ ≡
+(S213a) 304 ▷</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">type</span> name = <span class="dt">string</span></span></code></pre></div>
+<p>ML 的 <code>type</code> 语法类似于 C 的
+<code>typedef</code>：它通过<em>类型缩写</em>来定义类型。</p>
+<p>每个 µScheme 名字都绑定到一个存有值的位置。在 C 中，这样的位置用 C
+类型为 <code>Value *</code> 的指针表示。在 ML 中，这样的指针具有
+<code>value ref</code> 类型。和 C 指针一样，ML 的 <code>ref</code>
+可以读写；但与 C 指针不同，不能对它做加减运算。</p>
+<p><strong>表 5.1：µScheme 语义与 ML 代码的对应关系</strong></p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>语义</th>
+<th>概念</th>
+<th>解释器</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math></td>
+<td>定义</td>
+<td><code>def</code>（第 307 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math></td>
+<td>表达式</td>
+<td><code>exp</code>（第 306 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math></td>
+<td>名字</td>
+<td><code>name</code>（第 303 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math></td>
+<td>值</td>
+<td><code>value</code>（第 306 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math></td>
+<td>位置</td>
+<td><code>value ref</code>（<code>ref</code> 是 ML 内建的）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math></td>
+<td>环境</td>
+<td><code>value ref env</code>（第 304 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math></td>
+<td>存储</td>
+<td>机器内存（ML 堆）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma\rangle\Downarrow\langle v,\sigma&#39;\rangle</annotation></semantics></math></td>
+<td>表达式求值</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚎</mi><mi>𝚟</mi><mi>𝚊</mi><mi>𝚕</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>v</mi></mrow><annotation encoding="application/x-tex">\mathtt{eval}(e,\rho)=v</annotation></semantics></math>，并将
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+更新为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;</annotation></semantics></math>（第
+309 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle d,\rho,\sigma\rangle\to\langle\rho&#39;,\sigma&#39;\rangle</annotation></semantics></math></td>
+<td>定义求值</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚎</mi><mi>𝚟</mi><mi>𝚊</mi><mi>𝚕</mi><mi>𝚍</mi><mi>𝚎</mi><mi>𝚏</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>d</mi><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathtt{evaldef}(d,\rho)=(\rho&#39;,s)</annotation></semantics></math>，并将
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+更新为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;</annotation></semantics></math>（第
+311 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho</annotation></semantics></math></td>
+<td>是否已定义</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚏</mi><mi>𝚒</mi><mi>𝚗</mi><mi>𝚍</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathtt{find}(x,\rho)</annotation></semantics></math>
+终止且不抛出异常（第 305 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho(x)</annotation></semantics></math></td>
+<td>查找位置</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚏</mi><mi>𝚒</mi><mi>𝚗</mi><mi>𝚍</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathtt{find}(x,\rho)</annotation></semantics></math>（第
+305 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sigma(\rho(x))</annotation></semantics></math></td>
+<td>查找值</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>!</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚏</mi><mi>𝚒</mi><mi>𝚗</mi><mi>𝚍</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathtt{!}(\mathtt{find}(x,\rho))</annotation></semantics></math>（第
+305 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mo>ℓ</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\rho\{x\mapsto\ell\}</annotation></semantics></math></td>
+<td>绑定</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚒</mi><mi>𝚗</mi><mi>𝚍</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mo>ℓ</mo><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathtt{bind}(x,\ell,\rho)</annotation></semantics></math>（第
+305 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo stretchy="false" form="prefix">{</mo><mo>ℓ</mo><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\sigma\{\ell\mapsto v\}</annotation></semantics></math>，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ℓ</mo><mo>∉</mo><mo>dom</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">\ell\notin\operatorname{dom}\sigma</annotation></semantics></math></td>
+<td>分配</td>
+<td>调用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚛</mi><mi>𝚎</mi><mi>𝚏</mi></mstyle><mspace width="0.222em"></mspace><mi>v</mi></mrow><annotation encoding="application/x-tex">\mathtt{ref}\ v</annotation></semantics></math>；结果是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo stretchy="false" form="prefix">{</mo><mo>ℓ</mo><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\sigma\{\ell\mapsto v\}</annotation></semantics></math>，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ℓ</mo><mo>∈</mo><mo>dom</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">\ell\in\operatorname{dom}\sigma</annotation></semantics></math></td>
+<td>更新存储</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ℓ</mo><mo>:=</mo><mi>v</mi></mrow><annotation encoding="application/x-tex">\ell:=v</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table></div>
+<p>在 C
+中，查找或绑定名字的代码必须知道名字代表哪一类东西；因此，Impcore
+解释器用一套环境函数处理值环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>，用另一套环境函数处理函数环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>。在
+ML
+中，查找或绑定名字的代码与名字代表的东西无关；它天然具有<em>多态性</em>。只需<em>一套</em>多态函数，就足以实现存放位置、值或类型的环境。</p>
+<p>ML 具有静态类型系统，多态性也体现在类型中。环境的类型是
+<code>'a env</code>；这样的环境将其定义域内的每个名字绑定到一个
+<code>'a</code> 类型的值。<code>'a</code>
+称为<em>类型参数</em>或<em>类型变量</em>，代表未知的类型。（§6.6
+会详细解释类型参数，并为它们专门介绍一整门语言。）与任何带有类型参数的类型一样，<code>'a env</code>
+可以用任意类型来<em>实例化</em>；实例化用一个已知类型替换每一处出现的
+<code>'a</code>。µScheme 的环境将每个名字绑定到可变位置：用
+<code>'a = value ref</code> 对类型 <code>'a env</code>
+实例化，就得到这样的环境；所得类型为 <code>value ref env</code>。</p>
+<p>我的环境实现利用了 ML 对列表和序对的原生支持。虽然我的 C
+代码把环境表示为一对列表，但在 ML
+中，使用序对的列表更容易、更简单。这个列表的类型是
+<code>(name * 'a) list</code>；单个序对的类型是
+<code>name * 'a</code>。形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(e_1,e_2)</annotation></semantics></math>
+的 ML 表达式创建一个序对；这个序对包含
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+的值和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+的值。如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+的类型是
+<code>name</code>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+的类型是 <code>'a</code>，那么序对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(e_1,e_2)</annotation></semantics></math>
+的类型就是 <code>name * 'a</code>。</p>
+<p><strong>304.</strong> ⟨support for names and environments 303⟩ +≡
+(S213a) ◁ 303 305a ▷</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">type</span> &#39;a env = (name * &#39;a) <span class="dt">list</span></span></code></pre></div>
+<p>这种表示保证每个名字都有一个对应的 <code>'a</code>。</p>
+<p>空环境用空列表表示，在 ML 中写作一对方括号。<code>val</code>
+形式类似于 µScheme 的 <code>val</code> 形式。</p>
+<p><strong>305a.</strong> ⟨support for names and environments 303⟩ +≡
+(S213a) ◁ 304 305b ▷</p>
+<blockquote>
+<p><code>emptyEnv : 'a env</code></p>
+</blockquote>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> emptyEnv = []</span></code></pre></div>
+<p>（方框中的短语类似于可出现在 ML 模块接口中的声明；借助对 Noweb
+的一些巧妙运用，ML 编译器会检查它。）</p>
+<p>函数 <code>find</code> 用来查找名字，与第 2 章的 <code>find</code>
+关系密切：它返回环境中存放的东西，其类型为
+<code>'a</code>。如果名字未绑定，<code>find</code>
+就会<em>抛出异常</em>。抛出异常很像第 3 章的 <code>throw</code>
+运算符，也大致类似于 <code>longjmp</code>。我使用的异常列在下一页的表
+5.2 中。</p>
+<p><strong>305b.</strong> ⟨support for names and environments 303⟩ +≡
+(S213a) ◁ 305a 305c ▷</p>
+<blockquote>
+<p><code>find : name * 'a env -&gt; 'a</code></p>
+</blockquote>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">exception</span> NotFound <span class="kw">of</span> name</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> find (name, []) = <span class="kw">raise</span> NotFound name</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  | find (name, (x, v)::tail) = <span class="kw">if</span> name = x <span class="kw">then</span> v <span class="kw">else</span> find (name, tail)</span></code></pre></div>
+<p><code>fun</code> 定义形式是 ML 中对应于 <code>define</code>
+的形式；不过，它与 µScheme 的 <code>define</code>
+不同，使用了带<em>模式匹配</em>的多个子句。每个子句都像一条代数定律。第一个子句表示，以空环境调用
+<code>find</code> 会抛出异常；第二个子句处理非空环境。中缀运算符
+<code>::</code> 是 ML 中 <code>cons</code> 的写法，读作“cons”。</p>
+<p>为了检查
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho</annotation></semantics></math>，ML
+代码使用函数 <code>isbound</code>。</p>
+<p><strong>305c.</strong> ⟨support for names and environments 303⟩ +≡
+(S213a) ◁ 305b 305d ▷</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> isbound (name, []) = <span class="kw">false</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  | isbound (name, (x, v)::tail) = name = x <span class="kw">orelse</span> isbound (name, tail)</span></code></pre></div>
+<p>函数 <code>bind</code> 同样使用
+<code>::</code>，为已有环境添加一个新绑定。与第 2 章的 <code>bind</code>
+不同，它不分配可变引用单元。</p>
+<p><strong>305d.</strong> ⟨support for names and environments 303⟩ +≡
+(S213a) ◁ 305c 305e ▷</p>
+<blockquote>
+<p><code>bind : name * 'a * 'a env -&gt; 'a env</code></p>
+</blockquote>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> bind (name, v, rho) =</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    (name, v) :: rho</span></code></pre></div>
+<p>即使 <code>'a env</code> 是序对的列表，像第 1、2
+章中那样操作两个列表的函数仍然有用。函数 <code>bindList</code>
+为环境添加一系列绑定，用于实现 µScheme 的 <code>let</code> 和
+<code>lambda</code>。如果两个列表长度不同，它就抛出另一个异常。<code>bindList</code>
+类似于第 2 章的 <code>bindalloclist</code>，但不进行分配。相关函数
+<code>mkEnv</code> 只需接收一个名字列表和一个 <code>'a</code>
+值列表，就能构造出新环境。</p>
+<p><strong>305e.</strong> ⟨support for names and environments 303⟩ +≡
+(S213a) ◁ 305d 305f ▷</p>
+<blockquote>
+<p><code>bindList : name list * 'a list * 'a env -&gt; 'a env</code><br />
+<code>mkEnv : name list * 'a list -&gt; 'a env</code></p>
+</blockquote>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">exception</span> BindListLength</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> bindList (x::vars, v::vals, rho) = bindList (vars, vals, bind (x, v, rho))</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  | bindList ([], [], rho) = rho</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  | bindList _ = <span class="kw">raise</span> BindListLength</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> mkEnv (xs, vs) = bindList (xs, vs, emptyEnv)</span></code></pre></div>
+<p>最后，环境可以用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>+</mo><annotation encoding="application/x-tex">+</annotation></semantics></math>
+运算符组合。在我的 ML 代码中，这个运算符由函数 <code>&lt;+&gt;</code>
+实现，我将其声明为中缀函数。它使用预定义的中缀函数 <code>@</code>，这是
+ML 中 <code>append</code> 的写法。</p>
+<p><strong>305f.</strong> ⟨support for names and environments 303⟩ +≡
+(S213a) ◁ 305e</p>
+<blockquote>
+<p><code>&lt;+&gt; : 'a env * 'a env -&gt; 'a env</code></p>
+</blockquote>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co">(* composition *)</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">infix</span> <span class="dv">6</span> &lt;+&gt;</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> pairs &lt;+&gt; pairs&#39; = pairs&#39; @ pairs</span></code></pre></div>
+<p>注释 <code>composition</code> 意为“组合”。函数 <code>&lt;+&gt;</code>
+遵循代数定律
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚒</mi><mi>𝚗</mi><mi>𝚍</mi><mi>𝙻</mi><mi>𝚒</mi><mi>𝚜</mi><mi>𝚝</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mi>s</mi><mo>,</mo><mi>v</mi><mi>s</mi><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>ρ</mi><mstyle mathvariant="monospace"><mo>&lt;</mo><mo>+</mo><mo>&gt;</mo></mstyle><mstyle mathvariant="monospace"><mi>𝚖</mi><mi>𝚔</mi><mi>𝙴</mi><mi>𝚗</mi><mi>𝚟</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mi>s</mi><mo>,</mo><mi>v</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathtt{bindList}(xs,vs,\rho)=\rho\mathbin{\mathtt{&lt;+&gt;}}\mathtt{mkEnv}(xs,vs)</annotation></semantics></math>。后续各章用
+<code>&lt;+&gt;</code> 和 <code>mkEnv</code> 代替
+<code>bindList</code>。</p>
+<p><strong>表 5.2：为本书解释器定义的异常</strong></p>
+<p><em>运行时抛出的异常</em></p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>异常</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>NotFound</code></td>
+<td>在环境中查找某个名字，但没有找到。</td>
+</tr>
+<tr class="even">
+<td><code>BindListLength</code></td>
+<td>一次 <code>bindList</code>
+调用试图扩展环境，但传入的两个列表（名字列表与值列表）长度不同（<code>mkEnv</code>
+也会抛出此异常）。</td>
+</tr>
+<tr class="odd">
+<td><code>RuntimeError</code></td>
+<td>求值期间，即执行 <code>eval</code> 期间，发生了其他错误。</td>
+</tr>
+</tbody>
+</table></div>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="5.html" title="5 第 5 章 插曲：用 ML 实现 µScheme">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="5.2.html" title="5.2 抽象语法与值">下一章 →</a></nav>
+</main></body>
+</html>

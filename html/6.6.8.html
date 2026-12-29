@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.6.8 通过变量捕获破坏类型系统</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="6.6.7.html" title="6.6.7 通过避免捕获的代换进行实例化与重命名">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.9.html" title="6.6.9 用 type-lambda 防止捕获">下一章 →</a></nav>
+<p class="source">原 PDF 第 400-401 页 · 原书第 376、377 页</p>
+<h1 id="p400-subverting-type-system">6.6.8 通过变量捕获破坏类型系统</h1>
+<p>我们要避免变量捕获，是因为一旦允许捕获，类型系统就可能遭到破坏：任意类型的值都能被强制转换成任意其他类型的值。</p>
+<p>如果不避免捕获，只需两个 <code>type-lambda</code>
+和两个类型变量就能破坏类型系统。我们先定义一个柯里化函数：它先接受一个实参，再接受一个要应用于该实参的函数，最后返回应用的结果。在无类型的
+µScheme 中，代码可以写成这样：</p>
+<p><strong>376b. ⟨µScheme transcript 376b⟩≡</strong></p>
+<pre class="text"><code>-&gt; (val flip-apply (lambda (x) (lambda (f) (f x))))
+-&gt; ((flip-apply &#39;(a b c)) reverse)
+(c b a)
+-&gt; (val apply-to-symbols (flip-apply &#39;(a b c)))
+-&gt; (apply-to-symbols reverse)
+(c b a)
+-&gt; (apply-to-symbols cdr)
+(b c)</code></pre>
+<p>要添加类型，就给 <code>x</code> 指定类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>，给
+<code>f</code> 指定类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>→</mo><mi>α</mi></mrow><annotation encoding="application/x-tex">\beta \to \alpha</annotation></semantics></math>，于是
+<code>flip-apply</code> 的类型为</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="monospace"><mi>𝚏</mi><mi>𝚕</mi><mi>𝚒</mi><mi>𝚙</mi><mtext mathvariant="normal">-</mtext><mi>𝚊</mi><mi>𝚙</mi><mi>𝚙</mi><mi>𝚕</mi><mi>𝚢</mi></mstyle><mo>:</mo><mo>∀</mo><mi>β</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>β</mi><mo>→</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>∀</mo><mi>α</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>β</mi><mo>→</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>→</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\mathtt{flip\text{-}apply} : \forall\beta\, .\, \beta \to (\forall\alpha\, .\, (\beta \to \alpha) \to \alpha).
+</annotation></semantics></math></p>
+<p>这个完全合理的类型表示：只要提供一个类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+的值和一个类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>→</mo><mi>α</mi></mrow><annotation encoding="application/x-tex">\beta \to \alpha</annotation></semantics></math>
+的函数，就能得到一个类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+的值。我们可以定义出具有这个类型的
+<code>flip-apply</code>，而不发生任何变量捕获（练习 33）。</p>
+<p><strong>376c. ⟨variable-capture transcript 376c⟩≡　376d
+▷</strong></p>
+<pre class="text"><code>-&gt; (val flip-apply ⟨typed version of flip-apply (left as an exercise)⟩)
+flip-apply : (forall [&#39;b] (&#39;b -&gt; (forall [&#39;a] ((&#39;b -&gt; &#39;a) -&gt; &#39;a))))</code></pre>
+<p>片段名 <code>variable-capture transcript</code>
+意为“变量捕获交互记录”；其中的占位片段要求写出 <code>flip-apply</code>
+的有类型版本，留作练习。</p>
+<p>有了 <code>flip-apply</code>，我就来试探类型系统的漏洞：先尝试用
+<code>'a</code> 替换 <code>'b</code>，再用 <code>'b</code> 替换
+<code>'a</code>。如果第一次代换处理不当，<code>'a</code>
+就会被捕获，我也就能定义出一个类型毫无道理的多态函数：</p>
+<p><strong>376d. ⟨variable-capture transcript 376c⟩+≡　◁ 376c 377a
+▷</strong></p>
+<pre class="text"><code>-&gt; (type-lambda [&#39;a] [@ flip-apply &#39;a])   ; variable &#39;a is captured!
+&lt;function&gt; : (forall [&#39;a] (&#39;a -&gt; (forall [&#39;a] ((&#39;a -&gt; &#39;a) -&gt; &#39;a))))</code></pre>
+<p>代码注释指出，变量 <code>'a</code>
+被捕获了！这个匿名函数在实例化并应用之后，会返回一个类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>α</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>→</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>→</mo><mi>α</mi></mrow><annotation encoding="application/x-tex">\forall\alpha\, .\, (\alpha \to \alpha) \to \alpha</annotation></semantics></math>
+的结果。这个结果可以在任意类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+上实例化。接着只要提供一个类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>→</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau \to \tau</annotation></semantics></math>
+的恒等函数，就能得到一个类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的值。这毫无道理！单个多态函数不可能对任意
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+都凭空造出一个任意类型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+的值。</p>
+<p>捕获 <code>'a</code> 之后，我再把有问题的结果类型在 <code>'b</code>
+上实例化，让荒谬之处更加明显：</p>
+<p><strong>377a. ⟨variable-capture transcript 376c⟩+≡　◁ 376d 377b
+▷</strong></p>
+<pre class="text"><code>-&gt; (val pre-cast
+       (type-lambda [&#39;a &#39;b]
+         (lambda ([x : &#39;a])
+            [@ ([@ flip-apply &#39;a] x) &#39;b])))
+pre-cast : (forall [&#39;a &#39;b] (&#39;a -&gt; ((&#39;b -&gt; &#39;b) -&gt; &#39;b)))</code></pre>
+<p>现在，请在适当位置提供一个恒等函数来修改
+<code>pre-cast</code>（仍是练习 33）。用 <code>flip-apply</code>
+定义一个类型为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>α</mi><mo>,</mo><mi>β</mi><mspace width="0.167em"></mspace><mi>.</mi><mspace width="0.167em"></mspace><mi>α</mi><mo>→</mo><mi>β</mi></mrow><annotation encoding="application/x-tex">\forall\alpha,\beta\, .\, \alpha \to \beta</annotation></semantics></math>
+的函数 <code>cast</code>：</p>
+<p><strong>377b. ⟨variable-capture transcript 376c⟩+≡　◁ 377a 377c
+▷</strong></p>
+<pre class="text"><code>-&gt; (val cast ⟨definition of cast (left as an exercise)⟩)
+cast : (forall [&#39;a &#39;b] (&#39;a -&gt; &#39;b))</code></pre>
+<p>占位片段要求给出 <code>cast</code> 的定义，留作练习。</p>
+<p>函数 <code>cast</code>
+可以把任意类型的值变成任意其他类型的值。例如，我们可以把数值 42
+“变成一个函数”。但这行不通。当我们应用这个所谓的函数时，求值器会报告类型检查器存在缺陷。</p>
+<p><strong>377c. ⟨variable-capture transcript 376c⟩+≡　◁
+377b</strong></p>
+<pre class="text"><code>-&gt; ([@ cast int (int -&gt; int)] 42)
+42 : (int -&gt; int)
+-&gt; (([@ cast int (int -&gt; int)] 42) 0)
+bug in type checking: applied non-function</code></pre>
+<p>报错信息的意思是：类型检查存在缺陷，程序把一个非函数值当作函数来应用了。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="6.6.7.html" title="6.6.7 通过避免捕获的代换进行实例化与重命名">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.9.html" title="6.6.9 用 type-lambda 防止捕获">下一章 →</a></nav>
+</main></body>
+</html>

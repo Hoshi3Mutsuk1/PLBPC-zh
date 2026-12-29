@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.12 解释器</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="2.11.html" title="2.11 操作语义">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.13.html" title="2.13 用语法糖扩展 µScheme">下一章 →</a></nav>
+<p class="source">原 PDF 第 176-186 页 · 原书第 152、153、154、155、156、157、158、159、160、161、162 页</p>
+<h1 id="p176-interpreter">2.12 解释器</h1>
+<p>µScheme 的解释器同 Impcore
+的解释器一样，分解为接口明确的模块。名字模块和打印模块直接复用第一章的实现。由于
+Scheme 的环境和值与 Impcore
+不同，环境模块和值模块需要新建。抽象语法模块则自动生成，其表示与代码来自
+§2.11.1 的数据定义。</p>
+<h2 id="p176-representation-of-values">2.12.1 值的表示</h2>
+<p>值的表示由下面的数据定义生成。空列表叫 <code>NIL</code>，这也是它在
+Common Lisp 中的名字。函数表示为 <code>CLOSURE</code>，即带环境的
+<code>Lambda</code>；<code>Lambda</code>
+结构保存函数形参的名字和函数体。</p>
+<p><strong>152a.</strong> ⟨value.t 152a⟩≡</p>
+<pre class="text"><code>Lambda = (Namelist formals, Exp body)
+Value  = SYM       (Name)
+       | NUM       (int32_t)
+       | BOOLV     (bool)
+       | NIL
+       | PAIR      (Value *car, Value *cdr)
+       | CLOSURE   (Lambda lambda, Env env)
+       | PRIMITIVE (int tag, Primitive *function)</code></pre>
+<p>上述类型依次表示符号、数、布尔值、空列表、序对、闭包和原语。<code>PAIR</code>
+存储两个指向 <code>Value</code> 的指针；闭包存储 <code>Lambda</code>
+和环境。</p>
+<p><strong>152b.</strong> ⟨type definitions for µScheme 145b⟩+≡（补篇
+S318a；前接 145b，续见 153a）</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> Value <span class="op">(</span>Primitive<span class="op">)(</span>Exp e<span class="op">,</span> <span class="dt">int</span> tag<span class="op">,</span> Valuelist vs<span class="op">);</span></span></code></pre></div>
+<p><strong>表 2.6：µScheme 语义与代码的对应关系。</strong></p>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>语义</th>
+<th>概念</th>
+<th>解释器</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math></td>
+<td>定义</td>
+<td><code>Def</code>（原书第 144 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math></td>
+<td>表达式</td>
+<td><code>Exp</code>（原书第 144 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math></td>
+<td>位置</td>
+<td><code>Value *</code></td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math></td>
+<td>名字</td>
+<td><code>Name</code>（原书第 43 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math></td>
+<td>值</td>
+<td><code>Value</code>（原书第 152 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math></td>
+<td>环境</td>
+<td><code>Env</code>（原书第 153 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math></td>
+<td>存储</td>
+<td>机器内存（C 堆）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma\rangle\Downarrow\langle v,\sigma&#39;\rangle</annotation></semantics></math></td>
+<td>表达式求值</td>
+<td><code>eval(e, ρ) = v</code>，并把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+更新为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;</annotation></semantics></math>（原书第
+155 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle d,\rho,\sigma\rangle\to\langle\rho&#39;,\sigma&#39;\rangle</annotation></semantics></math></td>
+<td>定义求值</td>
+<td><code>evaldef(d, ρ, echo) = ρ'</code>，并把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+更新为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;</annotation></semantics></math>（原书第
+159 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho</annotation></semantics></math></td>
+<td>是否已定义</td>
+<td><code>find(x, ρ) != NULL</code>（原书第 153 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho(x)</annotation></semantics></math></td>
+<td>查找位置</td>
+<td><code>find(x, ρ)</code>（原书第 153 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sigma(\rho(x))</annotation></semantics></math></td>
+<td>查找值</td>
+<td><code>*find(x, ρ)</code>（原书第 153 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mo>ℓ</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\rho\{x\mapsto\ell\}</annotation></semantics></math></td>
+<td>绑定</td>
+<td><code>bindalloc</code>（原书第 153 页）</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ℓ</mo><mo>∉</mo><mo>dom</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">\ell\notin\operatorname{dom}\sigma</annotation></semantics></math></td>
+<td>分配</td>
+<td><code>bindalloc</code>（原书第 153 页）</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo stretchy="false" form="prefix">{</mo><mo>ℓ</mo><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\sigma\{\ell\mapsto v\}</annotation></semantics></math></td>
+<td>更新存储</td>
+<td><code>*ℓ = v</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>为什么 <code>Primitive</code> 要接受这么多实参？原语函数只接受
+<code>Valuelist</code> 并返回 <code>Value</code>
+不就够了吗？不够。如果原语失败，它需要指出错误发生的位置，为此传入
+<code>Exp e</code>。整数标记还让同一个 <code>Primitive</code>
+函数实现多个 µScheme 原语。例如，实现算术原语的 C
+函数可以让这些原语共用检查两个实参均为数的代码。原语实现在 §2.12.5
+和附录 L。</p>
+<h2 id="p177-interfaces">2.12.2 接口</h2>
+<h3 id="p177-environment-and-store">环境与存储</h3>
+<p>在操作语义中，存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+表示抽象机的内存；在实现中，它由真实机器的内存表示，位置由
+<code>Value *</code> 类型的 C 指针表示。环境 <code>Env</code>
+把名字映射到指针。若
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho</annotation></semantics></math>，<code>find(x,ρ)</code>
+返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho(x)</annotation></semantics></math>；当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\notin\operatorname{dom}\rho</annotation></semantics></math>
+时返回 <code>NULL</code>。</p>
+<p><strong>153a.</strong> ⟨type definitions for µScheme 145b⟩+≡（补篇
+S318a；前接 152b）</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> Env <span class="op">*</span>Env<span class="op">;</span></span></code></pre></div>
+<p><strong>153b.</strong> ⟨function prototypes for µScheme 153b⟩≡（补篇
+S318a；续见 153c）</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>Value <span class="op">*</span>find<span class="op">(</span>Name name<span class="op">,</span> Env env<span class="op">);</span></span></code></pre></div>
+<p><code>bindalloc</code>
+一步完成位置的分配、初始化和名字绑定。形式上，给定存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>，调用
+<code>bindalloc(x,v,ρ)</code> 会选择新位置
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ℓ</mo><mo>∉</mo><mo>dom</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">\ell\notin\operatorname{dom}\sigma</annotation></semantics></math>，把存储更新为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo stretchy="false" form="prefix">{</mo><mo>ℓ</mo><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\sigma\{\ell\mapsto v\}</annotation></semantics></math>，并返回扩展环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mo>ℓ</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\rho\{x\mapsto\ell\}</annotation></semantics></math>。</p>
+<p><strong>153c.</strong> ⟨function prototypes for µScheme 153b⟩+≡（补篇
+S318a；前接 153b，续见 154a）</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>Env bindalloc    <span class="op">(</span>Name name<span class="op">,</span> Value v<span class="op">,</span> Env env<span class="op">);</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>Env bindalloclist<span class="op">(</span>Namelist xs<span class="op">,</span> Valuelist vs<span class="op">,</span> Env env<span class="op">);</span></span></code></pre></div>
+<p><code>bindalloclist(⟨x₁,…,xₙ⟩,⟨v₁,…,vₙ⟩,ρ)</code>
+对值列表执行同样工作：返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mo>ℓ</mo><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mo>ℓ</mo><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\rho\{x_1\mapsto\ell_1,\ldots,x_n\mapsto\ell_n\}</annotation></semantics></math>；其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>ℓ</mo><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mo>ℓ</mo><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\ell_1,\ldots,\ell_n</annotation></semantics></math>
+是新位置，分别初始化为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">v_1,\ldots,v_n</annotation></semantics></math>。</p>
+<p>环境的接口虽不同于
+Impcore，表示却没有变。两个解释器都用可变状态表示环境：每个名字关联到一个指向可赋值位置的指针。Impcore
+的接口隐藏位置，µScheme 的接口暴露位置。因此 <code>find</code>
+可以同时承担 <code>isvalbound</code> 与 <code>fetchval</code>
+的工作。</p>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>Impcore</th>
+<th>µScheme</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>isvalbound(x, ρ)</code></td>
+<td><code>find(x, ρ) != NULL</code></td>
+</tr>
+<tr class="even">
+<td><code>fetchval(x, ρ)</code></td>
+<td><code>*find(x, ρ)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>用这个接口，修改 µScheme 变量时不必调用 Impcore 的
+<code>bindval</code> 一类函数；直接赋值给 <code>find</code>
+返回的位置即可。只要
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho</annotation></semantics></math>，就用
+<code>*find(x,ρ) = v</code> 代替 <code>bindval(x,v,ρ)</code>。借助 C
+指针和可变位置，µScheme 接口比 Impcore 更简单。</p>
+<h3 id="p178-allocation-interface">分配</h3>
+<p><code>bindalloc</code> 和 <code>bindalloclist</code> 创建的新位置来自
+<code>allocate</code>。调用 <code>allocate(v)</code> 会找到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ℓ</mo><mo>∉</mo><mo>dom</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">\ell\notin\operatorname{dom}\sigma</annotation></semantics></math>，把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+存入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math>（从而更新
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>），并返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math>。</p>
+<p><strong>154a.</strong> ⟨function prototypes for µScheme 153b⟩+≡（补篇
+S318a；前接 153c，续见 154b）</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>Value <span class="op">*</span>allocate<span class="op">(</span>Value v<span class="op">);</span></span></code></pre></div>
+<p>第四章详细讨论内存分配。</p>
+<h3 id="p178-values-interface">值</h3>
+<p>值按片段 152a 的数据定义表示。为方便起见，<code>#t</code> 和
+<code>#f</code> 始终可通过 C 变量
+<code>truev</code>、<code>falsev</code> 获取。</p>
+<p><strong>154b.</strong> ⟨function prototypes for µScheme 153b⟩+≡（补篇
+S318a；前接 154a，续见 154c）</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">extern</span> Value truev<span class="op">,</span> falsev<span class="op">;</span></span></code></pre></div>
+<p>函数 <code>istrue</code> 检验值的真假；除 <code>#f</code>
+外，任何值都视为真。</p>
+<p><strong>154c.</strong> ⟨function prototypes for µScheme 153b⟩+≡（补篇
+S318a；前接 154b，续见 154d）</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="dt">bool</span> istrue<span class="op">(</span>Value v<span class="op">);</span></span></code></pre></div>
+<p>语义需要未指定值时，可以调用 <code>unspecified</code> 获得。</p>
+<p><strong>154d.</strong> ⟨function prototypes for µScheme 153b⟩+≡（补篇
+S318a；前接 154c，续见 155a）</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>Value unspecified<span class="op">(</span><span class="dt">void</span><span class="op">);</span></span></code></pre></div>
+<p>如果 µScheme 解释器崩溃，很可能是 µScheme 代码查看了
+<code>unspecified</code> 返回的值。这属于不受检查的运行时错误。</p>
+<h3 id="p178-evaluation-interface">求值</h3>
+<p>与 Impcore 一样，操作语义的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\to</annotation></semantics></math>
+关系由 <code>evaldef</code>
+实现，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>⇓</mo><annotation encoding="application/x-tex">\Downarrow</annotation></semantics></math>
+关系由 <code>eval</code> 实现。存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+不显式传入或返回，而由 C 的内存内容表示。因为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+是<em>单线程</em>的，即每个存储只使用一次便丢弃，实现可以原地更新内存。</p>
+<p><strong>表 2.7：<code>print</code> 和 <code>fprint</code>
+使用的格式说明。</strong></p>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>格式</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>%%</code></td>
+<td>输出百分号</td>
+</tr>
+<tr class="even">
+<td><code>%d</code></td>
+<td>十进制整数</td>
+</tr>
+<tr class="odd">
+<td><code>%e</code></td>
+<td><code>Exp</code></td>
+</tr>
+<tr class="even">
+<td><code>%E</code></td>
+<td><code>Explist</code>（<code>Exp</code> 列表）</td>
+</tr>
+<tr class="odd">
+<td><code>%\</code></td>
+<td><code>Lambda</code>（ASCII 中反斜线 <code>\</code> 常代替
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>）</td>
+</tr>
+<tr class="even">
+<td><code>%n</code></td>
+<td><code>Name</code></td>
+</tr>
+<tr class="odd">
+<td><code>%N</code></td>
+<td><code>Namelist</code>（<code>Name</code> 列表）</td>
+</tr>
+<tr class="even">
+<td><code>%p</code></td>
+<td><code>Par</code></td>
+</tr>
+<tr class="odd">
+<td><code>%P</code></td>
+<td><code>Parlist</code>（<code>Par</code> 列表）</td>
+</tr>
+<tr class="even">
+<td><code>%r</code></td>
+<td><code>Env</code></td>
+</tr>
+<tr class="odd">
+<td><code>%s</code></td>
+<td><code>char*</code>（字符串）</td>
+</tr>
+<tr class="even">
+<td><code>%t</code></td>
+<td><code>Def</code></td>
+</tr>
+<tr class="odd">
+<td><code>%v</code></td>
+<td><code>Value</code></td>
+</tr>
+<tr class="even">
+<td><code>%V</code></td>
+<td><code>Valuelist</code>（<code>Value</code> 列表）</td>
+</tr>
+</tbody>
+</table></div>
+<p>例如，给定存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>，求值
+<code>eval(e,ρ)</code> 找到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;</annotation></semantics></math>，使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma\rangle\Downarrow\langle v,\sigma&#39;\rangle</annotation></semantics></math>；它把存储更新为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;</annotation></semantics></math>
+并返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>。</p>
+<p><strong>155a.</strong> ⟨function prototypes for µScheme 153b⟩+≡（补篇
+S318a；前接 154d）</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>Value eval<span class="op">(</span>Exp e<span class="op">,</span> Env rho<span class="op">);</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>Env evaldef<span class="op">(</span>Def d<span class="op">,</span> Env rho<span class="op">,</span> Echo echo<span class="op">);</span></span></code></pre></div>
+<p>类似地，给定存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>，<code>evaldef(e,ρ,echo)</code>
+找到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;</annotation></semantics></math>，使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma\rangle\to\langle\rho&#39;,\sigma&#39;\rangle</annotation></semantics></math>；它把存储更新为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\sigma&#39;</annotation></semantics></math>
+并返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>。若
+<code>echo</code> 为 <code>ECHOING</code>，<code>evaldef</code>
+还会输出求值或加入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+的表达式之名字或值。（译注：此处原书写 <code>evaldef(e,ρ,echo)</code>
+并以 <code>e</code> 书写定义判断；表 2.6 与紧邻的函数原型则用
+<code>d</code> 表示定义。原书此处写 <code>ECHOING</code>，后文 §2.12.4
+写 <code>ECHOES</code>；以上均照录。）</p>
+<h3 id="p179-printing-interface">打印</h3>
+<p>与 Impcore 一样，µScheme 解释器使用 <code>print</code> 和
+<code>fprint</code>；不过它能输出更多种对象，见表
+2.7。大多数格式只在调试解释器时使用。</p>
+<h2 id="p179-implementation-of-evaluator">2.12.3 求值器的实现</h2>
+<p>与 Impcore 相同，求值器从 <code>switch</code> 开始，根据
+<code>e</code> 的语法形式选择求值方法：</p>
+<p><strong>155b.</strong> ⟨eval.c 155b⟩≡（续见 157c）</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>Value eval<span class="op">(</span>Exp e<span class="op">,</span> Env env<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">switch</span> <span class="op">(</span>e<span class="op">-&gt;</span>alt<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> LITERAL<span class="op">:</span> ⟨evaluate e<span class="op">-&gt;</span>literal and <span class="cf">return</span> the result <span class="dv">156</span><span class="er">a</span>⟩</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> VAR<span class="op">:</span>     ⟨evaluate e<span class="op">-&gt;</span>var and <span class="cf">return</span> the result <span class="dv">156</span><span class="er">b</span>⟩</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> SET<span class="op">:</span>     ⟨evaluate e<span class="op">-&gt;</span>set and <span class="cf">return</span> the result <span class="dv">156</span><span class="er">c</span>⟩</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> IFX<span class="op">:</span>     ⟨evaluate e<span class="op">-&gt;</span>ifx and <span class="cf">return</span> the result <span class="dv">159</span><span class="er">b</span>⟩</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> WHILEX<span class="op">:</span>  ⟨evaluate e<span class="op">-&gt;</span>whilex and <span class="cf">return</span> the result <span class="dv">159</span><span class="er">c</span>⟩</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> BEGIN<span class="op">:</span>   ⟨evaluate e<span class="op">-&gt;</span>begin and <span class="cf">return</span> the result <span class="dv">159</span><span class="er">d</span>⟩</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> APPLY<span class="op">:</span>   ⟨evaluate e<span class="op">-&gt;</span>apply and <span class="cf">return</span> the result <span class="dv">156</span><span class="er">e</span>⟩</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> LETX<span class="op">:</span>    ⟨evaluate e<span class="op">-&gt;</span>letx and <span class="cf">return</span> the result <span class="dv">157</span><span class="er">d</span>⟩</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> LAMBDAX<span class="op">:</span> ⟨evaluate e<span class="op">-&gt;</span>lambdax and <span class="cf">return</span> the result <span class="dv">156</span><span class="er">d</span>⟩</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>  assert<span class="op">(</span><span class="dv">0</span><span class="op">);</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>上面的片段名依次表示：求值字面量、变量、赋值、条件、循环、序列、函数应用、<code>let</code>
+族形式和 <code>lambda</code>，然后返回结果；各分支在下文展开。</p>
+<h3 id="p180-literals">字面量</h3>
+<p>和 Impcore 一样，字面量求值得到自身。</p>
+<p><strong>156a.</strong> ⟨evaluate e-&gt;literal and return the result
+156a⟩≡（155b、48b）</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="cf">return</span> e<span class="op">-&gt;</span>literal<span class="op">;</span></span></code></pre></div>
+<h3 id="p180-variables-and-assignment">变量与赋值</h3>
+<p>变量查找和赋值比 Impcore 简单，因为 µScheme
+的每种形式只有一条规则。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="2.0em"></mspace><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∈</mo><mo>dom</mo><mi>σ</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>σ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(VAR)</mtext></mrow><annotation encoding="application/x-tex">\frac{x\in\operatorname{dom}\rho\qquad\rho(x)\in\operatorname{dom}\sigma}{\langle\operatorname{VAR}(x),\rho,\sigma\rangle\Downarrow\langle\sigma(\rho(x)),\sigma\rangle}\quad\text{(VAR)}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="2.0em"></mspace><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>ℓ</mo><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mo>ℓ</mo><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(ASSIGN)</mtext></mrow><annotation encoding="application/x-tex">\frac{x\in\operatorname{dom}\rho\qquad\rho(x)=\ell\qquad\langle e,\rho,\sigma\rangle\Downarrow\langle v,\sigma&#39;\rangle}{\langle\operatorname{SET}(x,e),\rho,\sigma\rangle\Downarrow\langle v,\sigma&#39;\{\ell\mapsto v\}\rangle}\quad\text{(ASSIGN)}</annotation></semantics></math></p>
+<p>第一条 VAR 规则查找变量所在位置，再从存储读取值；第二条 ASSIGN
+规则先在原环境求值右侧表达式，再更新该位置的内容。代码中，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho(x)</annotation></semantics></math>
+由 <code>find(x,ρ)</code>
+实现，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mo>ℓ</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sigma(\ell)</annotation></semantics></math>
+由 <code>*ℓ</code> 实现。</p>
+<p><strong>156b.</strong> ⟨evaluate e-&gt;var and return the result
+156b⟩≡（155b、48b）</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>find<span class="op">(</span>e<span class="op">-&gt;</span>var<span class="op">,</span> env<span class="op">)</span> <span class="op">==</span> NULL<span class="op">)</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  runerror<span class="op">(</span><span class="st">&quot;name %n not found&quot;</span><span class="op">,</span> e<span class="op">-&gt;</span>var<span class="op">);</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="cf">return</span> <span class="op">*</span>find<span class="op">(</span>e<span class="op">-&gt;</span>var<span class="op">,</span> env<span class="op">);</span></span></code></pre></div>
+<p>赋值通过写入 <code>*ℓ</code> 将存储设为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mo>ℓ</mo><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\sigma&#39;\{\ell\mapsto v\}</annotation></semantics></math>。</p>
+<p><strong>156c.</strong> ⟨evaluate e-&gt;set and return the result
+156c⟩≡（155b、48b）</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>find<span class="op">(</span>e<span class="op">-&gt;</span>set<span class="op">.</span>name<span class="op">,</span> env<span class="op">)</span> <span class="op">==</span> NULL<span class="op">)</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  runerror<span class="op">(</span><span class="st">&quot;set unbound variable %n in %e&quot;</span><span class="op">,</span> e<span class="op">-&gt;</span>set<span class="op">.</span>name<span class="op">,</span> e<span class="op">);</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="cf">return</span> <span class="op">*</span>find<span class="op">(</span>e<span class="op">-&gt;</span>set<span class="op">.</span>name<span class="op">,</span> env<span class="op">)</span> <span class="op">=</span> eval<span class="op">(</span>e<span class="op">-&gt;</span>set<span class="op">.</span>exp<span class="op">,</span> env<span class="op">);</span></span></code></pre></div>
+<h3 id="p180-closures-and-application">闭包与函数应用</h3>
+<p>创建闭包很简单：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> all distinct</mtext></mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mrow><mo stretchy="true" form="prefix">(</mo><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">|</mo><mo>LAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">|</mo></mrow><mspace width="-0.167em"></mspace><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(MKCLOSURE)</mtext></mrow><annotation encoding="application/x-tex">\frac{x_1,\ldots,x_n\text{ all distinct}}{\langle\operatorname{LAMBDA}(\langle x_1,\ldots,x_n\rangle,e),\rho,\sigma\rangle\Downarrow\langle(\!|\operatorname{LAMBDA}(\langle x_1,\ldots,x_n\rangle,e),\rho|\!),\sigma\rangle}\quad\text{(MKCLOSURE)}</annotation></semantics></math></p>
+<p>闭包把 <code>LAMBDA</code> 代码与当前环境 <code>ρ</code> 配对。形参
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">x_1,\ldots,x_n</annotation></semantics></math>
+是否互不相同，在解析 <code>e</code> 时由片段 S336c 的
+<code>check_exp_duplicates</code>
+检查。解析时检查可以立即暴露问题，不必等到错误代码求值时才发现。</p>
+<p><strong>156d.</strong> ⟨evaluate e-&gt;lambdax and return the result
+156d⟩≡（155b）</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="cf">return</span> mkClosure<span class="op">(</span>e<span class="op">-&gt;</span>lambdax<span class="op">,</span> env<span class="op">);</span></span></code></pre></div>
+<p>函数应用时，先求值各实际参数并保存到
+<code>vs</code>。接下来取决于函数是原语还是闭包。</p>
+<p><strong>156e.</strong> ⟨evaluate e-&gt;apply and return the result
+156e⟩≡（155b、48b）</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  Value f <span class="op">=</span> eval<span class="op">(</span>e<span class="op">-&gt;</span>apply<span class="op">.</span>fn<span class="op">,</span> env<span class="op">);</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  Valuelist vs <span class="op">=</span> evallist<span class="op">(</span>e<span class="op">-&gt;</span>apply<span class="op">.</span>actuals<span class="op">,</span> env<span class="op">);</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">switch</span> <span class="op">(</span>f<span class="op">.</span>alt<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> PRIMITIVE<span class="op">:</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    ⟨apply f<span class="op">.</span>primitive to vs and <span class="cf">return</span> the result <span class="dv">157</span><span class="er">a</span>⟩</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> CLOSURE<span class="op">:</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    ⟨apply f<span class="op">.</span>closure to vs and <span class="cf">return</span> the result <span class="dv">157</span><span class="er">b</span>⟩</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">default</span><span class="op">:</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>    runerror<span class="op">(</span><span class="st">&quot;%e evaluates to non-function %v in %e&quot;</span><span class="op">,</span> e<span class="op">-&gt;</span>apply<span class="op">.</span>fn<span class="op">,</span> f<span class="op">,</span> e<span class="op">);</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>原语由函数指针和标记组成，所以调用比 Impcore
+中简单。<code>f.primitive.function</code> 接收标记、实参列表
+<code>vs</code> 和抽象语法 <code>e</code>；<code>e</code>
+用于错误消息。</p>
+<p><strong>157a.</strong> ⟨apply f.primitive to vs and return the result
+157a⟩≡（156e）</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="cf">return</span> f<span class="op">.</span>primitive<span class="op">.</span>function<span class="op">(</span>e<span class="op">,</span> f<span class="op">.</span>primitive<span class="op">.</span>tag<span class="op">,</span> vs<span class="op">);</span></span></code></pre></div>
+<p>调用闭包时，先在闭包保存的环境（操作语义中记为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\rho_c</annotation></semantics></math>）中绑定形参，再在扩展环境中求值函数体。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><msub><mo>ℓ</mo><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mo>ℓ</mo><mi>n</mi></msub><mo>∉</mo><mo>dom</mo><msub><mi>σ</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> (and all distinct)</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mrow><mo stretchy="true" form="prefix">(</mo><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">|</mo><mo>LAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><msub><mi>e</mi><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>ρ</mi><mi>c</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow><mspace width="-0.167em"></mspace><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>σ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ρ</mi><mo>,</mo><msub><mi>σ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><msub><mi>σ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mspace width="1.0em"></mspace><mi>⋯</mi><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mi>n</mi></msub><mo>,</mo><mi>ρ</mi><mo>,</mo><msub><mi>σ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mi>n</mi></msub><mo>,</mo><msub><mi>σ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mi>c</mi></msub><mo>,</mo><msub><mi>ρ</mi><mi>c</mi></msub><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mo>ℓ</mo><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mo>ℓ</mo><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>,</mo><msub><mi>σ</mi><mi>n</mi></msub><mo stretchy="false" form="prefix">{</mo><msub><mo>ℓ</mo><mn>1</mn></msub><mo>↦</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mo>ℓ</mo><mi>n</mi></msub><mo>↦</mo><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(APPLYCLOSURE)</mtext></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}\ell_1,\ldots,\ell_n\notin\operatorname{dom}\sigma_n\text{ (and all distinct)}\\\langle e,\rho,\sigma\rangle\Downarrow\langle(\!|\operatorname{LAMBDA}(\langle x_1,\ldots,x_n\rangle,e_c),\rho_c|\!),\sigma_0\rangle\\\langle e_1,\rho,\sigma_0\rangle\Downarrow\langle v_1,\sigma_1\rangle\quad\cdots\quad\langle e_n,\rho,\sigma_{n-1}\rangle\Downarrow\langle v_n,\sigma_n\rangle\\\langle e_c,\rho_c\{x_1\mapsto\ell_1,\ldots,x_n\mapsto\ell_n\},\sigma_n\{\ell_1\mapsto v_1,\ldots,\ell_n\mapsto v_n\}\rangle\Downarrow\langle v,\sigma&#39;\rangle\end{gathered}}{\langle\operatorname{APPLY}(e,e_1,\ldots,e_n),\rho,\sigma\rangle\Downarrow\langle v,\sigma&#39;\rangle}\quad\text{(APPLYCLOSURE)}</annotation></semantics></math></p>
+<p>这条 APPLYCLOSURE
+规则先在调用者环境求函数表达式与各实参；之后在闭包捕获的环境中分配新位置、绑定形参，并求值函数体。返回值及最终存储来自函数体求值。</p>
+<p><strong>157b.</strong> ⟨apply f.closure to vs and return the result
+157b⟩≡（156e）</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  Namelist xs <span class="op">=</span> f<span class="op">.</span>closure<span class="op">.</span>lambda<span class="op">.</span>formals<span class="op">;</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  checkargc<span class="op">(</span>e<span class="op">,</span> lengthNL<span class="op">(</span>xs<span class="op">),</span> lengthVL<span class="op">(</span>vs<span class="op">));</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> eval<span class="op">(</span>f<span class="op">.</span>closure<span class="op">.</span>lambda<span class="op">.</span>body<span class="op">,</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>              bindalloclist<span class="op">(</span>xs<span class="op">,</span> vs<span class="op">,</span> f<span class="op">.</span>closure<span class="op">.</span>env<span class="op">));</span></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>与 Impcore 解释器一样，<code>evallist</code>
+依次求值实参列表，返回值列表。</p>
+<p><strong>157c.</strong> ⟨eval.c 155b⟩+≡（前接 155b）</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> Valuelist evallist<span class="op">(</span>Explist es<span class="op">,</span> Env env<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>es <span class="op">==</span> NULL<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> NULL<span class="op">;</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>    Value v <span class="op">=</span> eval<span class="op">(</span>es<span class="op">-&gt;</span>hd<span class="op">,</span> env<span class="op">);</span>  <span class="co">// enforce uScheme&#39;s order of evaluation</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> mkVL<span class="op">(</span>v<span class="op">,</span> evallist<span class="op">(</span>es<span class="op">-&gt;</span>tl<span class="op">,</span> env<span class="op">));</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>代码注释说明 <code>eval(es-&gt;hd, env)</code> 保证 µScheme
+的求值顺序。</p>
+<h3 id="p181-let-family">let、let* 与 letrec</h3>
+<p><code>let</code>
+族表达式利用内部的名字—表达式对创建新环境，再在其中求值主体。三种形式创建环境的方法不同。</p>
+<p><strong>157d.</strong> ⟨evaluate e-&gt;letx and return the result
+157d⟩≡（155b）</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="cf">switch</span> <span class="op">(</span>e<span class="op">-&gt;</span>letx<span class="op">.</span>let<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="cf">case</span> LET<span class="op">:</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  ⟨extend env by simultaneously binding es to xs <span class="dv">158</span><span class="er">a</span>⟩</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">break</span><span class="op">;</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="cf">case</span> LETSTAR<span class="op">:</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>  ⟨extend env by sequentially binding es to xs <span class="dv">158</span><span class="er">b</span>⟩</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">break</span><span class="op">;</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a><span class="cf">case</span> LETREC<span class="op">:</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>  ⟨extend env by recursively binding es to xs <span class="dv">159</span><span class="er">a</span>⟩</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">break</span><span class="op">;</span></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a><span class="cf">default</span><span class="op">:</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>  assert<span class="op">(</span><span class="dv">0</span><span class="op">);</span></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a><span class="cf">return</span> eval<span class="op">(</span>e<span class="op">-&gt;</span>letx<span class="op">.</span>body<span class="op">,</span> env<span class="op">);</span></span></code></pre></div>
+<p>上方三个待展开的片段依次表示：同时绑定、逐一绑定、递归绑定。和
+<code>lambda</code> 一样，解析时已确认所有名字互不相同。</p>
+<p><code>LET</code>
+先求值全部右侧表达式，再一次性绑定全部名字；<code>evallist</code> 与
+<code>bindalloclist</code> 完成这项工作。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> all distinct</mtext></mrow><mspace width="2.0em"></mspace><msub><mo>ℓ</mo><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mo>ℓ</mo><mi>n</mi></msub><mo>∉</mo><mo>dom</mo><msub><mi>σ</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> (and all distinct)</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>σ</mi><mn>0</mn></msub><mo>=</mo><mi>σ</mi></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ρ</mi><mo>,</mo><msub><mi>σ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><msub><mi>σ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mspace width="1.0em"></mspace><mi>⋯</mi><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mi>n</mi></msub><mo>,</mo><mi>ρ</mi><mo>,</mo><msub><mi>σ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mi>n</mi></msub><mo>,</mo><msub><mi>σ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mo>ℓ</mo><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mo>ℓ</mo><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>,</mo><msub><mi>σ</mi><mi>n</mi></msub><mo stretchy="false" form="prefix">{</mo><msub><mo>ℓ</mo><mn>1</mn></msub><mo>↦</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mo>ℓ</mo><mi>n</mi></msub><mo>↦</mo><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(LET)</mtext></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}x_1,\ldots,x_n\text{ all distinct}\qquad\ell_1,\ldots,\ell_n\notin\operatorname{dom}\sigma_n\text{ (and all distinct)}\\\sigma_0=\sigma\\\langle e_1,\rho,\sigma_0\rangle\Downarrow\langle v_1,\sigma_1\rangle\quad\cdots\quad\langle e_n,\rho,\sigma_{n-1}\rangle\Downarrow\langle v_n,\sigma_n\rangle\\\langle e,\rho\{x_1\mapsto\ell_1,\ldots,x_n\mapsto\ell_n\},\sigma_n\{\ell_1\mapsto v_1,\ldots,\ell_n\mapsto v_n\}\rangle\Downarrow\langle v,\sigma&#39;\rangle\end{gathered}}{\langle\operatorname{LET}(\langle x_1,e_1,\ldots,x_n,e_n\rangle,e),\rho,\sigma\rangle\Downarrow\langle v,\sigma&#39;\rangle}\quad\text{(LET)}</annotation></semantics></math></p>
+<p>规则中每个右侧 <code>eᵢ</code> 都在同一个旧环境 <code>ρ</code>
+中求值，而主体 <code>e</code> 在扩展后的环境中求值。</p>
+<p><strong>158a.</strong> ⟨extend env by simultaneously binding es to xs
+158a⟩≡（157d）</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>env <span class="op">=</span> bindalloclist<span class="op">(</span>e<span class="op">-&gt;</span>letx<span class="op">.</span>xs<span class="op">,</span> evallist<span class="op">(</span>e<span class="op">-&gt;</span>letx<span class="op">.</span>es<span class="op">,</span> env<span class="op">),</span> env<span class="op">);</span></span></code></pre></div>
+<p><code>LETSTAR</code> 每求值一个右侧表达式，就绑定一个新名字。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><msub><mi>ρ</mi><mn>0</mn></msub><mo>=</mo><mi>ρ</mi><mspace width="2.0em"></mspace><msub><mi>σ</mi><mn>0</mn></msub><mo>=</mo><mi>σ</mi></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo>,</mo><msub><mi>σ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>σ</mi><msub><mi>′</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mspace width="1.0em"></mspace><msub><mo>ℓ</mo><mn>1</mn></msub><mo>∉</mo><mo>dom</mo><mi>σ</mi><msub><mi>′</mi><mn>0</mn></msub><mspace width="1.0em"></mspace><msub><mi>ρ</mi><mn>1</mn></msub><mo>=</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mo>ℓ</mo><mn>1</mn></msub><mo stretchy="false" form="postfix">}</mo><mspace width="1.0em"></mspace><msub><mi>σ</mi><mn>1</mn></msub><mo>=</mo><mi>σ</mi><msub><mi>′</mi><mn>0</mn></msub><mo stretchy="false" form="prefix">{</mo><msub><mo>ℓ</mo><mn>1</mn></msub><mo>↦</mo><msub><mi>v</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="center"><mi>⋮</mi></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mi>n</mi></msub><mo>,</mo><msub><mi>ρ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>σ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mi>n</mi></msub><mo>,</mo><mi>σ</mi><msub><mi>′</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="postfix">⟩</mo><mspace width="1.0em"></mspace><msub><mo>ℓ</mo><mi>n</mi></msub><mo>∉</mo><mo>dom</mo><mi>σ</mi><msub><mi>′</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mspace width="1.0em"></mspace><msub><mi>ρ</mi><mi>n</mi></msub><mo>=</mo><msub><mi>ρ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mo>ℓ</mo><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mspace width="1.0em"></mspace><msub><mi>σ</mi><mi>n</mi></msub><mo>=</mo><mi>σ</mi><msub><mi>′</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="prefix">{</mo><msub><mo>ℓ</mo><mi>n</mi></msub><mo>↦</mo><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><msub><mi>ρ</mi><mi>n</mi></msub><mo>,</mo><msub><mi>σ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LETSTAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(LETSTAR)</mtext></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}\rho_0=\rho\qquad\sigma_0=\sigma\\\langle e_1,\rho_0,\sigma_0\rangle\Downarrow\langle v_1,\sigma&#39;_0\rangle\quad\ell_1\notin\operatorname{dom}\sigma&#39;_0\quad\rho_1=\rho_0\{x_1\mapsto\ell_1\}\quad\sigma_1=\sigma&#39;_0\{\ell_1\mapsto v_1\}\\\vdots\\\langle e_n,\rho_{n-1},\sigma_{n-1}\rangle\Downarrow\langle v_n,\sigma&#39;_{n-1}\rangle\quad\ell_n\notin\operatorname{dom}\sigma&#39;_{n-1}\quad\rho_n=\rho_{n-1}\{x_n\mapsto\ell_n\}\quad\sigma_n=\sigma&#39;_{n-1}\{\ell_n\mapsto v_n\}\\\langle e,\rho_n,\sigma_n\rangle\Downarrow\langle v,\sigma&#39;\rangle\end{gathered}}{\langle\operatorname{LETSTAR}(\langle x_1,e_1,\ldots,x_n,e_n\rangle,e),\rho,\sigma\rangle\Downarrow\langle v,\sigma&#39;\rangle}\quad\text{(LETSTAR)}</annotation></semantics></math></p>
+<p>规则中的环境依次成为 <code>ρ₀, ρ₁, …, ρₙ</code>；第 <code>i</code>
+个右侧在前一步扩展后的环境中求值。</p>
+<p><strong>158b.</strong> ⟨extend env by sequentially binding es to xs
+158b⟩≡（157d）</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  Namelist xs<span class="op">;</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  Explist es<span class="op">;</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span>xs <span class="op">=</span> e<span class="op">-&gt;</span>letx<span class="op">.</span>xs<span class="op">,</span> es <span class="op">=</span> e<span class="op">-&gt;</span>letx<span class="op">.</span>es<span class="op">;</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>       xs <span class="op">&amp;&amp;</span> es<span class="op">;</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>       xs <span class="op">=</span> xs<span class="op">-&gt;</span>tl<span class="op">,</span> es <span class="op">=</span> es<span class="op">-&gt;</span>tl<span class="op">)</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>    env <span class="op">=</span> bindalloc<span class="op">(</span>xs<span class="op">-&gt;</span>hd<span class="op">,</span> eval<span class="op">(</span>es<span class="op">-&gt;</span>hd<span class="op">,</span> env<span class="op">),</span> env<span class="op">);</span></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>  assert<span class="op">(</span>xs <span class="op">==</span> NULL <span class="op">&amp;&amp;</span> es <span class="op">==</span> NULL<span class="op">);</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>最后，<code>LETREC</code>
+在求值任何右侧表达式之前，先把所有名字绑定到新位置。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mtable><mtr><mtd columnalign="center"><msub><mo>ℓ</mo><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mo>ℓ</mo><mi>n</mi></msub><mo>∉</mo><mo>dom</mo><mi>σ</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> (and all distinct)</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> all distinct</mtext></mrow></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>e</mi><mi>i</mi></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> has the form </mtext><mspace width="0.333em"></mspace></mrow><mo>LAMBDA</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>⋯</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="0.222em"></mspace><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mtd></mtr><mtr><mtd columnalign="center"><mi>ρ</mi><mi>′</mi><mo>=</mo><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mn>1</mn></msub><mo>↦</mo><msub><mo>ℓ</mo><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>↦</mo><msub><mo>ℓ</mo><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="center"><msub><mi>σ</mi><mn>0</mn></msub><mo>=</mo><mi>σ</mi><mo stretchy="false" form="prefix">{</mo><msub><mo>ℓ</mo><mn>1</mn></msub><mo>↦</mo><mo>unspecified</mo><mo>,</mo><mi>…</mi><mo>,</mo><msub><mo>ℓ</mo><mi>n</mi></msub><mo>↦</mo><mo>unspecified</mo><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><msub><mi>σ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><msub><mi>σ</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">⟩</mo><mspace width="1.0em"></mspace><mi>⋯</mi><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mi>n</mi></msub><mo>,</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><msub><mi>σ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mi>n</mi></msub><mo>,</mo><msub><mi>σ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr><mtr><mtd columnalign="center"><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo>,</mo><msub><mi>σ</mi><mi>n</mi></msub><mo stretchy="false" form="prefix">{</mo><msub><mo>ℓ</mo><mn>1</mn></msub><mo>↦</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mo>ℓ</mo><mi>n</mi></msub><mo>↦</mo><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mtd></mtr></mtable><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LETREC</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>,</mo><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(LETREC)</mtext></mrow><annotation encoding="application/x-tex">\frac{\begin{gathered}\ell_1,\ldots,\ell_n\notin\operatorname{dom}\sigma\text{ (and all distinct)}\\x_1,\ldots,x_n\text{ all distinct}\\e_i\text{ has the form }\operatorname{LAMBDA}(\cdots),\ 1\le i\le n\\\rho&#39;=\rho\{x_1\mapsto\ell_1,\ldots,x_n\mapsto\ell_n\}\\\sigma_0=\sigma\{\ell_1\mapsto\operatorname{unspecified},\ldots,\ell_n\mapsto\operatorname{unspecified}\}\\\langle e_1,\rho&#39;,\sigma_0\rangle\Downarrow\langle v_1,\sigma_1\rangle\quad\cdots\quad\langle e_n,\rho&#39;,\sigma_{n-1}\rangle\Downarrow\langle v_n,\sigma_n\rangle\\\langle e,\rho&#39;,\sigma_n\{\ell_1\mapsto v_1,\ldots,\ell_n\mapsto v_n\}\rangle\Downarrow\langle v,\sigma&#39;\rangle\end{gathered}}{\langle\operatorname{LETREC}(\langle x_1,e_1,\ldots,x_n,e_n\rangle,e),\rho,\sigma\rangle\Downarrow\langle v,\sigma&#39;\rangle}\quad\text{(LETREC)}</annotation></semantics></math></p>
+<p>这些位置最初存入未指定值，直到所有右侧表达式求完值才一起填入。右侧是否均为
+<code>LAMBDA</code>，由检查
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+互不相同的同一解析函数确认，这里无需重查。</p>
+<p><strong>159a.</strong> ⟨extend env by recursively binding es to xs
+159a⟩≡（157d）</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  Namelist xs<span class="op">;</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span>xs <span class="op">=</span> e<span class="op">-&gt;</span>letx<span class="op">.</span>xs<span class="op">;</span> xs<span class="op">;</span> xs <span class="op">=</span> xs<span class="op">-&gt;</span>tl<span class="op">)</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>    env <span class="op">=</span> bindalloc<span class="op">(</span>xs<span class="op">-&gt;</span>hd<span class="op">,</span> unspecified<span class="op">(),</span> env<span class="op">);</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>  Valuelist vs <span class="op">=</span> evallist<span class="op">(</span>e<span class="op">-&gt;</span>letx<span class="op">.</span>es<span class="op">,</span> env<span class="op">);</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span>xs <span class="op">=</span> e<span class="op">-&gt;</span>letx<span class="op">.</span>xs<span class="op">;</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>       xs <span class="op">&amp;&amp;</span> vs<span class="op">;</span></span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>       xs <span class="op">=</span> xs<span class="op">-&gt;</span>tl<span class="op">,</span> vs <span class="op">=</span> vs<span class="op">-&gt;</span>tl<span class="op">)</span></span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span>find<span class="op">(</span>xs<span class="op">-&gt;</span>hd<span class="op">,</span> env<span class="op">)</span> <span class="op">=</span> vs<span class="op">-&gt;</span>hd<span class="op">;</span></span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>  assert<span class="op">(</span>xs <span class="op">==</span> NULL <span class="op">&amp;&amp;</span> vs <span class="op">==</span> NULL<span class="op">);</span></span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p><code>evallist</code>
+在已加入全部名字的环境中求值所有右侧，第二个循环随后写入位置。</p>
+<h3 id="p183-control-flow">条件、循环与序列</h3>
+<p>这些控制流操作的实现与 Impcore 大致相同，无须重列语义规则。</p>
+<p><strong>159b.</strong> ⟨evaluate e-&gt;ifx and return the result
+159b⟩≡（155b、48b）</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>istrue<span class="op">(</span>eval<span class="op">(</span>e<span class="op">-&gt;</span>ifx<span class="op">.</span>cond<span class="op">,</span> env<span class="op">)))</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> eval<span class="op">(</span>e<span class="op">-&gt;</span>ifx<span class="op">.</span>truex<span class="op">,</span> env<span class="op">);</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> eval<span class="op">(</span>e<span class="op">-&gt;</span>ifx<span class="op">.</span>falsex<span class="op">,</span> env<span class="op">);</span></span></code></pre></div>
+<p><code>if</code> 只求值选中的分支。</p>
+<p><strong>159c.</strong> ⟨evaluate e-&gt;whilex and return the result
+159c⟩≡（155b、48b）</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> <span class="op">(</span>istrue<span class="op">(</span>eval<span class="op">(</span>e<span class="op">-&gt;</span>whilex<span class="op">.</span>cond<span class="op">,</span> env<span class="op">)))</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>  eval<span class="op">(</span>e<span class="op">-&gt;</span>whilex<span class="op">.</span>body<span class="op">,</span> env<span class="op">);</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="cf">return</span> falsev<span class="op">;</span></span></code></pre></div>
+<p><code>while</code> 反复测试条件并求值主体，循环结束返回
+<code>falsev</code>。</p>
+<p><strong>159d.</strong> ⟨evaluate e-&gt;begin and return the result
+159d⟩≡（155b、48b）</p>
+<div class="sourceCode" id="cb26"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  Value lastval <span class="op">=</span> falsev<span class="op">;</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span>Explist es <span class="op">=</span> e<span class="op">-&gt;</span>begin<span class="op">;</span> es<span class="op">;</span> es <span class="op">=</span> es<span class="op">-&gt;</span>tl<span class="op">)</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>    lastval <span class="op">=</span> eval<span class="op">(</span>es<span class="op">-&gt;</span>hd<span class="op">,</span> env<span class="op">);</span></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> lastval<span class="op">;</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p><code>begin</code> 依次求值表达式，返回最后一个值；空序列返回
+<code>falsev</code>。</p>
+<h2 id="p183-evaluating-definitions">2.12.4 真正的定义求值</h2>
+<p>每个真正的定义都由 <code>evaldef</code>
+求值：函数更新存储并返回新环境。若 <code>echo</code> 为
+<code>ECHOES</code>，还会输出内容。<code>evaldef</code> 不处理
+<code>record</code> 定义；<code>record</code>
+是语法糖，不是真正的定义。</p>
+<p><strong>159e.</strong> ⟨evaldef.c 159e⟩≡</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>Env evaldef<span class="op">(</span>Def d<span class="op">,</span> Env env<span class="op">,</span> Echo echo<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">switch</span> <span class="op">(</span>d<span class="op">-&gt;</span>alt<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> VAL<span class="op">:</span>    ⟨evaluate val binding and <span class="cf">return</span> new environment <span class="dv">160</span><span class="er">a</span>⟩</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> EXP<span class="op">:</span>    ⟨evaluate expression<span class="op">,</span> assign to it<span class="op">,</span> and <span class="cf">return</span> new environment <span class="dv">160</span><span class="er">b</span>⟩</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> DEFINE<span class="op">:</span> ⟨evaluate function definition and <span class="cf">return</span> new environment <span class="dv">160</span><span class="er">c</span>⟩</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>  assert<span class="op">(</span><span class="dv">0</span><span class="op">);</span></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>按操作语义，<code>val</code> 绑定的右侧必须在已绑定名字
+<code>d-&gt;val.name</code>
+的环境中求值。若尚无绑定，就先用未指定值新建一个。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(DEFINEOLDGLOBAL)</mtext></mrow><annotation encoding="application/x-tex">\frac{x\in\operatorname{dom}\rho\qquad\langle e,\rho,\sigma\rangle\Downarrow\langle v,\sigma&#39;\rangle}{\langle\operatorname{VAL}(x,e),\rho,\sigma\rangle\to\langle\rho,\sigma&#39;\{\rho(x)\mapsto v\}\rangle}\quad\text{(DEFINEOLDGLOBAL)}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><mi>ρ</mi><mspace width="2.0em"></mspace><mo>ℓ</mo><mo>∉</mo><mo>dom</mo><mi>σ</mi><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mo>ℓ</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mi>σ</mi><mo stretchy="false" form="prefix">{</mo><mo>ℓ</mo><mo>↦</mo><mo>unspecified</mo><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mo>ℓ</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mo>ℓ</mo><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(DEFINENEWGLOBAL)</mtext></mrow><annotation encoding="application/x-tex">\frac{x\notin\operatorname{dom}\rho\qquad\ell\notin\operatorname{dom}\sigma\qquad\langle e,\rho\{x\mapsto\ell\},\sigma\{\ell\mapsto\operatorname{unspecified}\}\rangle\Downarrow\langle v,\sigma&#39;\rangle}{\langle\operatorname{VAL}(x,e),\rho,\sigma\rangle\to\langle\rho\{x\mapsto\ell\},\sigma&#39;\{\ell\mapsto v\}\rangle}\quad\text{(DEFINENEWGLOBAL)}</annotation></semantics></math></p>
+<p>两条规则分别处理已有全局绑定与新全局绑定；新绑定先占一个位置，再在可见该名字的环境中求值右侧。</p>
+<p><strong>160a.</strong> ⟨evaluate val binding and return new
+environment 160a⟩≡（159e）</p>
+<div class="sourceCode" id="cb28"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>find<span class="op">(</span>d<span class="op">-&gt;</span>val<span class="op">.</span>name<span class="op">,</span> env<span class="op">)</span> <span class="op">==</span> NULL<span class="op">)</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>    env <span class="op">=</span> bindalloc<span class="op">(</span>d<span class="op">-&gt;</span>val<span class="op">.</span>name<span class="op">,</span> unspecified<span class="op">(),</span> env<span class="op">);</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>  Value v <span class="op">=</span> eval<span class="op">(</span>d<span class="op">-&gt;</span>val<span class="op">.</span>exp<span class="op">,</span> env<span class="op">);</span></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>  <span class="op">*</span>find<span class="op">(</span>d<span class="op">-&gt;</span>val<span class="op">.</span>name<span class="op">,</span> env<span class="op">)</span> <span class="op">=</span> v<span class="op">;</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>  ⟨if echo calls <span class="cf">for</span> printing<span class="op">,</span> print either v or the bound name S311e⟩</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> env<span class="op">;</span></span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>片段中的打印占位符表示：若 <code>echo</code>
+要求输出，就打印值或被绑定的名字；实现见补篇 S311e。与 Impcore
+一样，顶层表达式对环境的影响相当于定义
+<code>it</code>，但解释器总打印值，不打印名字“it”。</p>
+<p><strong>160b.</strong> ⟨evaluate expression, assign to it, and return
+new environment 160b⟩≡（159e）</p>
+<div class="sourceCode" id="cb29"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>  Value v <span class="op">=</span> eval<span class="op">(</span>d<span class="op">-&gt;</span>exp<span class="op">,</span> env<span class="op">);</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>  Value <span class="op">*</span>itloc <span class="op">=</span> find<span class="op">(</span>strtoname<span class="op">(</span><span class="st">&quot;it&quot;</span><span class="op">),</span> env<span class="op">);</span></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>  ⟨if echo calls <span class="cf">for</span> printing<span class="op">,</span> print v S312a⟩</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>itloc <span class="op">==</span> NULL<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> bindalloc<span class="op">(</span>strtoname<span class="op">(</span><span class="st">&quot;it&quot;</span><span class="op">),</span> v<span class="op">,</span> env<span class="op">);</span></span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span>itloc <span class="op">=</span> v<span class="op">;</span></span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> env<span class="op">;</span></span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>此处先求值表达式，再查找
+<code>it</code>；若没有位置就分配绑定，否则更新原位置。打印占位符对应补篇
+S312a。</p>
+<p><code>DEFINE</code> 被改写为 <code>VAL</code>。</p>
+<p><strong>160c.</strong> ⟨evaluate function definition and return new
+environment 160c⟩≡（159e）</p>
+<div class="sourceCode" id="cb30"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="cf">return</span> evaldef<span class="op">(</span>mkVal<span class="op">(</span>d<span class="op">-&gt;</span>define<span class="op">.</span>name<span class="op">,</span> mkLambdax<span class="op">(</span>d<span class="op">-&gt;</span>define<span class="op">.</span>lambda<span class="op">)),</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>               env<span class="op">,</span> echo<span class="op">);</span></span></code></pre></div>
+<h2 id="p184-primitive-implementations">2.12.5 原语的实现</h2>
+<p>每个原语都有唯一标记（用于识别）和实现函数。借助标记，一个函数可实现多个原语，让相近原语共用代码。原语由下列函数实现：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>函数</th>
+<th>原语类别</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>arith</code></td>
+<td>要求整数实参的算术原语</td>
+</tr>
+<tr class="even">
+<td><code>binary</code></td>
+<td>要求两个实参的非算术原语</td>
+</tr>
+<tr class="odd">
+<td><code>unary</code></td>
+<td>要求一个实参的原语</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="p185-arithmetic-primitives">算术原语</h3>
+<p>每个算术原语要求两个整数实参，通过投影 µScheme 值取得。投影函数
+<code>projectint32</code>
+不仅接收值，还接收表达式；如果实参不是整数，它就能给出有用的错误消息。</p>
+<p><strong>161a.</strong> ⟨prim.c 161a⟩≡（续见 161b）</p>
+<div class="sourceCode" id="cb31"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">int32_t</span> projectint32<span class="op">(</span>Exp e<span class="op">,</span> Value v<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>v<span class="op">.</span>alt <span class="op">!=</span> NUM<span class="op">)</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>    runerror<span class="op">(</span><span class="st">&quot;in %e, expected an integer, but got %v&quot;</span><span class="op">,</span> e<span class="op">,</span> v<span class="op">);</span></span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> v<span class="op">.</span>num<span class="op">;</span></span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p><code>arith</code>
+先把实参转换成整数，再根据标记选择操作。每种情形计算数或布尔值，再由
+<code>mkNum</code> 或 <code>mkBool</code> 转成 µScheme
+值；这两个构造函数均由片段 152a 的 <code>Value</code>
+定义自动生成。这里未展示算术溢出检查。（译注：原书正文写
+<code>mkBool</code>，但本页 161b 代码写
+<code>mkBoolv</code>；此处按原页分别保留。）</p>
+<p><strong>161b.</strong> ⟨prim.c 161a⟩+≡（前接 161a；续见 161c）</p>
+<div class="sourceCode" id="cb32"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>Value arith<span class="op">(</span>Exp e<span class="op">,</span> <span class="dt">int</span> tag<span class="op">,</span> Valuelist args<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>  checkargc<span class="op">(</span>e<span class="op">,</span> <span class="dv">2</span><span class="op">,</span> lengthVL<span class="op">(</span>args<span class="op">));</span></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int32_t</span> n <span class="op">=</span> projectint32<span class="op">(</span>e<span class="op">,</span> nthVL<span class="op">(</span>args<span class="op">,</span> <span class="dv">0</span><span class="op">));</span></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int32_t</span> m <span class="op">=</span> projectint32<span class="op">(</span>e<span class="op">,</span> nthVL<span class="op">(</span>args<span class="op">,</span> <span class="dv">1</span><span class="op">));</span></span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">switch</span> <span class="op">(</span>tag<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> PLUS<span class="op">:</span>  <span class="cf">return</span> mkNum<span class="op">(</span>n <span class="op">+</span> m<span class="op">);</span></span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> MINUS<span class="op">:</span> <span class="cf">return</span> mkNum<span class="op">(</span>n <span class="op">-</span> m<span class="op">);</span></span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> TIMES<span class="op">:</span> <span class="cf">return</span> mkNum<span class="op">(</span>n <span class="op">*</span> m<span class="op">);</span></span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> DIV<span class="op">:</span></span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>m<span class="op">==</span><span class="dv">0</span><span class="op">)</span> runerror<span class="op">(</span><span class="st">&quot;division by zero&quot;</span><span class="op">);</span></span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span> <span class="cf">return</span> mkNum<span class="op">(</span>divide<span class="op">(</span>n<span class="op">,</span> m<span class="op">));</span>  <span class="co">// round to minus infinity</span></span>
+<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> LT<span class="op">:</span>    <span class="cf">return</span> mkBoolv<span class="op">(</span>n <span class="op">&lt;</span> m<span class="op">);</span></span>
+<span id="cb32-13"><a href="#cb32-13" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> GT<span class="op">:</span>    <span class="cf">return</span> mkBoolv<span class="op">(</span>n <span class="op">&gt;</span> m<span class="op">);</span></span>
+<span id="cb32-14"><a href="#cb32-14" aria-hidden="true" tabindex="-1"></a>  <span class="cf">default</span><span class="op">:</span>    assert<span class="op">(</span><span class="dv">0</span><span class="op">);</span></span>
+<span id="cb32-15"><a href="#cb32-15" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb32-16"><a href="#cb32-16" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>代码注释说明除法向负无穷取整。<code>DIV</code>
+先检查除数是否为零，<code>LT</code> 和 <code>GT</code> 返回布尔值。</p>
+<h3 id="p185-binary-primitives">其他二元原语</h3>
+<p>µScheme 还有两个不要求整数实参的二元原语：<code>cons</code> 和
+<code>=</code>。<code>=</code> 的实现放在补篇，此处展示
+<code>cons</code>。S 表达式是递归类型，所以 cons 单元必须包含指向 S
+表达式的指针，而不能直接包含 S 表达式本身。因此每次 <code>cons</code>
+都要为这两个指针分配新位置，使 <code>cons</code> 成为 µScheme
+程序中内存分配的一大来源。<a href="#fn1" class="footnote-ref"
+id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<p><strong>161c.</strong> ⟨prim.c 161a⟩+≡（前接 161b；续见 162a）</p>
+<div class="sourceCode" id="cb33"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>Value cons<span class="op">(</span>Value v<span class="op">,</span> Value w<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> mkPair<span class="op">(</span>allocate<span class="op">(</span>v<span class="op">),</span> allocate<span class="op">(</span>w<span class="op">));</span></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 id="p186-unary-primitives">一元原语</h3>
+<p>以下实现一元原语，大多数情形留在补篇。</p>
+<p><strong>162a.</strong> ⟨prim.c 161a⟩+≡（前接 161c）</p>
+<div class="sourceCode" id="cb34"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>Value unary<span class="op">(</span>Exp e<span class="op">,</span> <span class="dt">int</span> tag<span class="op">,</span> Valuelist args<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>  checkargc<span class="op">(</span>e<span class="op">,</span> <span class="dv">1</span><span class="op">,</span> lengthVL<span class="op">(</span>args<span class="op">));</span></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>  Value v <span class="op">=</span> nthVL<span class="op">(</span>args<span class="op">,</span> <span class="dv">0</span><span class="op">);</span></span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">switch</span> <span class="op">(</span>tag<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> NULLP<span class="op">:</span></span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> mkBoolv<span class="op">(</span>v<span class="op">.</span>alt <span class="op">==</span> NIL<span class="op">);</span></span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> CAR<span class="op">:</span></span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>v<span class="op">.</span>alt <span class="op">==</span> NIL<span class="op">)</span></span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>      runerror<span class="op">(</span><span class="st">&quot;in %e, car applied to empty list&quot;</span><span class="op">,</span> e<span class="op">);</span></span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span> <span class="cf">if</span> <span class="op">(</span>v<span class="op">.</span>alt <span class="op">!=</span> PAIR<span class="op">)</span></span>
+<span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a>      runerror<span class="op">(</span><span class="st">&quot;car applied to non-pair %v in %e&quot;</span><span class="op">,</span> v<span class="op">,</span> e<span class="op">);</span></span>
+<span id="cb34-12"><a href="#cb34-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="op">*</span>v<span class="op">.</span>pair<span class="op">.</span>car<span class="op">;</span></span>
+<span id="cb34-13"><a href="#cb34-13" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> PRINTU<span class="op">:</span></span>
+<span id="cb34-14"><a href="#cb34-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>v<span class="op">.</span>alt <span class="op">!=</span> NUM<span class="op">)</span></span>
+<span id="cb34-15"><a href="#cb34-15" aria-hidden="true" tabindex="-1"></a>      runerror<span class="op">(</span><span class="st">&quot;printu applied to non-number %v in %e&quot;</span><span class="op">,</span> v<span class="op">,</span> e<span class="op">);</span></span>
+<span id="cb34-16"><a href="#cb34-16" aria-hidden="true" tabindex="-1"></a>    print_utf8<span class="op">(</span>v<span class="op">.</span>num<span class="op">);</span></span>
+<span id="cb34-17"><a href="#cb34-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> v<span class="op">;</span></span>
+<span id="cb34-18"><a href="#cb34-18" aria-hidden="true" tabindex="-1"></a>  <span class="cf">case</span> ERROR<span class="op">:</span></span>
+<span id="cb34-19"><a href="#cb34-19" aria-hidden="true" tabindex="-1"></a>    runerror<span class="op">(</span><span class="st">&quot;%v&quot;</span><span class="op">,</span> v<span class="op">);</span></span>
+<span id="cb34-20"><a href="#cb34-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> v<span class="op">;</span></span>
+<span id="cb34-21"><a href="#cb34-21" aria-hidden="true" tabindex="-1"></a>  ⟨other cases <span class="cf">for</span> unary primitives S314c⟩</span>
+<span id="cb34-22"><a href="#cb34-22" aria-hidden="true" tabindex="-1"></a>  <span class="cf">default</span><span class="op">:</span></span>
+<span id="cb34-23"><a href="#cb34-23" aria-hidden="true" tabindex="-1"></a>    assert<span class="op">(</span><span class="dv">0</span><span class="op">);</span></span>
+<span id="cb34-24"><a href="#cb34-24" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb34-25"><a href="#cb34-25" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>这里 <code>NULLP</code> 判断是否为空列表；<code>CAR</code>
+分别检查空列表与非序对；<code>PRINTU</code> 检查数值后输出 UTF-8
+字符；<code>ERROR</code> 报错。其他一元原语代码见补篇 S314c。</p>
+<h2 id="p186-memory-allocation">2.12.6 内存分配</h2>
+<p>本章用 <code>malloc</code> 分配新位置。</p>
+<p><strong>162b.</strong> ⟨loc.c 162b⟩≡</p>
+<div class="sourceCode" id="cb35"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>Value<span class="op">*</span> allocate<span class="op">(</span>Value v<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>  Value <span class="op">*</span>loc <span class="op">=</span> malloc<span class="op">(</span><span class="kw">sizeof</span><span class="op">(*</span>loc<span class="op">));</span></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>  assert<span class="op">(</span>loc <span class="op">!=</span> NULL<span class="op">);</span></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>  <span class="op">*</span>loc <span class="op">=</span> v<span class="op">;</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> loc<span class="op">;</span></span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>更有趣且高效的分配器将在第四章介绍。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p>在完整 Scheme 中，cons
+单元通常用指向堆上对象的指针表示，因此 <code>cons</code>
+一般只需一次分配，而非两次。<a href="#fnref1" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="2.11.html" title="2.11 操作语义">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.13.html" title="2.13 用语法糖扩展 µScheme">下一章 →</a></nav>
+</main></body>
+</html>

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7 第 7 章 ML 与类型推断</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="6.9.html" title="6.9 练习">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="7.1.html" title="7.1 nano-ML：几乎纯应用式的语言">下一章 →</a></nav>
+<p class="source">原 PDF 第 424-426 页 · 原书第 400、401、402 页</p>
+<h1 id="p425-ml-and-type-inference">7 ML 与类型推断</h1>
+<h2 id="p424-chapter-contents">第 7 章目录</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>节号</th>
+<th>标题</th>
+<th>印刷页码</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>7.1</td>
+<td>nano-ML：几乎纯应用式的语言</td>
+<td>402</td>
+</tr>
+<tr class="even">
+<td>7.2</td>
+<td>nano-ML 的抽象语法与值</td>
+<td>404</td>
+</tr>
+<tr class="odd">
+<td>7.3</td>
+<td>操作语义</td>
+<td>405</td>
+</tr>
+<tr class="even">
+<td>7.3.1</td>
+<td>表达式的规则</td>
+<td>405</td>
+</tr>
+<tr class="odd">
+<td>7.3.2</td>
+<td>定义求值的规则</td>
+<td>407</td>
+</tr>
+<tr class="even">
+<td>7.4</td>
+<td>nano-ML 的类型系统</td>
+<td>407</td>
+</tr>
+<tr class="odd">
+<td>7.4.1</td>
+<td>类型、类型方案与类型环境</td>
+<td>407</td>
+</tr>
+<tr class="even">
+<td>7.4.2</td>
+<td>简单类型构造器</td>
+<td>409</td>
+</tr>
+<tr class="odd">
+<td>7.4.3</td>
+<td>代换、实例与实例化</td>
+<td>409</td>
+</tr>
+<tr class="even">
+<td>7.4.4</td>
+<td>比较、创建和打印类型的函数</td>
+<td>412</td>
+</tr>
+<tr class="odd">
+<td>7.4.5</td>
+<td>nano-ML 的类型规则</td>
+<td>412</td>
+</tr>
+<tr class="even">
+<td>7.4.6</td>
+<td>非确定的类型判定、主类型与类型测试</td>
+<td>416</td>
+</tr>
+<tr class="odd">
+<td>7.5</td>
+<td>从类型规则到类型推断</td>
+<td>417</td>
+</tr>
+<tr class="even">
+<td>7.5.1</td>
+<td>显式代换方法</td>
+<td>418</td>
+</tr>
+<tr class="odd">
+<td>7.5.2</td>
+<td>显式约束方法</td>
+<td>420</td>
+</tr>
+<tr class="even">
+<td>7.5.3</td>
+<td>求解约束</td>
+<td>428</td>
+</tr>
+<tr class="odd">
+<td>7.6</td>
+<td>解释器</td>
+<td>433</td>
+</tr>
+<tr class="even">
+<td>7.6.1</td>
+<td>操作类型和类型方案的函数</td>
+<td>433</td>
+</tr>
+<tr class="odd">
+<td>7.6.2</td>
+<td>类型环境</td>
+<td>434</td>
+</tr>
+<tr class="even">
+<td>7.6.3</td>
+<td>约束与约束求解</td>
+<td>436</td>
+</tr>
+<tr class="odd">
+<td>7.6.4</td>
+<td>类型推断</td>
+<td>437</td>
+</tr>
+<tr class="even">
+<td>7.6.5</td>
+<td>原语</td>
+<td>440</td>
+</tr>
+<tr class="odd">
+<td>7.6.6</td>
+<td>预定义函数</td>
+<td>440</td>
+</tr>
+<tr class="even">
+<td>7.7</td>
+<td>Hindley-Milner 的实际面貌</td>
+<td>441</td>
+</tr>
+<tr class="odd">
+<td>7.8</td>
+<td>小结</td>
+<td>441</td>
+</tr>
+<tr class="even">
+<td>7.8.1</td>
+<td>关键词与短语</td>
+<td>441</td>
+</tr>
+<tr class="odd">
+<td>7.8.2</td>
+<td>延伸阅读</td>
+<td>443</td>
+</tr>
+<tr class="even">
+<td>7.9</td>
+<td>练习</td>
+<td>443</td>
+</tr>
+<tr class="odd">
+<td>7.9.1</td>
+<td>提取练习与其他简答题</td>
+<td>444</td>
+</tr>
+<tr class="even">
+<td>7.9.2</td>
+<td>操练类型推断</td>
+<td>445</td>
+</tr>
+<tr class="odd">
+<td>7.9.3</td>
+<td>代换的性质</td>
+<td>445</td>
+</tr>
+<tr class="even">
+<td>7.9.4</td>
+<td>类型方案与主类型的性质</td>
+<td>446</td>
+</tr>
+<tr class="odd">
+<td>7.9.5</td>
+<td>类型规则及其性质</td>
+<td>446</td>
+</tr>
+<tr class="even">
+<td>7.9.6</td>
+<td>约束与约束求解的性质</td>
+<td>447</td>
+</tr>
+<tr class="odd">
+<td>7.9.7</td>
+<td>约束求解与类型推断的实现</td>
+<td>448</td>
+</tr>
+<tr class="even">
+<td>7.9.8</td>
+<td>扩展 nano-ML</td>
+<td>449</td>
+</tr>
+<tr class="odd">
+<td>7.9.9</td>
+<td>改进解释器</td>
+<td>452</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>很快人们就觉得，每处理一种新类型的列表，都得重新声明一个函数，实在令人难以忍受——例如，声明一个新的
+maplist 函数，把一个函数映射到列表上。即使 maplist 函数能够具备 Strachey
+所说的“参数多态”，每次使用这个函数时，都得显式地提供一个合适的类型作为参数，也同样令人难以忍受。</p>
+<p>Robin Milner，<em>How ML Evolved</em>（《ML 的演变》）</p>
+</blockquote>
+<p>Typed Impcore 和 Typed µScheme 代表两个极端。用 Typed Impcore
+编程容易，为它编写类型检查器也容易；但由于它是单态的，它不能接受多态函数，只有扩展其语法和类型检查器，才能容纳新的类型构造器和多态操作。为
+Typed µScheme
+编写类型检查器也很容易；而且，作为一门多态语言，它能够接受多态函数，还能在不改变语法和类型检查器的情况下，容纳新的类型构造器和多态函数。但用
+Typed µScheme 编程很困难：正如 Milner
+所说，每次使用每个多态值时，都要提供一个类型参数，很快就会令人难以忍受。为了兼顾多态的表达能力与编程的便利，本章介绍设计空间中的第三个选择：nano-ML。nano-ML
+表达能力强，容易扩展，也容易编程。这种易用性来自一种新的类型判定算法：nano-ML
+使用的不是类型检查，而是<em>类型推断</em>。</p>
+<p>带有类型推断的语言不要求显式的类型标注；变量和参数的类型由算法发现。Haskell、Miranda、OCaml、Standard
+ML 和 TypeScript
+等语言都使用类型推断。类型推断适用于一种受限形式的多态，通常采用的是
+<em>Hindley-Milner 类型系统</em>。在这个类型系统中，量化的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+类型只能出现在最外层；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+类型<em>不能</em>传给类型构造器。特别是，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+类型不能出现在函数类型的参数位置。这种限制使类型推断成为可判定的问题。</p>
+<p>本章通过 nano-ML 来说明 Hindley-Milner 类型系统及其类型推断；nano-ML
+是一门与 Typed µScheme 密切相关的语言。</p>
+<ul>
+<li>与 Typed µScheme 一样，nano-ML 具有一等高阶函数，其值是 S
+表达式。</li>
+<li>与 Typed µScheme 一样，nano-ML 具有在编译时检查的多态类型。</li>
+<li>与 Typed µScheme 不同，nano-ML 的类型是<em>隐式的</em>。在 nano-ML
+中，程序员从不书写类型或类型构造器。</li>
+<li>与 Typed µScheme 不同，nano-ML 没有修改操作。nano-ML 没有
+<code>set</code>，它的名字代表值，而非可变位置。由于没有修改操作，nano-ML
+程序几乎总是以<em>应用式</em>风格编写。命令式动作仅限于打印原语和
+<code>error</code> 原语。</li>
+<li>与 Typed µScheme 不同，nano-ML
+限制了多态：量化类型只能出现在最外层。这种限制使 nano-ML
+能自动实例化多态值，也能自动引入多态类型，无须显式的 <code>@</code> 和
+<code>type-lambda</code>。</li>
+</ul>
+<p>nano-ML、Typed µScheme 和 µScheme 密切相关。如果从一个 Typed µScheme
+程序中擦除类型，所得结果就是一个有效的 µScheme
+程序。而且，如果该程序不使用 <code>set</code> 或
+<code>while</code>，并且恰当地使用
+<code>type-lambda</code>，那么所得结果也是一个有效的 nano-ML 程序。</p>
+<p>与 Typed µScheme 的解释器一样，nano-ML 的解释器也以第 5 章的 µScheme
+解释器为基础。同第 6
+章的类型检查器一样，实现中的相当一部分内容将留作练习。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="6.9.html" title="6.9 练习">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="7.1.html" title="7.1 nano-ML：几乎纯应用式的语言">下一章 →</a></nav>
+</main></body>
+</html>

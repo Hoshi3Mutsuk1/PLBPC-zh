@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 控制运算符与小步语义：µScheme+</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="2.16.html" title="2.16 练习">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.1.html" title="3.1 µScheme+ 语言">下一章 →</a></nav>
+<p class="source">原 PDF 第 224-226 页 · 原书第 200、201、202 页</p>
+<h1 id="p225-control-operators">3 控制运算符与小步语义：µScheme+</h1>
+<h2 id="p224-chapter-contents">第三章目录</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>节号</th>
+<th>标题</th>
+<th>印刷页码</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>3.1</td>
+<td>µScheme+ 语言</td>
+<td>202</td>
+</tr>
+<tr class="even">
+<td>3.2</td>
+<td>使用控制运算符的过程式编程</td>
+<td>205</td>
+</tr>
+<tr class="odd">
+<td>3.2.1</td>
+<td>使用 <code>break</code>、<code>continue</code> 和
+<code>return</code> 编程</td>
+<td>205</td>
+</tr>
+<tr class="even">
+<td>3.2.2</td>
+<td>使用 <code>try-catch</code> 和 <code>throw</code> 编程</td>
+<td>207</td>
+</tr>
+<tr class="odd">
+<td>3.3</td>
+<td>操作语义：使用栈求值</td>
+<td>210</td>
+</tr>
+<tr class="even">
+<td>3.4</td>
+<td>操作语义：降低为核心语言</td>
+<td>213</td>
+</tr>
+<tr class="odd">
+<td>3.5</td>
+<td>核心 µScheme+ 的语义</td>
+<td>215</td>
+</tr>
+<tr class="even">
+<td>3.5.1</td>
+<td>降低消除的形式</td>
+<td>216</td>
+</tr>
+<tr class="odd">
+<td>3.5.2</td>
+<td>不检查也不改变栈的形式</td>
+<td>216</td>
+</tr>
+<tr class="even">
+<td>3.5.3</td>
+<td>向栈中压入单个帧的形式</td>
+<td>217</td>
+</tr>
+<tr class="odd">
+<td>3.5.4</td>
+<td>按顺序求值表达式的形式</td>
+<td>218</td>
+</tr>
+<tr class="even">
+<td>3.5.5</td>
+<td>检查栈的形式：LONG-LABEL、LONG-GOTO 和 RETURN</td>
+<td>221</td>
+</tr>
+<tr class="odd">
+<td>3.5.6</td>
+<td>定义的求值规则</td>
+<td>222</td>
+</tr>
+<tr class="even">
+<td>3.6</td>
+<td>解释器</td>
+<td>223</td>
+</tr>
+<tr class="odd">
+<td>3.6.1</td>
+<td>接口与插桩</td>
+<td>223</td>
+</tr>
+<tr class="even">
+<td>3.6.2</td>
+<td>抽象语法</td>
+<td>225</td>
+</tr>
+<tr class="odd">
+<td>3.6.3</td>
+<td>降低</td>
+<td>226</td>
+</tr>
+<tr class="even">
+<td>3.6.4</td>
+<td>求值器的结构与不变式</td>
+<td>227</td>
+</tr>
+<tr class="odd">
+<td>3.6.5</td>
+<td>解释不改变栈的形式</td>
+<td>229</td>
+</tr>
+<tr class="even">
+<td>3.6.6</td>
+<td>求值栈的内存管理</td>
+<td>229</td>
+</tr>
+<tr class="odd">
+<td>3.6.7</td>
+<td>解释压入单个帧的形式</td>
+<td>230</td>
+</tr>
+<tr class="even">
+<td>3.6.8</td>
+<td>更新帧内的表达式列表</td>
+<td>231</td>
+</tr>
+<tr class="odd">
+<td>3.6.9</td>
+<td>解释按顺序求值表达式的形式</td>
+<td>232</td>
+</tr>
+<tr class="even">
+<td>3.6.10</td>
+<td>解释控制运算符</td>
+<td>236</td>
+</tr>
+<tr class="odd">
+<td>3.6.11</td>
+<td>实现正确尾调用</td>
+<td>238</td>
+</tr>
+<tr class="even">
+<td>3.7</td>
+<td>真实世界中的栈、控制与语义</td>
+<td>239</td>
+</tr>
+<tr class="odd">
+<td>3.7.1</td>
+<td>编程语言中的栈</td>
+<td>239</td>
+</tr>
+<tr class="even">
+<td>3.7.2</td>
+<td>控制运算符</td>
+<td>239</td>
+</tr>
+<tr class="odd">
+<td>3.7.3</td>
+<td>小步语义</td>
+<td>240</td>
+</tr>
+<tr class="even">
+<td>3.7.4</td>
+<td>续文</td>
+<td>242</td>
+</tr>
+<tr class="odd">
+<td>3.8</td>
+<td>小结</td>
+<td>243</td>
+</tr>
+<tr class="even">
+<td>3.8.1</td>
+<td>关键词与短语</td>
+<td>244</td>
+</tr>
+<tr class="odd">
+<td>3.8.2</td>
+<td>延伸阅读</td>
+<td>245</td>
+</tr>
+<tr class="even">
+<td>3.9</td>
+<td>练习</td>
+<td>248</td>
+</tr>
+<tr class="odd">
+<td>3.9.1</td>
+<td>提取练习及其他简答题</td>
+<td>248</td>
+</tr>
+<tr class="even">
+<td>3.9.2</td>
+<td>使用和不使用控制运算符编程</td>
+<td>248</td>
+</tr>
+<tr class="odd">
+<td>3.9.3</td>
+<td>循环与控制运算符的分析和变换</td>
+<td>249</td>
+</tr>
+<tr class="even">
+<td>3.9.4</td>
+<td>理解栈的消耗</td>
+<td>250</td>
+</tr>
+<tr class="odd">
+<td>3.9.5</td>
+<td>语义中的求值栈</td>
+<td>251</td>
+</tr>
+<tr class="even">
+<td>3.9.6</td>
+<td>源代码告诉我们的求值栈信息</td>
+<td>253</td>
+</tr>
+<tr class="odd">
+<td>3.9.7</td>
+<td>实现控制运算符</td>
+<td>254</td>
+</tr>
+<tr class="even">
+<td>3.9.8</td>
+<td>调试辅助设施</td>
+<td>255</td>
+</tr>
+<tr class="odd">
+<td>3.9.9</td>
+<td>续文</td>
+<td>255</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>用系统自身的术语来形式化这个系统，如今已是人们熟悉的工作。……然而，将一台用于表达式求值的机器形式化，似乎还没有先例。</p>
+<p>Peter Landin，《表达式的机械求值》（<em>The Mechanical Evaluation of
+Expressions</em>）</p>
+</blockquote>
+<p>第二章介绍了 µScheme 中的应用式编程。不过，µScheme
+不仅支持应用式编程，也支持第一章描述的过程式编程风格。具体来说，它提供了
+<code>while</code>、<code>set</code> 和
+<code>begin</code>。在过程式风格中，<code>while</code> 和
+<code>if</code> 承担了大部分控制流。但循环通常还会使用
+<code>break</code>、<code>continue</code> 和 <code>return</code>
+等<em>控制运算符</em>。这些构造，以及较不典型的 <code>try-catch</code>
+和 <code>throw</code>，都无法纳入我们迄今为止对编程语言的讲述框架：</p>
+<ul>
+<li>使用递归的 <code>eval</code> 函数不容易实现它们。</li>
+<li>无法使用形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma\rangle\Downarrow\langle v,\sigma&#39;\rangle</annotation></semantics></math>
+的判断将它们形式化。例如，对 <code>break</code> 求值不会产生值。</li>
+</ul>
+<p>这些棘手的构造都涉及控制流。</p>
+<p>在早期高级语言中，控制流与硬件十分相似。典型的硬件提供一条
+<code>goto</code>
+指令，将控制转移到代码中某个特定的<em>目标</em>位置；还提供<em>条件
+goto</em>，仅当某个条件满足时才转移控制。在 20 世纪 50 年代，Fortran
+等高级语言所提供的也正是这些指令：</p>
+<pre class="text"><code>GOTO target-label</code></pre>
+<p>或者</p>
+<pre class="text"><code>IF condition GOTO target-label.</code></pre>
+<p>但充满 <code>goto</code>
+的程序可能很难理解：尤其是，各部分的执行顺序与它们的书写顺序可以毫无关系。<code>goto</code>
+语句最终被斥为“有害”（Dijkstra 1968），并在很大程度上被 <code>if</code>
+和 <code>while</code> 等构造取代。使用 <code>if</code> 和
+<code>while</code> 时，各部分的执行顺序由书写顺序决定，一目了然。以
+<code>if</code> 和 <code>while</code>
+为主要控制流构造的做法称为<em>结构化编程</em>。结构化编程是有史以来最成功的编程语言革命——在今天的语言中，<code>if</code>
+和 <code>while</code> 无处不在；尽管 Donald Ervin Knuth（1974）曾试图为
+<code>goto</code> 语句恢复名誉，<code>goto</code>
+仍然不受欢迎，几乎从不使用。</p>
+<p>不过，Knuth 的意见也有道理。<em>只</em>使用 <code>if</code> 和
+<code>while</code>
+可能使代码变得曲折难懂，尤其是在循环中。为了更清晰地表达循环，结构化编程语言作出了调整：</p>
+<ul>
+<li>语言增加了更多循环构造，包括
+<code>do-while</code>、<code>repeat-until</code> 以及若干种
+<code>for</code> 循环。</li>
+<li>语言增加了 <code>break</code>、<code>continue</code> 和
+<code>return</code> 等<em>控制运算符</em>。每个运算符都像一条
+<code>goto</code>，但其目标预先确定：<code>break</code>
+跳转到包围它的循环之后紧接的位置；<code>continue</code>
+跳转到包围它的循环之前紧邻的位置；<code>return</code>
+则跳转到调用函数中发起对当前函数的调用之处。</li>
+</ul>
+<p>“跳转到目标”这一动作，恰恰难以在递归解释器中实现，也无法用形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>σ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>σ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\rho,\sigma\rangle\Downarrow\langle v,\sigma&#39;\rangle</annotation></semantics></math>
+的判断描述。</p>
+<p>控制运算符是本章的主题。本章不仅介绍
+<code>break</code>、<code>continue</code> 和
+<code>return</code>，还介绍为函数之间的异常控制流建模的
+<code>try-catch</code> 和
+<code>throw</code>，以及能够实现所有其他控制运算符的低层控制运算符
+<code>long-label</code> 和
+<code>long-goto</code>。这些运算符的规格说明和实现采用了一项新技术：<em>显式</em>表示每个表达式求值时所处的<em>上下文</em>。我们采用的表示是一个<em>栈</em>。这个栈与第一章、第二章中递归
+<code>eval</code> 函数所用的 C
+调用栈有关，也与推导中从一个求值判断到推导根部的路径有关。在我们的 C
+代码中，栈是一个数据结构；在我们的操作语义中，栈是抽象机状态的一部分。</p>
+<p>本书的大多数章节侧重于介绍：利用新的语言思想或语言特性，你可以做些什么。不过，从前面关于栈、解释器和语义的讨论，你也许已经猜到，本章更侧重于如何为控制运算符给出规格说明并实现它们。第四章还会扩展这个实现，展示文明的编程语言如何管理内存。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="2.16.html" title="2.16 练习">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.1.html" title="3.1 µScheme+ 语言">下一章 →</a></nav>
+</main></body>
+</html>

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.6.4 Typed µScheme 的抽象语法、值与求值</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="6.6.3.html" title="6.6.3 多态的核心：量化类型">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.5.html" title="6.6.5 Typed µScheme 的类型规则">下一章 →</a></nav>
+<p class="source">原 PDF 第 385-386 页 · 原书第 361、362 页</p>
+<h1 id="p385-abstract-syntax-values-evaluation">6.6.4 Typed µScheme
+的抽象语法、值与求值</h1>
+<p>与具体语法一样，Typed µScheme 的抽象语法也与 µScheme
+的抽象语法相似。Typed µScheme 增加了两种新表达式 <code>TYLAMBDA</code>
+和 <code>TYAPPLY</code>，分别用于引入和消去量化类型。它还要求为
+<code>letrec</code> 或 <code>lambda</code>
+绑定的名字（内部递归函数以及每个函数的参数）显式标注类型。</p>
+<p><strong>361a. ⟨definitions of exp and value for Typed µScheme
+361a⟩≡　(S405b) 361b ▷</strong></p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> exp = LITERAL  <span class="kw">of</span> value</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>             | VAR      <span class="kw">of</span> name</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>             | SET      <span class="kw">of</span> name * exp</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>             | IFX      <span class="kw">of</span> exp * exp * exp</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>             | WHILEX   <span class="kw">of</span> exp * exp</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>             | BEGIN    <span class="kw">of</span> exp <span class="dt">list</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>             | APPLY    <span class="kw">of</span> exp * exp <span class="dt">list</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>             | LETX     <span class="kw">of</span> let_flavor * (name * exp) <span class="dt">list</span> * exp</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>             | LETRECX  <span class="kw">of</span> ((name * tyex) * exp) <span class="dt">list</span> * exp</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>             | LAMBDA   <span class="kw">of</span> lambda_exp</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>             | TYLAMBDA <span class="kw">of</span> name <span class="dt">list</span> * exp</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>             | TYAPPLY  <span class="kw">of</span> exp * tyex <span class="dt">list</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="kw">and</span> let_flavor = LET | LETSTAR</span></code></pre></div>
+<p>Typed µScheme 的值与 µScheme
+的值相同；增加类型系统并不改变运行时所用的表示。</p>
+<p><strong>361b. ⟨definitions of exp and value for Typed µScheme
+361a⟩+≡　(S405b) ◁ 361a</strong></p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">and</span>    value = NIL</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>             | BOOLV     <span class="kw">of</span> <span class="dt">bool</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>             | NUM       <span class="kw">of</span> <span class="dt">int</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>             | SYM       <span class="kw">of</span> name</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>             | PAIR      <span class="kw">of</span> value * value</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>             | CLOSURE   <span class="kw">of</span> lambda_value * value <span class="dt">ref</span> env</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>             | PRIMITIVE <span class="kw">of</span> primitive</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">withtype</span> primitive    = value <span class="dt">list</span> -&gt; value <span class="co">(* raises RuntimeError *)</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>     <span class="kw">and</span> lambda_exp   = (name * tyex) <span class="dt">list</span> * exp</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>     <span class="kw">and</span> lambda_value = name          <span class="dt">list</span> * exp</span></code></pre></div>
+<p>上述两个片段共同定义 Typed µScheme
+的表达式与值；<code>primitive</code> 的英文注释说明原语可能抛出
+<code>RuntimeError</code>。</p>
+<p>Typed µScheme 的定义形式与 Typed Impcore
+的定义形式相似，但增加了递归绑定形式
+<code>VALREC</code>（见下一页的边栏）。</p>
+<p><strong>361c. ⟨definition of def for Typed µScheme
+361c⟩≡　(S405b)</strong></p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sml"><code class="sourceCode sml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">datatype</span> def = VAL    <span class="kw">of</span> name * exp</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>             | VALREC <span class="kw">of</span> name * tyex * exp</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>             | EXP    <span class="kw">of</span> exp</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>             | DEFINE <span class="kw">of</span> name * tyex * lambda_exp</span></code></pre></div>
+<p>此片段定义 Typed µScheme 的 <code>def</code>。</p>
+<h2 id="p386-true-definitions-sidebar">语言设计：带有 lambda
+的有类型语言中的真正定义</h2>
+<p>与 µScheme 一样，Typed µScheme 的定义形式多于实际所需：既然已有
+<code>lambda</code> 和 <code>letrec</code>
+表达式，它真正需要的定义形式就只有 <code>val</code>（练习 21）。但 Typed
+µScheme 并不追求尽可能精简；它旨在帮助理解，便于比较。因此，它包含
+<code>define</code>。</p>
+<p>在无类型的 µScheme 中，<code>define</code> 只是把 <code>lambda</code>
+绑定到名字的 <code>val</code> 形式的语法糖（第 120 页）。由于 µScheme 的
+<code>val</code>
+使其绑定的名字在右侧可见，这样的函数甚至可以是递归函数。µScheme
+的操作语义先把这个名字初始化为一个未指定的值，再用闭包覆盖该名字对应的值。这种语义适用于所有
+<code>val</code> 绑定；例如，在无类型的 µScheme 中，可以写出
+<code>(val n (+ n 1))</code>，而右侧的 <code>n</code>
+具有未指定的值。但在 Typed µScheme
+中，不能允许使用未指定的值进行计算；如果 <code>(+ n 1)</code>
+这样的表达式通过了类型检查，就必须知道 <code>n</code> 具有整数值。</p>
+<p>Typed µScheme 的解决办法是把 <code>val</code> 的操作语义改回 Impcore
+所用的语义：与 Impcore 一样，在 Typed µScheme 中，<code>val</code>
+绑定不是递归绑定，被定义的名字在右侧不可见。</p>
+<p><strong>362. ⟨transcript 357b⟩+≡　◁ 359a 368a ▷</strong></p>
+<pre class="text"><code>-&gt; (val n (+ n 1))
+Name n not found</code></pre>
+<p>这段交互记录中的输出表示找不到名字 <code>n</code>。</p>
+<p>对于递归绑定，Typed µScheme 引入了新形式
+<code>val-rec</code>，其操作语义与 µScheme 的 <code>val</code>
+形式相同。为确保右侧不会在名字初始化之前就对它求值，Typed µScheme
+规定右侧必须是 <code>lambda</code>
+形式。为了能够对递归调用进行类型检查，Typed µScheme
+还要求提供类型标注，给出所绑定名字的类型。有了 <code>val-rec</code> 和
+<code>lambda</code>，很容易把 <code>define</code> 表示为语法糖。</p>
+<p>其他语言中也有 <code>val</code> 与 <code>val-rec</code>
+这样的区别。不妨找一找！例如，在 C 中，类型定义的行为类似于
+<code>val</code>，而在 Modula-3 中则类似于 <code>val-rec</code>。在
+Haskell 中，每种定义形式的行为都类似于 <code>val-rec</code>！（Haskell
+能这样做，是因为它的定义形式都不对右侧求值。）</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="6.6.3.html" title="6.6.3 多态的核心：量化类型">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.6.5.html" title="6.6.5 Typed µScheme 的类型规则">下一章 →</a></nav>
+</main></body>
+</html>

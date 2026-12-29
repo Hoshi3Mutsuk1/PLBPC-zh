@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.9 小结</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="1.8.html" title="1.8 扩展 Impcore">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.10.html" title="1.10 练习">下一章 →</a></nav>
+<p class="source">原 PDF 第 91-96 页 · 原书第 67、68、69、70、71、72 页</p>
+<h1 id="p091-summary">1.9　小结</h1>
+<p>Impcore
+虽是玩具语言，但其简单的命令式控制结构——过程定义、条件和循环——刻画了所有过程式语言的结构。许多其他语言也有这些结构，包括一些自称“面向对象”“脚本”甚至“函数式”的语言。更重要的是，Impcore
+以微小、熟悉的形式引入两个基础思想：抽象语法和操作语义。最后，它还引出了本书最鲜明的特色：定义性解释器。</p>
+<h2 id="p091-key-words">1.9.1　关键词与短语</h2>
+<p><strong>抽象机器（ABSTRACT MACHINE）。</strong>
+操作语义中用来对程序求值的抽象。其状态由数学对象构成，典型对象包括环境、抽象语法、值和存储（第
+2 章）。抽象机器的状态按操作语义描述的规则转移。</p>
+<p><strong>抽象语法（ABSTRACT SYNTAX）。</strong>
+程序源代码底层的树形结构。称为“抽象”，部分原因是它抽去了诸如代码使用圆括号和方括号，还是分号和花括号等细节。抽象语法表达程序的重要实质。对照：具体语法。</p>
+<p><strong>基（BASIS）。</strong>
+基包含关于特定名字集合的全部可用信息。Impcore 的基是一对环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>ϕ</mi><mo>,</mo><mi>ξ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle\phi,\xi\rangle</annotation></semantics></math>。基提供定义求值所用的上下文；定义求值通常会扩展或改变当前基。启动时可用的基称为初始基。</p>
+<p><strong>大步语义（BIG-STEP SEMANTICS）。</strong>
+一种操作语义，每种判断形式都用一个步骤表达语法求值并产生结果的过程。例如，判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi,\phi,\rho\rangle</annotation></semantics></math>
+表示表达式求值产生值，判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>d</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>→</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle d,\xi,\phi\rangle\to\langle\xi&#39;,\phi&#39;\rangle</annotation></semantics></math>
+表示定义求值产生新环境。大步语义与我们思考程序的方式十分契合。对照：小步语义。</p>
+<p><strong>编译器（COMPILER）。</strong>
+通过把语法翻译为机器代码来工作的语言实现。目标机器可以是 Intel 或 ARM
+等厂商制造的真实硬件，此时称为本机代码编译器；也可以是 Java 虚拟机或
+Squeak 虚拟机这样的虚拟机。</p>
+<p><strong>具体语法（CONCRETE SYNTAX）。</strong>
+把程序源代码写成字符或词元序列的方式。具体语法规定括号形状、逗号和分号放在哪里等细节。向计算机提交程序、或与他人讨论程序时，我们使用具体语法。对照：抽象语法。</p>
+<p><strong>定义性解释器（DEFINITIONAL INTERPRETER）。</strong>
+旨在“直接”实现语言理论，或以其他方式阐明语言理论的语言实现。几乎必然包含语法分析器和求值器。本书的解释器都是定义性的。</p>
+<p><strong>环境（ENVIRONMENT）。</strong>
+保存名字相关信息的映射。例如，Impcore 的环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+保存每个全局变量的值。传统编译器可能将环境称为符号表。</p>
+<p><strong>求值（EVALUATION）。</strong>
+迂腐的理论家用来代替“运行代码”的说法。</p>
+<p><strong>求值器（EVALUATOR）。</strong>
+语言实现中直接对代码求值的部分。本书的求值器对抽象语法求值，但求值器也可以对中间代码、虚拟机代码甚至机器代码求值。</p>
+<p><strong>面向表达式的语言（EXPRESSION-ORIENTED LANGUAGE）。</strong>
+条件、控制流和赋值结构，例如
+<code>if</code>、<code>while</code>、<code>begin</code>、<code>set</code>，都是表达式而非语句，且每个求值都产生值的编程语言。通常不与过程式编程联系在一起。</p>
+<p><strong>文法（GRAMMAR）。</strong>
+一组形式规则，枚举每个语法类别的全部语法形式。文法产生所有语法形式合法的程序集合。可以设计文法，使其支持简单的判定过程：判断某个具体短语是否由该文法产生，若是，又如何产生。语法分析器体现这种判定过程。</p>
+<p><strong>初始基（INITIAL BASIS）。</strong>
+首次对用户代码求值时使用的基，包含所有原语函数和预定义函数。</p>
+<p><strong>判断（JUDGMENT）。</strong>
+形式证明系统中的断言。在编程语言中，判断常描述某种语法形式的求值，例如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="monospace">(+ 𝟸 𝟸)</mtext><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>4</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle\texttt{(+ 2 2)},\xi,\phi,\rho\rangle\Downarrow\langle4,\xi,\phi,\rho\rangle</annotation></semantics></math>
+描述函数应用的求值。第 6 章将引入关于类型的判断。</p>
+<p><strong>判断形式（JUDGMENT FORM）。</strong>
+构造判断的模板。例如，Impcore 求值判断的形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle</annotation></semantics></math>。用抽象语法、值、环境或其他实体代换其中的元变量，就将判断形式变为判断。</p>
+<p><strong>元理论证明（METATHEORETIC PROOF）。</strong>
+证明某个对所有有效推导都成立的事实。通常对推导进行结构归纳。</p>
+<p><strong>元理论（METATHEORY）。</strong>
+关于证明的定理。广义上，是用于证明任意程序执行都满足某些性质的数学工具。例如，表达式求值绝不引入新全局变量，Impcore
+可以在栈上求值，或者某种安全语言不会泄漏信息。对照：理论。</p>
+<p><strong>元变量（METAVARIABLE）。</strong>
+代表判断形式或理论其他位置所用对象的变量。本书使用的元变量包括：</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+代表表达式。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+代表定义。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+代表程序变量。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+代表值。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+代表环境。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+代表存储（第 2 章）。</li>
+</ul>
+<p>元变量名告诉读者它代表哪类事物，可惜不同作者的命名并不一致。Harper（2012）等许多作者混用希腊字母和拉丁字母，而
+Pierce（2002）、Cardelli（1989）只使用拉丁字母。</p>
+<p><strong>自然演绎（NATURAL DEDUCTION）。</strong>
+使用前提和结论都包含判断的推导规则表达证明的风格。（在数理逻辑中，这些判断称为“命题”。）本书的大步语义采用这种风格，据说它符合“自然”的推理方式。自然演绎与数学家
+Gerhard Gentzen 联系在一起。</p>
+<p><strong>操作语义（OPERATIONAL SEMANTICS）。</strong>
+精确描述程序求值的方式，通常包含关于程序求值判断的证明规则。操作语义提供了足以编写语言求值器的信息。本书涉及大步语义和小步语义。</p>
+<p><strong>语法分析器（PARSER）。</strong>
+语言实现中把具体语法转换成抽象语法的部分，也可以直接将具体语法转换成中间代码。</p>
+<p><strong>语法分析（PARSING）。</strong>
+将具体语法转换成抽象语法的过程。更一般地说，是识别具体语法的过程。有些编译器和解释器跳过抽象语法，直接在语法分析器中生成代码。</p>
+<p><strong>预定义函数（PREDEFINED FUNCTION）。</strong>
+某语言的每个程序都可使用的函数，因为检查用户代码之前，其定义已经求值，例如
+Impcore 的
+<code>mod</code>。预定义函数不是语言本身的一部分，可以用原语函数定义。</p>
+<p><strong>原语函数（PRIMITIVE FUNCTION）。</strong>
+内置于语言或其实现的函数，如 Impcore 的
+<code>+</code>。原语函数通常无法用语言的其他部分定义，因此可视为语言的一部分。</p>
+<p><strong>过程式编程（PROCEDURAL PROGRAMMING）。</strong>
+按顺序组合带副作用的语法形式来构造程序的风格。这些形式通常不产生值，称为命令或语句，通常组成过程。过程式程序主要操作可变数据，往往一次操作一个机器字。Impcore
+唯一的数据类型机器整数虽能放在一个字中，却不可变，所以 Impcore
+并不是过程式语言特别好的例子。</p>
+<p><strong>读取—求值—打印循环（READ-EVAL-PRINT LOOP）。</strong>
+程序员交互运行代码的机制。先从标准输入读取一个定义或扩展定义，再求值并打印结果，然后循环等待下一个定义。它让程序员容易使用或探索任意函数、变量。不支持这种交互探索的其他方式包括命令行批处理开发，即用操作系统命令编译和运行代码；以及应用开发，即在一个平台上开发、打包，再交付到另一个平台运行。</p>
+<p><strong>小步语义（SMALL-STEP SEMANTICS）。</strong>
+一种操作语义，每个判断形式表达尽可能小的一步计算，因此暴露计算的中间步骤。第
+3
+章有例子。相比大步语义，小步语义能表达更多程序行为，相应的元理论证明技术通常也更简单。</p>
+<p><strong>符号表（SYMBOL TABLE）。</strong>
+编译器作者对环境的称呼。</p>
+<p><strong>语法类别（SYNTACTIC CATEGORY）。</strong>
+语法上可以相互替换的一组语法形式。常见类别包括表达式、定义、语句和类型。</p>
+<p><strong>语法形式（SYNTACTIC FORM）。</strong>
+构造编程语言短语的模板，如 <code>(set</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math><code>)</code>。</p>
+<p><strong>语法糖（SYNTACTIC SUGAR）。</strong>
+不改变抽象语法而扩展具体语法的方式。语法糖是一种具体语法，会被转换成已有抽象语法。它可以出现在程序中，但不会进入理论或求值器。例如，可以用语法糖为
+Impcore 添加新的循环形式，见 §1.8（原书第 66 页）。</p>
+<p><strong>理论（THEORY）。</strong>
+关于程序的定理。广义上，是规定程序含义与行为的数学工具。理论可用于证明特定程序的事实，规定求值器或类型检查器。本书中，语言理论就是其操作语义，加上第
+6 至第 9
+章的类型系统。语言理论可以用于创建定义性解释器。对照：元理论。</p>
+<h3
+id="p092-syntactic-sugar-sidebar">边栏：什么是语法糖，谁从中受益？</h3>
+<p>语法糖是不另写操作语义、而用其他语法来定义语法的方法。正文已经举例：C
+的 do…while 和 <code>for</code> 可定义为
+<code>while</code>、<code>begin</code> 不同组合的语法糖（原书第 66
+页）。程序员、实现者、语言设计者、理论研究者以及其他工具构建者都可能受益。</p>
+<p>程序员在察觉不到语法糖存在时受益最大。语法糖由翻译定义，而翻译不容易在脑中完成；每次想用
+<code>do-while</code>，若都要先在脑中翻译成别的东西，它就成了绊脚石。</p>
+<p>实现者也能受益。实现一个去语法糖变换，无需再修改编译器或解释器，就能获得新语言特性（练习
+34）。但实现走向成熟时，例如要像第 6
+章那样进行类型检查，或提供源码级调试，语法糖就没那么有用了，因为错误或状态必须用用户原写的语法来报告，而不能用去糖后的形式。</p>
+<p>语言设计者和理论研究者受益最大。例如，完成练习 29、证明 Impcore
+可以在栈上求值后，又想添加
+<code>do-while</code>、<code>for</code>、<code>while*</code>
+或其他新形式。如果新形式只是语法糖，即通过翻译到证明中使用的原有语法来定义，那么扩展后的
+Impcore
+仍可在栈上求值。无需增加证明情况，也不必重审已证明的情况。这是语法糖非常有效的用途：小语言方便严谨的设计者证明性质，而更大的语言更吸引用户，便于惯用表达。语法糖使设计者可以兼得两者。</p>
+<p>这里假定只有语言设计者或实现者能创建新语法糖。对大多数语言，包括 C 和
+Impcore，这个假定成立。原书此处另有重复残句“the vast majority of other
+languages”（其他语言中的绝大多数）。但 Lisp、Scheme
+及相关语言允许普通程序员创建新语法糖，使他们拥有许多语言设计者的能力，见
+§2.14.4（原书第 171 页）。</p>
+<h2 id="p095-further-reading">1.9.2　延伸阅读</h2>
+<p>文学编程由 Knuth（1984）发明；Noweb 的介绍见 Ramsey（1994）。</p>
+<p>“基”一词取自《Standard ML 定义》（Milner
+等，1997），在那里表示一组环境，不仅绑定值，也绑定类型、“签名”和其他实体。</p>
+<p>Plotkin（1981）极大推动了操作语义；他描述的风格比本书采用的自然演绎风格更适合证明程序性质。自然演绎风格由
+Kahn（1987）引入，更适合规定求值器。</p>
+<p>文法和语义的描述记法没有标准化：思想共通，细节各异。Steele（2017）很好地介绍了常见变体，并解释为何这些差异大多无碍。</p>
+<p>据我所知，第一个面向 C 程序的可扩展打印器由 Ken Thompson
+创建，实现在第九版 Research Unix 中出现。另一个实现见 Hanson（1996）第
+14 章。</p>
+<p>Singularity
+项目是元理论的一个好例子，它用元理论保证设备驱动程序的行为（Hunt and
+Larus 2007）。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="1.8.html" title="1.8 扩展 Impcore">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.10.html" title="1.10 练习">下一章 →</a></nav>
+</main></body>
+</html>

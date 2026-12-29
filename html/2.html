@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 第 2 章 Scheme、S 表达式与一等函数</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="1.10.html" title="1.10 练习">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.1.html" title="2.1 µScheme 与本章概览">下一章 →</a></nav>
+<p class="source">原 PDF 第 112-114 页 · 原书第 88、89、90 页</p>
+<h1 id="p112-contents">第二章目录</h1>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>小节</th>
+<th>原书页码</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2.1 µScheme 与本章概览</td>
+<td>90</td>
+</tr>
+<tr class="even">
+<td>2.2 语言 I：值、语法与初始基</td>
+<td>91</td>
+</tr>
+<tr class="odd">
+<td>2.3 实践 I：值列表上的递归函数</td>
+<td>98</td>
+</tr>
+<tr class="even">
+<td>2.3.1 列表编程的基本原则</td>
+<td>98</td>
+</tr>
+<tr class="odd">
+<td>2.3.2 列表反转与累加参数方法</td>
+<td>99</td>
+</tr>
+<tr class="even">
+<td>2.3.3 数字列表：排序</td>
+<td>101</td>
+</tr>
+<tr class="odd">
+<td>2.3.4 素数列表</td>
+<td>101</td>
+</tr>
+<tr class="even">
+<td>2.3.5 使用 S 表达式编程</td>
+<td>103</td>
+</tr>
+<tr class="odd">
+<td>2.3.6 检查多个输入：S 表达式的相等性</td>
+<td>104</td>
+</tr>
+<tr class="even">
+<td>2.3.7 表示集合的列表</td>
+<td>104</td>
+</tr>
+<tr class="odd">
+<td>2.3.8 关联列表</td>
+<td>105</td>
+</tr>
+<tr class="even">
+<td>2.4 记录与树</td>
+<td>107</td>
+</tr>
+<tr class="odd">
+<td>2.4.1 记录</td>
+<td>107</td>
+</tr>
+<tr class="even">
+<td>2.4.2 二叉树</td>
+<td>109</td>
+</tr>
+<tr class="odd">
+<td>2.5 结合理论与实践：代数定律</td>
+<td>110</td>
+</tr>
+<tr class="even">
+<td>2.5.1 列表原语的定律</td>
+<td>111</td>
+</tr>
+<tr class="odd">
+<td>2.5.2 推导定律……</td>
+<td>111</td>
+</tr>
+<tr class="even">
+<td>2.5.3 布尔定律</td>
+<td>112</td>
+</tr>
+<tr class="odd">
+<td>2.5.4 抽象有限映射定律</td>
+<td>112</td>
+</tr>
+<tr class="even">
+<td>2.5.5 陈述函数性质的定律</td>
+<td>113</td>
+</tr>
+<tr class="odd">
+<td>2.5.6 定律与证明</td>
+<td>113</td>
+</tr>
+<tr class="even">
+<td>2.5.7 使用等式推理……</td>
+<td>114</td>
+</tr>
+<tr class="odd">
+<td>2.5.8 归纳原理的来源：归纳定义的数据</td>
+<td>116</td>
+</tr>
+<tr class="even">
+<td>2.6 语言 II：局部变量与 let</td>
+<td>117</td>
+</tr>
+<tr class="odd">
+<td>2.7 语言 III：一等函数……</td>
+<td>120</td>
+</tr>
+<tr class="even">
+<td>2.7.1 lambda 如何工作：带可变位置的闭包</td>
+<td>122</td>
+</tr>
+<tr class="odd">
+<td>2.7.2 实用的高阶函数</td>
+<td>125</td>
+</tr>
+<tr class="even">
+<td>2.8 实践 III：列表上的高阶函数</td>
+<td>127</td>
+</tr>
+<tr class="odd">
+<td>2.8.1 标准高阶函数……</td>
+<td>127</td>
+</tr>
+<tr class="even">
+<td>2.8.2 可视化……</td>
+<td>129</td>
+</tr>
+<tr class="odd">
+<td>2.8.3 实现……</td>
+<td>129</td>
+</tr>
+<tr class="even">
+<td>2.9 实践 IV：用于多态的高阶函数</td>
+<td>131</td>
+</tr>
+<tr class="odd">
+<td>2.9.1 方法……</td>
+<td>133</td>
+</tr>
+<tr class="even">
+<td>2.9.2 多态的高阶排序</td>
+<td>135</td>
+</tr>
+<tr class="odd">
+<td>2.10 实践 V：续文传递风格</td>
+<td>136</td>
+</tr>
+<tr class="even">
+<td>2.10.1 续文传递风格……</td>
+<td>138</td>
+</tr>
+<tr class="odd">
+<td>2.10.2 用于回溯的续文</td>
+<td>138</td>
+</tr>
+<tr class="even">
+<td>2.11 操作语义</td>
+<td>144</td>
+</tr>
+<tr class="odd">
+<td>2.11.1 抽象语法与值</td>
+<td>144</td>
+</tr>
+<tr class="even">
+<td>2.11.2 变量与函数</td>
+<td>145</td>
+</tr>
+<tr class="odd">
+<td>2.11.3 其他表达式的规则</td>
+<td>149</td>
+</tr>
+<tr class="even">
+<td>2.11.4 定义的求值规则</td>
+<td>151</td>
+</tr>
+<tr class="odd">
+<td>2.12 解释器</td>
+<td>152</td>
+</tr>
+<tr class="even">
+<td>2.12.1 值的表示</td>
+<td>152</td>
+</tr>
+<tr class="odd">
+<td>2.12.2 接口</td>
+<td>153</td>
+</tr>
+<tr class="even">
+<td>2.12.3 求值器的实现</td>
+<td>155</td>
+</tr>
+<tr class="odd">
+<td>2.12.4 真正定义的求值</td>
+<td>159</td>
+</tr>
+<tr class="even">
+<td>2.12.5 原语的实现</td>
+<td>160</td>
+</tr>
+<tr class="odd">
+<td>2.12.6 内存分配</td>
+<td>162</td>
+</tr>
+<tr class="even">
+<td>2.13 用语法糖扩展 µScheme</td>
+<td>162</td>
+</tr>
+<tr class="odd">
+<td>2.13.1 LET 形式的语法糖</td>
+<td>163</td>
+</tr>
+<tr class="even">
+<td>2.13.2 cond 的语法糖</td>
+<td>163</td>
+</tr>
+<tr class="odd">
+<td>2.13.3 条件式的语法糖：避免变量捕获</td>
+<td>164</td>
+</tr>
+<tr class="even">
+<td>2.13.4 卫生的代换</td>
+<td>165</td>
+</tr>
+<tr class="odd">
+<td>2.13.5 BEGIN 的语法糖</td>
+<td>167</td>
+</tr>
+<tr class="even">
+<td>2.13.6 记录的语法糖</td>
+<td>167</td>
+</tr>
+<tr class="odd">
+<td>2.14 真实的 Scheme</td>
+<td>168</td>
+</tr>
+<tr class="even">
+<td>2.14.1 语言差异</td>
+<td>168</td>
+</tr>
+<tr class="odd">
+<td>2.14.2 正确的尾调用</td>
+<td>170</td>
+</tr>
+<tr class="even">
+<td>2.14.3 数据类型</td>
+<td>170</td>
+</tr>
+<tr class="odd">
+<td>2.14.4 从语法糖到语法抽象：宏</td>
+<td>171</td>
+</tr>
+<tr class="even">
+<td>2.14.5 <code>call/cc</code></td>
+<td>172</td>
+</tr>
+<tr class="odd">
+<td>2.15 小结</td>
+<td>172</td>
+</tr>
+<tr class="even">
+<td>2.15.1 关键词与短语</td>
+<td>172</td>
+</tr>
+<tr class="odd">
+<td>2.15.2 延伸阅读</td>
+<td>174</td>
+</tr>
+<tr class="even">
+<td>2.16 练习</td>
+<td>176</td>
+</tr>
+<tr class="odd">
+<td>2.16.1 提取练习与其他简答题</td>
+<td>176</td>
+</tr>
+<tr class="even">
+<td>2.16.2 消费列表的函数</td>
+<td>178</td>
+</tr>
+<tr class="odd">
+<td>2.16.3 累加参数</td>
+<td>179</td>
+</tr>
+<tr class="even">
+<td>2.16.4 从列表到 S 表达式</td>
+<td>180</td>
+</tr>
+<tr class="odd">
+<td>2.16.5 记录与树</td>
+<td>181</td>
+</tr>
+<tr class="even">
+<td>2.16.6 函数式数据结构</td>
+<td>181</td>
+</tr>
+<tr class="odd">
+<td>2.16.7 对一阶函数进行等式推理</td>
+<td>183</td>
+</tr>
+<tr class="even">
+<td>2.16.8 对高阶函数进行等式推理</td>
+<td>183</td>
+</tr>
+<tr class="odd">
+<td>2.16.9 标准高阶函数……</td>
+<td>183</td>
+</tr>
+<tr class="even">
+<td>2.16.10 函数作为实参</td>
+<td>185</td>
+</tr>
+<tr class="odd">
+<td>2.16.11 函数作为结果</td>
+<td>187</td>
+</tr>
+<tr class="even">
+<td>2.16.12 续文</td>
+<td>189</td>
+</tr>
+<tr class="odd">
+<td>2.16.13 语义、定律与证明</td>
+<td>193</td>
+</tr>
+<tr class="even">
+<td>2.16.14 语义与设计</td>
+<td>194</td>
+</tr>
+<tr class="odd">
+<td>2.16.15 元理论</td>
+<td>195</td>
+</tr>
+<tr class="even">
+<td>2.16.16 实现新语法……</td>
+<td>195</td>
+</tr>
+<tr class="odd">
+<td>2.16.17 实现新原语</td>
+<td>198</td>
+</tr>
+<tr class="even">
+<td>2.16.18 改进解释器</td>
+<td>198</td>
+</tr>
+</tbody>
+</table></div>
+<h1 id="p113-scheme">2 Scheme、S 表达式与一等函数</h1>
+<blockquote>
+<p>设计编程语言时，不应一项接一项地堆砌特性，而应消除那些使额外特性显得必要的弱点与限制。Scheme
+表明，只需极少数构造表达式的规则，只要不限制这些规则的组合方式，就足以构成一门实用而高效的编程语言，灵活到能够支持当今使用的多数主要编程范式。</p>
+<p>——Jonathan Rees 与 William Clinger（编），<em>The Revised<sup>3</sup>
+Report on the Algorithmic Language Scheme</em>（《算法语言 Scheme 修订第
+3 版报告》）</p>
+</blockquote>
+<p>Scheme 兼具强大能力与简洁性。Scheme 源自 Lisp。John McCarthy
+在探索可计算性、递归函数与计算模型的思想时，部分受到 Alonzo Church 的 λ
+演算研究的启发，开发了 Lisp。McCarthy 希望用 Lisp 处理他称为 S
+表达式的符号数据。S 表达式以列表为基础；“Lisp”这个名称来自“list
+processing”（列表处理）。Lisp
+程序可以简洁自然，而且往往与它们所计算的函数的数学定义相似。五十多年来，Lisp
+在人工智能领域得到广泛使用；1971 年，McCarthy 因对人工智能的贡献获得 ACM
+图灵奖。</p>
+<p>Lisp 衍生出许多后继方言，其中影响最大的有 Common Lisp 和
+Scheme。Common Lisp 旨在统一 20 世纪 80
+年代使用的众多方言；它丰富的编程环境吸引了许多大型软件项目。Scheme
+则被设计为小巧、整洁而强大；它的能力与简洁性吸引了包括我在内的许多教师和作者。</p>
+<p>Scheme 由 Guy Steele 和 Gerry Sussman 创建。他们在 20 世纪 70
+年代后期一系列经典的 MIT
+技术报告中介绍了其主要思想，报告标题都采用“LAMBDA: The
+Ultimate（某某）”的形式。Abelson 和 Sussman（1985）的著作也可能让 Scheme
+声名大振；他们展示了 Scheme
+表达多种编程语言思想、以多种风格构建程序的能力。</p>
+<p>那么，Scheme
+究竟是什么？要回答这个问题，先抛开语法：一门语言的本质在于它的值。如果说
+C 的本质是指针算术，Perl 的本质是正则表达式，Fortran 的本质是数组，那么
+Scheme 的本质就是列表和函数。<a href="#fn1" class="footnote-ref"
+id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<p>列表来自最初的
+Lisp。列表可以包含其他列表，因此可用来构造记录和树。由键值对组成的列表可以充当表。再加上数和符号，列表就能提供符号计算所需的一切。</p>
+<p>除了列表，Scheme 还提供一等的、高阶的、嵌套的函数。嵌套函数通过对
+lambda
+表达式求值在运行时创建；这应当深刻改变我们思考编程与计算的方式。</p>
+<p>Scheme 的设计目标是小巧，但完整的 Scheme
+对本书来说仍然过大。因此，我们使用
+µScheme（读作“micro-Scheme”），它提炼了 Scheme
+的核心特性。本书中的“Scheme”指 Scheme 与 µScheme 共有的思想；“完整
+Scheme”和“µScheme”则分别指规模较大和较小的两门语言。</p>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1" role="doc-endnote"><p>如今，任何 Scheme
+核心要素的清单都还会列入卫生宏。不过，卫生宏发展得相对较晚，直到 20 世纪
+80 年代和 90 年代才出现，远在 Scheme
+的其他基础奠定之后。而且，与那些基础不同，宏并未在其他语言中广泛普及。本书仅浅浅涉及宏、代换与卫生性。<a
+href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="1.10.html" title="1.10 练习">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.1.html" title="2.1 µScheme 与本章概览">下一章 →</a></nav>
+</main></body>
+</html>

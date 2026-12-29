@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.10 小结</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="4.9.html" title="4.9 实际的垃圾收集">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.11.html" title="4.11 练习">下一章 →</a></nav>
+<p class="source">原 PDF 第 311-316 页 · 原书第 287、288、289、290、291、292 页</p>
+<h1 id="p311-summary">4.10 小结</h1>
+<p>自动内存管理回收不再需要的内存，让程序员不必亲自处理。只要所需的活数据没有超过机器的容量，程序员就可以假装内存是无限的——可以分配任意多个对象，而永远不必释放任何一个。</p>
+<p>在采用垃圾收集的系统中，收集器和分配器<em>协同工作</em>，因此也必须把二者作为一个整体来分析。通常应该分析的指标是<em>每次分配的工作量</em>。</p>
+<p>当分配速率较低、分配成本不构成瓶颈时，标记清扫系统的表现很好。它们所需的内存只比容纳活数据所需的内存多一点。而且，标记清扫系统能够很容易地运行为
+<code>malloc</code> 和 <code>free</code> 编写的遗留代码：用户调用的
+<code>free</code> 什么也不做，真正的 <code>free</code>
+只由垃圾收集器调用。</p>
+<p>复制系统提供极快的分配，但堆中的对象会移动。这两个特点是相关的：分配之所以快，是因为空闲空间连续；而空闲空间之所以连续，是因为移动了对象。移动对象也称为<em>压缩</em>，它还可以消除碎片，并改善局部性。分配速率很高时，复制系统的表现很好，因为分配非常快。但复制比标记清扫系统需要更多内存。此外，实现复制收集必须小心；由于压缩会移动对象，编译器必须知道对象会移动，并且必须准确地告诉收集器到哪里寻找所有指针。</p>
+<p>无论是复制系统还是标记清扫系统，都可以通过扩大堆来降低垃圾收集的开销。当内存足够多，能使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+很大时，分配成本占主导，复制收集通常更胜一筹。</p>
+<p>自动内存管理的实际成本不仅取决于收集技术，还取决于程序本身。分配不多的简单程序可能只把百分之几的时间花在垃圾收集上。大量分配的程序可能把多达
+20%
+的时间花在垃圾收集上——如果收集器调校不当，还会更多。即使程序并非为利用垃圾收集器而设计，垃圾收集也可能比
+<code>malloc</code> 和 <code>free</code> <em>更快</em>（Zorn
+1993）。但采用垃圾收集的系统需要更多内存，可能达到两倍。</p>
+<p>人们通常认为分配很昂贵；在 Scheme 中使用 <code>cons</code>，或在
+Smalltalk 中使用
+<code>new</code>，都需要付出分配时间、初始化时间，以及分摊的垃圾收集时间。减少分配确实能改善性能。但不要走得太远。如果把清晰的分配代码换成通过修改和复用对象来工作的代码，例如用
+<code>set-car!</code> 和 <code>set-cdr!</code> 避免使用
+<code>cons</code>，就可能以健壮性和可靠性的大幅损失，换取微小的性能提升。自
+20 世纪 90
+年代以来，这类技巧大多已无必要。无谓地分配从来都不明智，但垃圾收集系统的性能已经足够好，程序员不必仅仅为了性能而修改对象。事实上，修改对象还会使某些现代分代收集器的性能变得更差。</p>
+<h2 id="p312-key-words-and-phrases">4.10.1 关键词与短语</h2>
+<p><strong>分配指针（ALLOCATION POINTER）。</strong>
+在复制收集器中，指向连续空闲空间起点的指针。通常保存在专用的机器寄存器中。</p>
+<p><strong>自动内存管理（AUTOMATIC MEMORY MANAGEMENT）。</strong>
+一种内存管理技术：堆对象在托管堆上分配，由语言实现或运行时系统回收并复用。内存安全由系统保证。最常见的方法是垃圾收集，但有时也使用引用计数。参见显式内存管理。</p>
+<p><strong>调用栈（CALL STACK）。</strong>
+由过程的活动记录组成的栈，其中每个活动记录都有点像第 3 章求值栈上的 ENV
+帧。每个活动记录可以包含返回地址、形式参数、局部变量和保存的寄存器。调用将一个活动记录压栈；返回则弹栈。</p>
+<p><strong>压缩收集器（COMPACTING COLLECTOR）。</strong>
+将活对象移动或复制到紧凑、连续的空间中，使剩余空闲空间也连续的垃圾收集器。使空闲空间连续可以实现快速分配，使活对象连续则可能改善局部性。复制收集器天然就是压缩收集器。给标记清扫收集器添加一个压缩步骤，也可以使其执行压缩。</p>
+<p><strong>保守收集器（CONSERVATIVE COLLECTOR）。</strong>
+无需精确知道根位于何处、对象内部的指针位于何处，或两者都不必精确知道，就能工作的垃圾收集器。Boehm、Weiser、Demers
+等人开发的保守标记清扫收集器以 <code>libgc</code>
+之名得到了广泛使用。</p>
+<p><strong>复制收集器（COPYING COLLECTOR）。</strong>
+沿指针追踪，将每个活对象复制到一片新的空内存区域中的垃圾收集器。新区域中余下的内存用于满足后续的堆分配请求。与标记清扫收集器不同，复制收集器回收得到的是<em>连续的</em>空闲空间，因此分配可以非常高效。</p>
+<p><strong>死对象（DEAD OBJECT）。</strong>
+其值保证不会影响任何后续计算的堆对象。参见活对象。</p>
+<p><strong>死变量（DEAD VARIABLE）。</strong>
+其值保证不会影响任何后续计算的形式参数或局部变量。</p>
+<p><strong>求值栈（EVALUATION STACK）。</strong> 在 µScheme+ 中，栈
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
+保存调用栈中的全部信息，还保存当前表达式求值后要进行什么计算的额外信息。</p>
+<p><strong>显式内存管理（EXPLICIT MEMORY MANAGEMENT）。</strong>
+一种内存管理技术：程序员必须使用显式原语来分配和释放对象，并负责回收和复用堆对象。内存安全是程序员的责任。参见自动内存管理。</p>
+<p><strong>转发指针（FORWARDING POINTER）。</strong>
+复制收集器复制一个堆对象后，在原处留下的值，用来避免该对象被再次复制。</p>
+<p><strong>空闲链表（FREE LIST）。</strong>
+在标记清扫收集器中，由已回收对象组成的链表，可用于满足后续的堆分配请求。</p>
+<p><strong>垃圾收集（GARBAGE COLLECTION）。</strong>
+一种算法：检查堆，找出活数据，回收所有<em>不属于</em>活数据的堆对象，并用它们的内存满足后续的堆分配请求。垃圾收集可以像本章那样，在程序其余部分停止运行时进行；也可以增量进行，与其他计算交错执行；还可以并发进行，让收集器和赋值器同时工作。典型的方法包括标记清扫收集和复制收集。</p>
+<p><strong>分代收集器（GENERATIONAL COLLECTOR）。</strong>
+根据堆对象已经历多少次收集而仍然存活，将其划分为不同组的收集器，这些组称为<em>代</em>。经历过更多次收集的对象，其收集频率更低。</p>
+<p><strong>分代假说（GENERATIONAL HYPOTHESIS）。</strong>
+大多数对象很快就会死亡的假说。（在文献中，这一假说称为<em>弱</em>分代假说。）</p>
+<p><strong>堆（HEAP）。</strong>
+一片内存区域，用于存放生存期可能超过分配它们的函数活动期的对象。在采用显式内存管理的语言中，程序员使用
+C 的 <code>malloc</code> 和 <code>free</code> 或 C++ 的 <code>new</code>
+和 <code>delete</code>
+等原语管理堆。“堆”也指堆中已分配的全部对象所构成的集合，可用堆图建模。</p>
+<p><strong>堆分配（HEAP ALLOCATION）。</strong> 在堆上分配对象。</p>
+<p><strong>堆对象（HEAP OBJECT）。</strong> 在堆上分配的对象。</p>
+<p><strong>活数据（LIVE DATA）。</strong> 所有活对象的集合。</p>
+<p><strong>活对象（LIVE OBJECT）。</strong>
+其内容可能影响后续计算的堆对象。存活性是不可判定的性质，因此用可达性来近似：从某个根可达的对象被视为存活。参见死对象。</p>
+<p><strong>托管堆（MANAGED HEAP）。</strong>
+由自动内存管理控制、保证内存安全的堆。</p>
+<p><strong>标记清扫收集器（MARK-AND-SWEEP COLLECTOR）。</strong>
+沿指针追踪并标记每个活对象，然后回收死对象，利用其空间满足后续堆分配请求的垃圾收集器。与复制收集器不同，它不移动或复制对象。</p>
+<p><strong>标记位（MARK BIT）。</strong>
+标记清扫收集器用来判断堆对象是否存活的一个位。它可以与对象存放在一起；如果收集器不并行工作，也可以把标记位集中存放在远离对象的位置，以提高硬件缓存的利用效果。</p>
+<p><strong>内存安全（MEMORY SAFETY）。</strong>
+语言的一种性质，保证在任何时刻，每个指针都指向有效数据，每个 cons
+单元都保存有效数据，等等。</p>
+<p><strong>赋值器（MUTATOR）。</strong>
+执行实际工作的程序，垃圾收集器的目的就是为它服务。之所以这样称呼，是因为它可能会修改垃圾收集器正试图管理的对象内部的指针，给收集器带来不便。</p>
+<p><strong>可达性（REACHABILITY）。</strong>
+找出从某个根出发沿指针可以到达哪些位置的分析。</p>
+<p><strong>引用计数（REFERENCE COUNTING）。</strong>
+自动内存管理的一种形式，每个堆对象关联一个<em>引用计数</em>，记录指向该对象的指针数量。当引用计数降为零时，该对象就可以回收。主要适用于某些特殊情形：内存几乎耗尽时；难以或无法找到或追踪对象内部的指针时；或者大部分开销或许能转移给另一个处理器承担时。</p>
+<p><strong>根（ROOT）。</strong>
+全局变量、形式参数、局部变量或机器寄存器，其内容被假定为可能影响后续计算的结果。</p>
+<p><strong>栈分配（STACK ALLOCATION）。</strong>
+在调用栈上进行分配。用于保证在函数返回时已经死亡的变量和对象。在 Impcore
+和 C 中，形式参数与局部变量在返回时死亡，因此可以在栈上分配。在 Scheme
+中，形式参数或局部变量可以在闭包中继续存活；如果没有被任何闭包捕获，就可以在栈上分配。被闭包捕获的形参和局部变量通常在堆上分配，除非精细的分析表明栈分配是安全的。</p>
+<p><strong>三色标记（TRICOLOR MARKING）。</strong>
+一种抽象模型，描述从根出发沿指针发现活数据的过程。该模型既能描述复制收集，也能描述标记清扫收集。三色标记尤其适合用来解释增量或并发收集器所使用的不变式。</p>
+<p><strong>不可达（UNREACHABLE）。</strong>
+描述这样一种对象：从任何根出发沿指针都无法取得其内容。每个不可达对象都是死对象，但并非每个死对象都不可达。不过，在垃圾收集中，我们采取近似：把不可达对象视为死对象，把可达对象视为活对象。</p>
+<p><strong>每次分配的工作量（WORK PER ALLOCATION）。</strong>
+衡量托管堆成本的合适指标。</p>
+<h2 id="p315-further-reading">4.10.2 延伸阅读</h2>
+<p>Wilson（1992）综述了单处理器机器上成熟的垃圾收集技术；尽管年代较早，这篇综述仍很出色，也容易获取。Jones、Hosking
+和 Moss（2011）综述了更新的技术；若想读更平易的入门材料，可参阅 Jones 和
+Lins（1996）。这些资料都附有丰富的参考文献。</p>
+<p>如果你对原创工作感兴趣，McCarthy（1960）概述了标记清扫方法；Minsky（1963）描述了一种压缩收集器，先将活数据复制到磁带，再复制回主存。Minsky
+指出，复制还有额外的好处：使 <code>cdr</code>
+链线性排列，并压缩整个堆以及单个对象（例如列表）。Fenichel 和
+Yochelson（1969）描述了仅使用机器内存、不需要任何外部存储的复制收集；Cheney（1970）展示了如何把目标空间用作灰对象队列。Baker（1978）描述了一种无需停止计算就能收集垃圾的变体。Dijkstra
+等人（1978）分析了并发垃圾收集；他们引入了“赋值器”一词和三色抽象。Lieberman
+和 Hewitt（1983）描述了实时收集，Ungar（1984）则引入了分代收集。</p>
+<p>Boehm 和 Weiser（1988）引入了一种<em>保守</em>收集器；Boehm
+及其同事将其发展为一个功能完善的组件，可以轻松加入几乎任何 C
+程序。Zorn（1993）报告了使用 Boehm
+收集器的实验，为按手动内存管理编写的程序添加垃圾收集。即使没有编译器支持，垃圾收集也能与
+<code>malloc</code> 和 <code>free</code>
+相媲美，有时甚至更快。Bartlett（1988）展示了如何在复制系统中使用保守技术。Smith
+和 Morrisett（1999）比较了这两类保守收集。</p>
+<p>Hertz 和
+Berger（2005）描述了一项实验，探索完美的手动内存管理能否以及如何胜过垃圾收集。在为垃圾收集编写的程序中加入插桩并运行，记录每个对象何时变得不可达。然后在程序中恰当的位置插入
+<code>free</code> 调用，再使用 <code>malloc</code> 和 <code>free</code>
+重新运行程序。垃圾收集器可以达到由此得到的完美手动内存管理的性能，但代价是需要五倍的内存。Blackburn、Cheng
+和 McKinley（2004）通过其他实验阐明了设计选择与性能之间的联系。</p>
+<p>堆增长是个微妙的话题，我无法在这里充分论述；不过，Vengerov（2009）的“工效学”（ergonomic）算法是很好的起点。</p>
+<p>成熟的垃圾收集器支持并行收集和并发收集。Marlow
+等人（2008）描述了一种基于页的复制收集器，可以在多个 CPU
+核上并行运行。</p>
+<p>许多技巧可以改善引用计数的性能，其中大多数涉及允许引用计数暂时不是最新值、允许其由其他信息（如程序计数器）隐含表示，或者兼有这两种做法。Deutsch
+和 Bobrow（1976）描述了一个影响深远的早期系统。Bacon
+等人（2001）描述了一个设计大胆、并行、完全基于引用计数的系统，其暂停时间以毫秒计（用的还是
+2000 年的硬件！）。</p>
+<p>Valgrind
+等工具彻底改变了内存错误的检测方式，包括垃圾收集器内部错误的检测。Nethercote
+和 Seward（2007a,b）描述了 Valgrind 的内存检查工具及其整体插桩框架。Luk
+等人（2005）描述了 Pin，这是一个类似的工具，普及程度不及
+Valgrind，但往往更快。</p>
+<p>在我写作之时，用于分析和理解托管堆性能的工具尚未得到广泛应用。Runciman
+和 Wakeling（1993）描述了最早的“堆剖析”实验之一。Serrano 和
+Boehm（2000）描述了其他用于理解托管堆性能的工具。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="4.9.html" title="4.9 实际的垃圾收集">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.11.html" title="4.11 练习">下一章 →</a></nav>
+</main></body>
+</html>

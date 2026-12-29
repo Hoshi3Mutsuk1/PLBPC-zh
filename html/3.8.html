@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3.8 小结</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="3.7.html" title="3.7 真实世界中的栈、控制与语义">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.9.html" title="3.9 练习">下一章 →</a></nav>
+<p class="source">原 PDF 第 267-271 页 · 原书第 243、244、245、246、247 页</p>
+<h1 id="p267-summary">3.8 小结</h1>
+<p>大步语义处理控制运算符时可能比较棘手，也无法描述操作系统或 Web
+服务器那样一直运行的计算。这些情形需要用小步语义来描述。每一步都对一个项或机器状态进行一次“归约”，归约序列可以结束，也可以无限延续。</p>
+<p>要为 µScheme 或 µScheme+
+这类带有命令式特性的函数式语言定义小步语义，可以使用一台由四个部分组成的抽象机：控制成分
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>、环境
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>、存储
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+和续文
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>。这样的机器称为
+<em>CESK 机</em>。在我们的机器中，续文
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
+用帧的栈来表示，一帧（通常）是一个带孔的表达式。实现控制运算符时，要检查求值栈，并丢弃或复制其中的某些帧。在求值的任何时刻，都可以用这个栈把机器状态转换成一个尚未求值完毕的表达式。先用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+或
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+填入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
+栈顶帧的孔，再用所得结果填入下一帧的孔，依此类推。</p>
+<p>虽然具体细节超出本书范围，但小步语义可以简化元理论结果的证明，例如证明“类型良好的程序不会出错”。小步证明可以比大步证明更简单，因为小步证明通常只需推理单步的效果，而大步证明要借助归纳假设对整棵推导树进行推理。</p>
+<h2 id="p268-key-words-and-phrases">3.8.1 关键词与短语</h2>
+<p><strong>抽象机语义（ABSTRACT-MACHINE SEMANTICS）。</strong>
+一种小步语义，转移发生在各状态之间。状态包含语法之外的某种机器成分，例如存储、环境、栈或类似的数据结构。</p>
+<p><strong><code>call/cc</code>。</strong> 完整 Scheme
+中的一项原语。它接受函数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+作为实参，捕获该次 <code>call/cc</code> 调用的无界续文，再将
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+应用于这个续文。全名为
+<code>call-with-current-continuation</code>（用当前续文调用）。</p>
+<p><strong>调用栈（CALL STACK）。</strong>
+在真实机器或虚拟机中，调用栈由过程调用的<em>活动记录</em>构成。这些过程调用正在等待较新发起的调用返回。栈内的活动记录通常保存一个返回地址，指明返回调用方过程后从何处继续执行。活动记录还保存形参和局部变量的值，至少保存容纳不进机器寄存器的那部分，也可以保存机器寄存器中原先的值。调用栈可视为求值栈的特例。</p>
+<p><strong>续文（CONTINUATION）。</strong>
+在语义中，续文是语法形式所在求值上下文的一种表示，说明当前求值完成后“计算如何继续”。在
+µScheme+ 中，续文以求值栈
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
+表示。在续文语义中，续文通常表示为数学函数。</p>
+<p>在代码中，续文表示控制可以转移到的计算上下文。它可以表示成函数，也可以表示成某个抽象类型的值。</p>
+<p><strong>控制运算符（CONTROL OPERATOR）。</strong>
+将控制转移到直接上下文之外的一种语法形式，也就是让控制跳离它在抽象语法树中的父节点。在过程内部转移控制的运算符，如
+<code>break</code>、<code>continue</code> 和
+<code>return</code>，编译器很容易处理。在过程之间转移控制的运算符，如
+<code>throw</code>、<code>longjmp</code>
+或引发异常，需要运行时支持，有时还要检查调用栈。捕获续文的运算符，如
+<code>call/cc</code> 和
+CONTROL，通常要求实现将调用栈变成数据结构。所有控制运算符都可以用小步语义规定。前两类控制运算符也可以像第
+10 章那样，通过用<em>行为</em>扩展大步语义来规定。</p>
+<p><strong>有界续文（DELIMITED CONTINUATION）。</strong>
+表示从某一点到<em>定界符</em>之间一段计算的续文。有界续文的行为与普通函数相同。将控制转移给有界续文后，求值会一直进行到遇见定界符，然后返回。有界续文可以像函数一样进行组合。</p>
+<p><strong>发散（DIVERGENCE）。</strong> 求值不终止。</p>
+<p><strong>求值上下文（EVALUATION CONTEXT）。</strong>
+一种常用来使归约语义具有确定性的语法形式或数据结构。待归约的表达式被分解为求值上下文和可归约式，求值上下文指出语义“看向”哪个位置来执行下一步计算。</p>
+<p><strong>求值栈（EVALUATION STACK）。</strong> 在 µScheme+
+的语义与实现中，求值栈用来表示求值上下文。它与 PostScript 或 Java
+虚拟机中用于求值的栈是不同的概念。求值栈包含调用栈中的全部信息，还包含其他信息。</p>
+<p><strong>孔（HOLE）。</strong>
+表示求值上下文的一种技术手段。把程序中的一个子表达式替换成一个<em>孔</em>，所得的程序就表示一个求值上下文。在这个上下文中求值表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>，等价于先把原程序中那个子表达式换成
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>，再对程序求值。</p>
+<p><strong>可归约式（REDEX）。</strong> redex 是 reducible
+expression（可归约的表达式）的缩写，指在归约语义中出现在归约规则左边的形式。</p>
+<p><strong>归约语义（REDUCTION SEMANTICS）。</strong>
+一种完全在语法上操作的小步语义，也就是说，其中的转移都发生在语法成分之间。典型的归约语义可以直接规定项之间的转移，也可以使用一个项及其求值上下文，此时上下文也以语法形式表示。表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的求值由它<em>归约</em>为一个值或范式来定义，归约是由零次或多次转移组成的序列。</p>
+<p><strong>小步语义（SMALL-STEP SEMANTICS）。</strong>
+一类语义，其主要判断形式刻画计算的单个<em>步骤</em>。一步是计算的原子单位，用形式系统中的一次转移建模。相对于大步语义，小步语义的一项优势是能够描述像操作系统那样永远循环（发散）的计算。小步语义也易于描述与外界通信的计算，以及规定控制运算符。小步语义的主要缺点是复杂。它通常比大步语义难懂，使用的抽象机更复杂，规则数量通常约为大步语义的两倍。</p>
+<p><strong>结构化操作语义（STRUCTURED OPERATIONAL SEMANTICS）。</strong>
+一种以语法描述小步语义的方法。它用推导规则归纳地定义归约的上下文，省去了显式表示求值上下文的数据结构（Plotkin
+1981）。</p>
+<p><strong>无界续文（UNDELIMITED CONTINUATION）。</strong>
+表示“剩余计算”的续文，即<em>捕获</em>续文时的整个求值栈。无界续文表示从某一点到程序结束所要完成的求值。一旦将控制转移给无界续文，控制就由它接管，并且永不返回。完整
+Scheme 用原语 <code>call-with-current-continuation</code>
+捕获无界续文，通常缩写为 <code>call/cc</code>。</p>
+<h2 id="p269-further-reading">3.8.2 延伸阅读</h2>
+<p>对控制运算符最有影响力的批评，出自 Edsger Dijkstra 发表在
+<em>Communications of the ACM</em>
+上的一篇短文，以“致编辑的信”的形式刊载，题为《Go To 语句有害》（“Go To
+Statement Considered Harmful”，Dijkstra 1968）。Dijkstra
+倡导结构化编程。他后来关于这一主题的专论与 Ole-Johan Dahl 和 Tony Hoare
+各自的专论合编成书（Dahl、Dijkstra 与 Hoare 1972）。后来，Dijkstra
+又在程序结构的思想之上发展出用<em>最弱前置条件</em>研究语义和程序证明的一套深刻而有力的思想。最弱前置条件是一种<em>谓词变换器</em>，它要求没有控制运算符，即使是
+<code>break</code> 和 <code>continue</code>
+这样行为规矩的控制运算符也不例外（Dijkstra 1976）。Dijkstra
+用最弱前置条件来<em>定义</em>自己的语言，这至今仍是编写正确的过程式程序的一项有力技术。Dijkstra（1976）的书中有许多例子，展示了一位编程大师打磨出的精妙程序。这些例子值得细看。如果想亲自掌握如何应用这些技术，可以从
+Bentley（1983）和 Gries（1981）读起。</p>
+<p>在现代编程中，最重要的控制运算符是与异常有关的那些。异常可以用低到足以接受的开销来实现。相关技术已广为人知，Drew、Gough
+与 Ledermann（1995）介绍了这些技术。也可以使用 <code>setjmp</code> 和
+<code>longjmp</code> 实现异常，开销会更大。Roberts（1989）和
+Hanson（1996，第 4 章）分别给出了很好的例子。</p>
+<p>20 世纪 60 年代末和 70
+年代初的不少研究中已能见到续文及与之相关的思想（Reynolds
+1993）。不过，被广泛认识的是 Christopher Wadsworth 在 Christopher
+Strachey 指导下提出的那种续文形式（Strachey 与 Wadsworth
+2000）。借助续文，Wadsworth 和 Strachey 找到一种简洁的方法来给出
+<code>goto</code> 语句的语义。这项工作是 Strachey 和 Dana Scott
+主导的一项更大研究计划的一部分，研究的是今天所谓的<em>指称语义</em>。Scott
+从数学上找到了一个性质良好的数学函数格，可用来解释递归。Strachey
+的方法则是组合各子表达式的指称，从而定义表达式的指称，也就是它所代表的数学对象。该计划的成果结合了这两种思想。此后，续文成为解释许多与控制相关的计算概念的首选方法。Stoy（1977）对这项工作给出了权威介绍，这本书很适合偏爱数学的读者。对数学兴趣较少的读者，可能更喜欢
+Allison（1986）或 Schmidt（1986）的教材。</p>
+<p>“正确尾调用”通常采用非形式化的定义。Clinger（1998）给出了精确而严谨的定义，所用语义与本章非常相似。</p>
+<p>抽象机既是一种定义语义的手段，也常用于实现编程语言。实现者先设计一台可以较高效实现的机器，再编写编译器，将源程序翻译成该机器的代码。Diehl、Hartel
+与 Sestoft（2000）综述了以这种方式使用过的抽象机。</p>
+<p>Felleisen、Findler 与
+Flatt（2009）深入讲解了小步语义，介绍了主要几类归约语义，其中包括
+µScheme+ 语义所依据的 <em>CESK
+机</em>。他们也介绍了标准的理论结果，其中最重要的是 Church-Rosser
+定理。该定理大意是在标准归约语义中，归约关系的非确定性无妨。最后，他们介绍了用来试验归约语义的工具
+Redex。</p>
+<p>归约语义、抽象机以及体现大步语义的解释器之间的关系比你想象的还要密切，甚至可以将一个采用第
+2 章风格（或更可能是第 5 章风格）的解释器自动变换为抽象机语义。Olivier
+Danvy、他的学生和合作者对这些关系做了最深入的阐释。Danvy（2006）的理学博士（DSc）论文是一个切入点。</p>
+<p>Felleisen（1988）描述了有界续文及其设计理由，介绍了控制运算符
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>#</mi><annotation encoding="application/x-tex">\#</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="script"><mi>ℱ</mi></mstyle><annotation encoding="application/x-tex">\mathcal{F}</annotation></semantics></math>（如今称为
+<code>prompt</code> 和 <code>control</code>）。Danvy 与
+Filinski（1990）描述了与之密切相关的运算符 <code>shift</code> 和
+<code>reset</code>，并给出了几个编程示例。<code>shift</code> 和
+<code>reset</code>
+运算符引发了广泛关注，相关材料包括一份不错的教程，附有许多练习（Asai 与
+Kiselyov 2011）。</p>
+<p>Friedman、Haynes 与 Kohlbecker（1984）以 <code>call/cc</code>
+为主要控制原语，给出了许多使用无界续文编程的例子。Filinski（1994）展示了
+<code>call/cc</code> 的表达能力。他说明，包括 <code>shift</code> 和
+<code>reset</code> 在内的各种抽象，只用 <code>call/cc</code>
+和一个可变存储单元就能实现。遗憾的是，Filinski
+的见解在数学上的意义大于它的实用价值，必须非常谨慎地处理假设和边界情形（Ariola、Herbelin
+与 Herman 2011）。Kiselyov（2012）阐述了反对使用 <code>call/cc</code>
+的理由，认为 Filinski
+的技术不够稳健，因为它们所依赖的假设在大型实际系统中很少成立。</p>
+<p>除非像 Appel（1992）那样围绕续文构建整个编译器，否则
+<code>call/cc</code> 很难实现。Bruggeman、Waddell 与 Dybvig（1996）以及
+Hieb、Dybvig 与
+Bruggeman（1990）描述并解决了这些实现难题。尽管省略了许多细节，这两篇论文仍然非常出色。Clinger、Hartheimer
+与 Ost（1999）对实现技术给出了范围更广的介绍。</p>
+<p>有界续文的实现也颇具挑战。Gasbichler 与 Sperber（2002）清楚地描述了
+Scheme48 虚拟机中 <code>shift</code> 和 <code>reset</code>
+的一种实现。MinCaml 的原生代码编译器中也实现了 <code>shift</code> 和
+<code>reset</code> 运算符（Masuko 与 Asai 2009）。</p>
+<p>如果想对演算有些直观认识，我推荐 Milner（1999）关于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>π</mi><annotation encoding="application/x-tex">\pi</annotation></semantics></math>
+演算的专论。它将并发和通信系统的易懂示例，与证明这些系统有趣性质所需的数学基础结合在一起。书中有些部分对数学要求较高，初读时可以跳过理论章节。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="3.7.html" title="3.7 真实世界中的栈、控制与语义">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="3.9.html" title="3.9 练习">下一章 →</a></nav>
+</main></body>
+</html>

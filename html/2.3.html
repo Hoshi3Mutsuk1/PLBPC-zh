@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.3 实践 I：值列表上的递归函数</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="2.2.html" title="2.2 语言 I：值、语法与初始基">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.4.html" title="2.4 记录与树（更多数据）">下一章 →</a></nav>
+<p class="source">原 PDF 第 122-131 页 · 原书第 98、99、100、101、102、103、104、105、106、107 页</p>
+<h1 id="p122-practice-recursive-lists">2.3 实践
+I：值列表上的递归函数</h1>
+<p>原语 <code>null?</code>、<code>car</code> 和 <code>cdr</code>
+可用来编写检查列表及其元素的函数。在 Scheme
+中，这类函数通常是递归的。即便要进行迭代，函数一般也写成递归形式；Scheme
+程序员很少使用 <code>set</code> 或
+<code>while</code>。要熟练地编写自己的递归函数，可以模仿本节中的大量例子：</p>
+<ul>
+<li>不依赖列表元素类型的函数</li>
+<li>操作数字列表的函数</li>
+<li>操作列表的列表（即 S 表达式）的函数</li>
+<li>用列表表示集合或有限映射的函数</li>
+</ul>
+<h2 id="p122-basic-principles-lists">2.3.1 列表编程的基本原则</h2>
+<p>在 Scheme 中，创建列表有两种方式：使用 <code>'()</code> 或
+<code>cons</code>。沿用上一节的表述方式：</p>
+<p>L1. 空列表 <code>'()</code> 是值列表。</p>
+<p>L2. 如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+是一个值、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">vs</annotation></semantics></math>
+是值列表，那么 <code>(cons v vs)</code> 也是值列表。</p>
+<p>与任何具有多种构造方式的数据类型一样，消费列表的函数通常先进行分情况分析。函数用
+<code>null?</code> 区分情况；当列表非空，也就是由 <code>cons</code>
+构造时，典型的函数会对列表剩余部分（<code>cdr</code>）递归调用自身。</p>
+<p>下面是最简单的例子之一，它求值列表的长度：</p>
+<p><strong>98. ⟨transcript 95a⟩+≡</strong>（前接 95b；后续
+99a）。<code>transcript</code> 是交互记录片段，<code>+≡</code>
+表示续写同名片段。</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> length </span>(xs)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (<span class="kw">null?</span> xs)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>         <span class="dv">0</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>         (<span class="op">+</span> <span class="dv">1</span> (<span class="kw">length</span> (<span class="kw">cdr</span> xs)))))</span></code></pre></div>
+<p><code>length</code>
+函数是消费列表的递归函数的典型代表：遇到空列表时，递归停止，这叫<em>基本情况</em>；遇到非空列表时，函数对
+<code>(cdr xs)</code> 递归调用自身，这叫<em>归纳步骤</em>。名字
+<code>xs</code>（读作“exes”）暗示元素类型未知的列表；单个 <code>x</code>
+则暗示这样的一个元素。</p>
+<p><code>length</code>
+的行为可由两条等式概括：实参的两种可能形式（上面的 L1 和
+L2）各对应一条。</p>
+<pre class="text"><code>(length &#39;())          = 0
+(length (cons v vs))  = (+ 1 (length vs))</code></pre>
+<p>这些等式称为<em>代数定律</em>（§2.5）。代数定律常常精确说明应如何处理每一种可能的输入形式，因此非常适合用来设计实现。实践中，代数定律还可用于规约、证明、优化与测试。</p>
+<p><code>length</code> 的代数定律精确规定了它的行为；只要理解定律，使用
+<code>length</code>
+时就无需查看代码。不过，若代码的运行方式还不够明显，不妨细看一次调用。对
+<code>(length '(a b))</code> 求值时会发生：</p>
+<ul>
+<li>初始调用中，<code>xs = (a b)</code>。</li>
+<li>列表 <code>(a b)</code> 不是空列表，因此 <code>(null? xs)</code>
+返回 <code>#f</code>。</li>
+<li>对表达式 <code>(+ 1 (length (cdr xs)))</code> 求值，此时
+<code>xs = (a b)</code>。调用 <code>(cdr xs)</code> 得到列表
+<code>(b)</code>。将 <code>length</code> 用于 <code>(b)</code> 时：
+<ul>
+<li>列表 <code>xs = (b)</code>。</li>
+<li>列表 <code>(b)</code> 非空，因此 <code>(null? xs)</code> 返回
+<code>#f</code>。</li>
+<li>对表达式 <code>(+ 1 (length (cdr xs)))</code> 求值。调用
+<code>(cdr xs)</code> 得到空列表。将 <code>length</code> 用于空列表时：
+<ul>
+<li>列表 <code>xs = ()</code>。</li>
+<li><code>(null? xs)</code> 返回 <code>#t</code>。</li>
+<li><code>length</code> 返回 <code>0</code>。</li>
+</ul></li>
+<li>调用 <code>(length (cdr xs))</code> 返回
+<code>0</code>，所以这一层的 <code>length</code> 返回
+<code>1</code>。</li>
+</ul></li>
+<li>外层调用 <code>(length (cdr xs))</code> 返回
+<code>1</code>，所以最外层的 <code>length</code> 返回
+<code>2</code>。</li>
+</ul>
+<p>再看一个由代数定律规定的递归代码示例：预定义函数
+<code>append</code>。它接收两个列表
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">xs</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">ys</annotation></semantics></math>，返回先含
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">xs</annotation></semantics></math>
+的元素、再含
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">ys</annotation></semantics></math>
+的元素的列表：</p>
+<p><strong>99a. ⟨transcript 95a⟩+≡</strong>（前接 98；后续 100a）。</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">append</span> &#39;(moon over) &#39;(miami vice))</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>(moon over miami vice)</span></code></pre></div>
+<p>有趣的是，<code>append</code> 从不检查
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">ys</annotation></semantics></math>，只检查
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">xs</annotation></semantics></math>。与任何列表一样，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">xs</annotation></semantics></math>
+要么由 <code>'()</code> 构造，要么由 <code>cons</code> 构造。若
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">xs</annotation></semantics></math>
+为空，<code>append</code> 返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">ys</annotation></semantics></math>。若
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">xs</annotation></semantics></math>
+是 <code>(cons z zs)</code>，<code>append</code> 返回由
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">zs</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">ys</annotation></semantics></math>
+依次组成的列表。两条代数定律精确规定其行为：</p>
+<pre class="text"><code>(append &#39;() ys)          = ys
+(append (cons z zs) ys)  = (cons z (append zs ys))</code></pre>
+<p>在代码中，形参 <code>xs</code> 持有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">xs</annotation></semantics></math>，<code>ys</code>
+持有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">ys</annotation></semantics></math>；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>
+对应
+<code>(car xs)</code>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">zs</annotation></semantics></math>
+对应 <code>(cdr xs)</code>：</p>
+<p><strong>99b. ⟨predefined µScheme functions 96a⟩+≡</strong>（前接
+96b；后续 100b）。片段名意为“预定义的 µScheme 函数”。</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> append </span>(xs ys)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">if</span> (<span class="kw">null?</span> xs)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>      ys</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">cons</span> (<span class="kw">car</span> xs) (<span class="kw">append</span> (<span class="kw">cdr</span> xs) ys))))</span></code></pre></div>
+<h2 id="p123-list-reversal">2.3.2 列表反转与累加参数方法</h2>
+<p>代数定律也能帮助我们设计列表反转函数，并提高其效率。为使设计更清楚，我把用于书写定律的记法压缩，去掉关键字和括号：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>概念</th>
+<th>µScheme</th>
+<th>简记形式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>空列表</td>
+<td><code>'()</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td>元素后接列表</td>
+<td><code>(cons z zs)</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo>⋅</mo><mi>z</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">z\cdot zs</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td>列表后接列表</td>
+<td><code>(append xs ys)</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>s</mi><mo>⋅</mo><mi>y</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">xs\cdot ys</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td>列表反转</td>
+<td><code>(reverse xs)</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">R(xs)</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table></div>
+<p>用简记形式，<code>append</code> 的定律如下：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϵ</mi><mo>⋅</mo><mi>y</mi><mi>s</mi><mo>=</mo><mi>y</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">\epsilon\cdot ys=ys</annotation></semantics></math>
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>z</mi><mo>⋅</mo><mi>z</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><mi>y</mi><mi>s</mi><mo>=</mo><mi>z</mi><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>z</mi><mi>s</mi><mo>⋅</mo><mi>y</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex"> (z\cdot zs)\cdot ys=z\cdot(zs\cdot ys) </annotation></semantics></math></p>
+<p>反转的定律如下：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>ϵ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>ϵ</mi></mrow><annotation encoding="application/x-tex">R(\epsilon)=\epsilon</annotation></semantics></math>
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>z</mi><mo>⋅</mo><mi>z</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>R</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>z</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><mi>z</mi></mrow><annotation encoding="application/x-tex">R(z\cdot zs)=R(zs)\cdot z</annotation></semantics></math></p>
+<p>将反转定律写回 Scheme 形式：</p>
+<pre class="text"><code>(simple-reverse &#39;())         = &#39;()
+(simple-reverse (cons z zs)) = (append (simple-reverse zs) (list1 z))</code></pre>
+<p>对应代码如下：</p>
+<p><strong>100a. ⟨transcript 95a⟩+≡</strong>（前接 99a；后续
+100d）。</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> simple-reverse </span>(xs)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (<span class="kw">null?</span> xs)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>         xs</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">append</span> (simple-reverse (<span class="kw">cdr</span> xs)) (list1 (<span class="kw">car</span> xs)))))</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>-&gt; (simple-reverse &#39;(my bonny lies over))</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>(over lies bonny my)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>-&gt; (simple-reverse &#39;(a b (c d) e))</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>(e (c d) b a)</span></code></pre></div>
+<p>这个 <code>simple-reverse</code> 函数代价很高：<code>append</code>
+耗费
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">O(n)</annotation></semantics></math>
+时间和空间，因此 <code>simple-reverse</code> 耗费
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>n</mi><mn>2</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">O(n^2)</annotation></semantics></math>
+时间和空间，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+是列表长度。但列表反转可以在线性时间完成。Scheme
+使用一个技巧提高效率：取两个列表
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">xs</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">ys</annotation></semantics></math>，返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">xs</annotation></semantics></math>
+反转之后再接上未反转的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">ys</annotation></semantics></math>。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">xs</annotation></semantics></math>
+要么为空，要么由
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>
+后接
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">zs</annotation></semantics></math>
+构成，计算遵循以下定律：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>ϵ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><mi>y</mi><mi>s</mi><mo>=</mo><mi>y</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">R(\epsilon)\cdot ys=ys</annotation></semantics></math>
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>z</mi><mo>⋅</mo><mi>z</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><mi>y</mi><mi>s</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>R</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>z</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><mi>z</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><mi>y</mi><mi>s</mi><mo>=</mo><mi>R</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>z</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>z</mi><mo>⋅</mo><mi>y</mi><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">R(z\cdot zs)\cdot ys=(R(zs)\cdot z)\cdot ys=R(zs)\cdot(z\cdot ys)</annotation></semantics></math></p>
+<p>将“反转并连接”的定律写回 Scheme 形式：</p>
+<pre class="text"><code>(revapp &#39;() ys)         = ys
+(revapp (cons z zs) ys) = (revapp zs (cons z ys))</code></pre>
+<p>对应代码如下：</p>
+<p><strong>100b. ⟨predefined µScheme functions 96a⟩+≡</strong>（前接
+99b；后续 100c）。注释说明返回值是反转后的 <code>xs</code> 接上
+<code>ys</code>。</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> revapp </span>(xs ys) <span class="co">; (reverse xs) followed by ys</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">if</span> (<span class="kw">null?</span> xs)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>      ys</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>      (revapp (<span class="kw">cdr</span> xs) (<span class="kw">cons</span> (<span class="kw">car</span> xs) ys))))</span></code></pre></div>
+<p><code>revapp</code> 的时间和空间消耗与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">xs</annotation></semantics></math>
+的大小呈线性关系。把它与一个空列表配合使用，预定义函数
+<code>reverse</code> 也同样高效。</p>
+<p><strong>100c. ⟨predefined µScheme functions 96a⟩+≡</strong>（前接
+100b；后续 103a）。</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> reverse </span>(xs) (revapp xs &#39;()))</span></code></pre></div>
+<p><strong>100d. ⟨transcript 95a⟩+≡</strong>（前接 100a；后续
+101a）。</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">reverse</span> &#39;(the atlantic ocean))</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>(ocean atlantic the)</span></code></pre></div>
+<p>使反转高效的技巧也适用于其他问题。由于参数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">ys</annotation></semantics></math>
+用来累积最终结果，这个技巧称为<em>累加参数方法</em>。在完整的 Scheme
+中，带累加参数的递归函数通常会被编译为非常紧凑的循环。</p>
+<h2 id="p125-sorting">2.3.3 数字列表：排序</h2>
+<p><code>length</code>、<code>append</code> 和 <code>reverse</code>
+这类函数不检查列表中的元素，因此适用于任何值列表。其他递归函数则可能检查元素，并根据元素的值作决定。下面介绍一个只适用于数字列表的函数：插入排序。</p>
+<p>插入排序分别处理两种输入形式：空数字列表已经排好序；对于非空列表
+<code>(cons m ms)</code>，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+是数字、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">ms</annotation></semantics></math>
+是数字列表，先递归地对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">ms</annotation></semantics></math>
+排序，再把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+插入已排序列表中的合适位置。</p>
+<p>把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+插入合适位置并不简单。函数 <code>insert</code>
+必须检查待插入的数字列表，所以它也要递归。其行为取决于数字
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+的大小关系，定律如下：</p>
+<pre class="text"><code>(insert m &#39;())         = (list1 m)
+(insert m (cons k ks)) = (cons m (cons k ks)), when m &lt; k
+(insert m (cons k ks)) = (cons k (insert m ks)), when m ≥ k</code></pre>
+<p>三行分别表示空列表、前者较小时插在后者前，以及其余情况下继续向后查找。在代码中，若
+<code>sorted</code> 为 <code>(cons k ks)</code>，则
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+是
+<code>(car sorted)</code>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">ks</annotation></semantics></math>
+是 <code>(cdr sorted)</code>。</p>
+<p><strong>101a. ⟨transcript 95a⟩+≡</strong>（前接 100d；后续
+101b）。</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> insert </span>(m sorted)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (<span class="kw">null?</span> sorted)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>         (list1 m)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">if</span> (<span class="op">&lt;</span> m (<span class="kw">car</span> sorted))</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>             (<span class="kw">cons</span> m sorted)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>             (<span class="kw">cons</span> (<span class="kw">car</span> sorted) (insert m (<span class="kw">cdr</span> sorted))))))</span></code></pre></div>
+<p>现在，<code>insertion-sort</code> 使用 <code>insert</code>，将
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+插入递归排好序的列表：</p>
+<pre class="text"><code>(insertion-sort &#39;())         = &#39;()
+(insert (cons m ms))         = (insert m (insertion-sort ms))</code></pre>
+<p>原书第二行的左端印成
+<code>insert</code>，但上下文及紧接着的代码显示这里描述的是
+<code>insertion-sort</code>
+的递归情形；上面的公式保留原书文字，供复核确认。</p>
+<p><strong>101b. ⟨transcript 95a⟩+≡</strong>（前接 101a；后续
+102a）。</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> insertion-sort </span>(ns)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (<span class="kw">null?</span> ns)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>         &#39;()</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>         (insert (<span class="kw">car</span> ns) (insertion-sort (<span class="kw">cdr</span> ns)))))</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>-&gt; (insertion-sort &#39;(<span class="dv">4</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">6</span> <span class="dv">8</span> <span class="dv">5</span>))</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>(<span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">8</span>)</span></code></pre></div>
+<h2 id="p125-prime-numbers">2.3.4 素数列表</h2>
+<p>再看一个根据列表元素的值运作的递归函数：我用它实现一种寻找素数的著名算法。算法从
+2 到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+的数字序列开始，取出序列的第一个数字，得到一个素数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>，然后去掉
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+的全部倍数，再递归处理余下的序列。因为它通过尝试除以
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+来识别
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+的倍数，所以称为<em>试除法</em>。<a href="#fn1" class="footnote-ref"
+id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<p>从 2 到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+的序列由 <code>(seq 2 n)</code> 创建；一般地，<code>(seq m n)</code>
+返回由
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>,</mo><mi>m</mi><mo>+</mo><mn>1</mn><mo>,</mo><mi>m</mi><mo>+</mo><mn>2</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">m,m+1,m+2,\ldots,n</annotation></semantics></math>
+构成的列表。调用 <code>(divides? p n)</code> 可以判断一个数是否是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+的倍数。</p>
+<p><strong>102a. ⟨transcript 95a⟩+≡</strong>（前接 101b；后续
+102b）。</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> seq </span>(m n)</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (<span class="op">&gt;</span> m n) &#39;() (<span class="kw">cons</span> m (seq (<span class="op">+</span> <span class="dv">1</span> m) n))))</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>-&gt; (seq <span class="dv">3</span> <span class="dv">7</span>)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>(<span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span>)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> divides? </span>(p n) (<span class="op">=</span> (<span class="kw">mod</span> n p) <span class="dv">0</span>))</span></code></pre></div>
+<p>调用 <code>(remove-multiples p ns)</code> 去掉
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+的倍数，返回
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">ns</annotation></semantics></math>
+中不是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+倍数的元素。它要处理
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">ns</annotation></semantics></math>
+的两种可能形式：<code>'()</code> 和 <code>(cons m ms)</code>。当输入是
+<code>(cons m ms)</code> 时，行为还取决于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+的关系：</p>
+<pre class="text"><code>(remove-multiples p &#39;())         = &#39;()
+(remove-multiples p (cons m ms)) = (remove-multiples p ms), when p divides m
+(remove-multiples p (cons m ms)) = (cons m (remove-multiples p ms)), otherwise</code></pre>
+<p>三行分别表示空列表、能整除时丢弃当前元素
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>，以及其他情况下保留当前元素。代码如下：</p>
+<p><strong>102b. ⟨transcript 95a⟩+≡</strong>（前接 102a；后续
+102c）。</p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> remove-multiples </span>(p ns)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (<span class="kw">null?</span> ns)</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>         &#39;()</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">if</span> (divides? p (<span class="kw">car</span> ns))</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>             (remove-multiples p (<span class="kw">cdr</span> ns))</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>             (<span class="kw">cons</span> (<span class="kw">car</span> ns) (remove-multiples p (<span class="kw">cdr</span> ns))))))</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>-&gt; (remove-multiples <span class="dv">2</span> &#39;(<span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span>))</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>(<span class="dv">3</span> <span class="dv">5</span> <span class="dv">7</span>)</span></code></pre></div>
+<p>去掉倍数是试除法的关键步骤。算法反复处理一个数列：其中最小的素数是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>，且数列不含任何小于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+的素数的倍数。取出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+并去掉其倍数后，得到一个素数，以及一个更短、仍具有相同性质的数列。如此迭代，直到没有素数可取。代数定律如下：</p>
+<pre class="text"><code>(primes-in (cons p ms)) = (cons p (primes-in (remove-multiples p ms)))
+(primes-in &#39;())         = &#39;()</code></pre>
+<p>对应代码如下：</p>
+<p><strong>102c. ⟨transcript 95a⟩+≡</strong>（前接 102b；后续
+102d）。</p>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> primes-in </span>(ns)</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (<span class="kw">null?</span> ns)</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>         &#39;()</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">cons</span> (<span class="kw">car</span> ns) (primes-in (remove-multiples (<span class="kw">car</span> ns) (<span class="kw">cdr</span> ns))))))</span></code></pre></div>
+<p>把 <code>primes-in</code> 用于 <code>(seq 2 n)</code>，即可得到不超过
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+的全部素数。</p>
+<p><strong>102d. ⟨transcript 95a⟩+≡</strong>（前接 102c；后续
+103b）。</p>
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> primes&lt;= </span>(n) (primes-in (seq <span class="dv">2</span> n)))</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>-&gt; (primes&lt;= <span class="dv">10</span>)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>(<span class="dv">2</span> <span class="dv">3</span> <span class="dv">5</span> <span class="dv">7</span>)</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>-&gt; (primes&lt;= <span class="dv">50</span>)</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>(<span class="dv">2</span> <span class="dv">3</span> <span class="dv">5</span> <span class="dv">7</span> <span class="dv">11</span> <span class="dv">13</span> <span class="dv">17</span> <span class="dv">19</span> <span class="dv">23</span> <span class="dv">29</span> <span class="dv">31</span> <span class="dv">37</span> <span class="dv">41</span> <span class="dv">43</span> <span class="dv">47</span>)</span></code></pre></div>
+<h2 id="p127-coding-sexpressions">2.3.5 使用 S
+表达式编程：列表的列表</h2>
+<p>当列表中的元素本身也是列表，而其中还可以再包含列表，如此层层嵌套时，需要更多的递归。这些列表与原子（第
+92 页规则 1）共同构成<em>普通 S 表达式</em>。</p>
+<p>一个普通 S 表达式要么是原子，要么是普通 S 表达式的列表。<a
+href="#fn2" class="footnote-ref" id="fnref2"
+role="doc-noteref"><sup>2</sup></a> 预定义函数 <code>atom?</code>
+用来识别原子：</p>
+<p><strong>103a. ⟨predefined µScheme functions 96a⟩+≡</strong>（前接
+100c；后续 104a）。</p>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> atom? </span>(x)</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">or</span> (<span class="kw">symbol?</span> x) (<span class="kw">or</span> (<span class="kw">number?</span> x) (<span class="kw">or</span> (<span class="kw">boolean?</span> x) (<span class="kw">null?</span> x)))))</span></code></pre></div>
+<p>当一个普通 S 表达式 <code>sx</code> 传给函数时，函数必须考虑
+<code>sx</code> 的所有可能形式。例如，函数 <code>has?</code> 判断普通 S
+表达式 <code>sx</code> 是否“含有”原子 <code>a</code>。</p>
+<ul>
+<li>如果 <code>sx</code> 是原子，那么当且仅当 <code>sx</code> 就是
+<code>a</code> 时，它才“含有”<code>a</code>。原子是否相等由原语函数
+<code>=</code> 检验。</li>
+<li>如果 <code>sx</code> 是 S 表达式的空列表，它就不含
+<code>a</code>。</li>
+<li>如果 <code>sx</code> 是非空列表 <code>(cons y ys)</code>，那么只要
+<code>y</code> 或 <code>ys</code> 含有 <code>a</code>，<code>sx</code>
+就含有 <code>a</code>。</li>
+</ul>
+<p>用代数定律表达最清楚：</p>
+<pre class="text"><code>(has? sx a)         = (= sx a), when x is an atom
+(has? (cons y z) a) = (has? y a) or (has? z a)</code></pre>
+<p>原书第一条定律的条件写作 <code>x is an atom</code>，但式中变量是
+<code>sx</code>；此处原样保留，待复核按原页确认。这些定律也适用于<em>完全一般的</em>
+S 表达式：它们可依据值规则 4 构造，不只依据规则 1 和 2（图 2.1，第 91
+页）。因此，定律中的 <code>cons</code> 单元写作
+<code>(cons y z)</code>，而不是 <code>(cons y ys)</code>。</p>
+<p>在代码中，若 <code>sx</code> 为 <code>(cons y z)</code>，则
+<code>y</code> 是 <code>(car sx)</code>，<code>z</code> 是
+<code>(cdr sx)</code>。</p>
+<p><strong>103b. ⟨transcript 95a⟩+≡</strong>（前接 102d；后续
+103c）。</p>
+<div class="sourceCode" id="cb24"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> has? </span>(sx a)</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (atom? sx)</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>         (<span class="op">=</span> sx a)</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">or</span> (has? (<span class="kw">car</span> sx) a) (has? (<span class="kw">cdr</span> sx) a))))</span></code></pre></div>
+<p>这段代码两次调用 <code>has?</code>。若用 <code>if</code> 表达式代替
+<code>or</code>，或者使用短路运算符 <code>||</code>（§2.13.3，第 164
+页），它可以运行得更快。</p>
+<p><code>has?</code> 可以搜索一个由符号列表构成的列表：</p>
+<p><strong>103c. ⟨transcript 95a⟩+≡</strong>（前接 103b；后续
+104b）。注释中的网址及日期是原书示例的来源说明。</p>
+<div class="sourceCode" id="cb25"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val pangrams              <span class="co">;; www.rinkworks.com/words/pangrams.shtml, June 2018</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>     &#39;((We promptly judged antique ivory buckles for the next prize.)</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>       (The quick red fox jumps over a lazy brown dog.)</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>       (Amazingly few discotheques provide jukeboxes.)</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>       (Heavy boxes perform quick waltzes <span class="kw">and</span> jigs.)</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>       (Pack my box with five dozen liquor jugs.)))</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>-&gt; (has? pangrams &#39;fox)</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>-&gt; (has? pangrams &#39;box)</span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>-&gt; (has? pangrams &#39;cox)</span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span></code></pre></div>
+<h2 id="p128-equality-sexpressions">2.3.6 检查多个输入：S
+表达式的相等性</h2>
+<p><code>length</code>、<code>append</code>、<code>insert</code> 和
+<code>has?</code> 这类函数只检查一个列表或一个 S
+表达式。若函数要检查<em>两个</em> S
+表达式，就必须考虑两个输入的全部形式，总共四种情况。例如，函数
+<code>equal?</code> 比较两个 S
+表达式是否相等：若它们由相同的原子以相同方式构成，就相等。分情况来看，两个原子由原语
+<code>=</code>
+检验，相同则相等；两个列表若在对应位置上包含（递归地）相等的元素，则相等；一个原子与一个非空列表绝不相等。</p>
+<pre class="text"><code>(equal? sx1 sx2)                  = (= sx1 sx2), if sx1 and sx2 are atoms
+(equal? sx1 (cons w z))           = #f, if sx1 is an atom
+(equal? (cons x y) sx2)           = #f, if sx2 is an atom
+(equal? (cons x y) (cons w z))    = (and (equal? x w) (equal? y z))</code></pre>
+<p>这四行依次对应双原子、左原子右列表、左列表右原子、双列表的情况。虽然定律分四种情况，实现时前两条可以合并：第二条要求
+<code>equal?</code> 返回 <code>#f</code>，而当
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><msub><mi>x</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">sx_1</annotation></semantics></math>
+是原子、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><msub><mi>x</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">sx_2</annotation></semantics></math>
+是 <code>(cons w z)</code> 时，<code>(= sx1 sx2)</code>
+总返回假。因此，只要
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><msub><mi>x</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">sx_1</annotation></semantics></math>
+是原子，就能用 <code>=</code> 同时处理这两种情况：</p>
+<p><strong>104a. ⟨predefined µScheme functions 96a⟩+≡</strong>（前接
+103a；后续 106a）。</p>
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> equal? </span>(sx1 sx2)</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">if</span> (atom? sx1)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>      (<span class="op">=</span> sx1 sx2)</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">if</span> (atom? sx2)</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>          <span class="dv">#f</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>          (<span class="kw">and</span> (<span class="kw">equal?</span> (<span class="kw">car</span> sx1) (<span class="kw">car</span> sx2))</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>               (<span class="kw">equal?</span> (<span class="kw">cdr</span> sx1) (<span class="kw">cdr</span> sx2))))))</span></code></pre></div>
+<p>预期行为容易验证：</p>
+<p><strong>104b. ⟨transcript 95a⟩+≡</strong>（前接 103c；后续
+105a）。</p>
+<div class="sourceCode" id="cb28"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">equal?</span> &#39;a &#39;b)</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">equal?</span> &#39;(a (<span class="dv">1</span> <span class="dv">3</span>) c) &#39;(a (<span class="dv">1</span> <span class="dv">3</span>) c))</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">equal?</span> &#39;(a (<span class="dv">1</span> <span class="dv">3</span>) d) &#39;(a (<span class="dv">1</span> <span class="dv">3</span>) c))</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">equal?</span> &#39;(a b c) &#39;(a b))</span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">equal?</span> <span class="dv">#f</span> <span class="dv">#f</span>)</span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span></code></pre></div>
+<p>更严格的测试会对全部四种情况分别确认返回
+<code>#f</code>，以及在可能时返回 <code>#t</code>。</p>
+<h2 id="p128-list-sets">2.3.7 表示集合的列表</h2>
+<p>在 Scheme
+中，与任何其他语言一样，没有重复元素的列表可以表示集合。只要集合不大，这种表示就很高效，而且集合操作容易编写、容易理解。下面展示
+<code>emptyset</code>、<code>member?</code>、<code>add-element</code>、<code>size</code>
+和
+<code>union</code>；它们的代数定律写在代码注释里。其他操作见本章末尾的练习
+3。</p>
+<p>函数 <code>member?</code> 需要显式递归。</p>
+<p><strong>105a. ⟨transcript 95a⟩+≡</strong>（前接 104b；后续
+105b）。注释依次说明：空集合不含元素；表头正是待查元素时返回真；否则递归检查表尾。</p>
+<div class="sourceCode" id="cb29"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val emptyset &#39;())</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> member? </span>(x s)         <span class="co">; (member? x &#39;())           = #f</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (<span class="kw">null?</span> s)              <span class="co">; (member? x (cons x ys))  = #t</span></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>         <span class="dv">#f</span>                     <span class="co">; (member? x (cons y ys))  = (member? x ys),</span></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">if</span> (<span class="kw">equal?</span> x (<span class="kw">car</span> s))  <span class="co">;                when x differs from y</span></span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>             <span class="dv">#t</span></span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>             (member? x (<span class="kw">cdr</span> s)))))</span></code></pre></div>
+<p><code>add-element</code> 也可以递归实现，但这里它调用
+<code>member?</code>。</p>
+<p><strong>105b. ⟨transcript 95a⟩+≡</strong>（前接 105a；后续
+105c）。注释说明：若元素已在集合中，返回原集合；否则在集合前加上该元素。原书注释右侧写作
+<code>xs</code>，代码实际使用
+<code>s</code>，两稿保留原注释，供复核确认。</p>
+<div class="sourceCode" id="cb30"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> add-element </span>(x s)     <span class="co">; (add-element x s) = xs, when x is in s</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (member? x s)           <span class="co">; (add-element x s) = (cons x xs),</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>         s                      <span class="co">;                 when x is not in s</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">cons</span> x s)))</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>-&gt; (val s (add-element <span class="dv">3</span> (add-element &#39;a emptyset)))</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>(<span class="dv">3</span> a)</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>-&gt; (member? &#39;a s)</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span></code></pre></div>
+<p><code>size</code> 和 <code>union</code> 与 <code>member?</code>
+一样，都是递归函数。</p>
+<p><strong>105c. ⟨transcript 95a⟩+≡</strong>（前接 105b；后续
+105d）。<code>size</code>
+的注释规定空集合大小为零、非空集合大小为表尾大小加一；<code>union</code>
+的注释规定空集合并集直接取第二个集合，非空时递归合并表尾后加入表头。</p>
+<div class="sourceCode" id="cb31"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> size </span>(s)              <span class="co">; (size &#39;())          = 0</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (<span class="kw">null?</span> s)               <span class="co">; (size (cons x xs)) = (+ 1 (size xs))</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>         <span class="dv">0</span></span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>         (<span class="op">+</span> <span class="dv">1</span> (size (<span class="kw">cdr</span> s)))))</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> union </span>(s1 s2)         <span class="co">; (union &#39;() s2)           = s2</span></span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (<span class="kw">null?</span> s1)              <span class="co">; (union (cons x xs) s2) =</span></span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a>         s2                      <span class="co">;            (add-element x (union xs s2))</span></span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a>         (add-element (<span class="kw">car</span> s1) (union (<span class="kw">cdr</span> s1) s2))))</span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a>-&gt; (union s (add-element <span class="dv">2</span> (add-element <span class="dv">3</span> emptyset)))</span>
+<span id="cb31-10"><a href="#cb31-10" aria-hidden="true" tabindex="-1"></a>(a <span class="dv">2</span> <span class="dv">3</span>)</span></code></pre></div>
+<p>因为 <code>member?</code> 用 <code>equal?</code>
+检验元素是否相同，所以它能把一个列表识别为集合的元素：</p>
+<p><strong>105d. ⟨transcript 95a⟩+≡</strong>（前接 105c；后续
+106d）。</p>
+<div class="sourceCode" id="cb32"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val t (add-element &#39;(a b) (add-element <span class="dv">1</span> emptyset)))</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>((a b) <span class="dv">1</span>)</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>-&gt; (member? &#39;(a b) t)</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span></code></pre></div>
+<p>若 <code>member?</code> 使用 <code>=</code> 而非
+<code>equal?</code>，最后这个例子就不能正常工作；请尝试解释原因（练习
+4）。</p>
+<h2 id="p129-association-lists">2.3.8 关联列表</h2>
+<p>由有序对组成的列表可表示符号计算中的经典数据结构：<em>有限映射</em>，也叫<em>关联数组</em>、<em>字典</em>或<em>表</em>。有限映射无处不在，例如本书用它表示操作语义和解释器中的<em>环境</em>。（在解释器或编译器中，环境也常称为<em>符号表</em>。）</p>
+<p>小型映射通常表示为<em>关联列表</em>。关联列表的形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>k</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>a</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>k</mi><mi>m</mi></msub><mspace width="0.222em"></mspace><msub><mi>a</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">((k_1\ a_1)\ \cdots\ (k_m\ a_m))</annotation></semantics></math>，每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>i</mi></msub><annotation encoding="application/x-tex">k_i</annotation></semantics></math>
+是一个符号，称为<em>键</em>；每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>a</mi><mi>i</mi></msub><annotation encoding="application/x-tex">a_i</annotation></semantics></math>
+是任意值，称为<em>属性</em>。有序对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>k</mi><mi>i</mi></msub><mspace width="0.222em"></mspace><msub><mi>a</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(k_i\ a_i)</annotation></semantics></math>
+由函数 <code>make-alist-pair</code> 构造，由 <code>alist-pair-key</code>
+和 <code>alist-pair-attribute</code> 检查：</p>
+<pre class="text"><code>(alist-pair-key       (make-alist-pair k a)) = k
+(alist-pair-attribute (make-alist-pair k a)) = a</code></pre>
+<p>这个有序对用双元素列表表示，因此三个 <code>alist-pair</code>
+函数实现如下：</p>
+<p><strong>106a. ⟨predefined µScheme functions 96a⟩+≡</strong>（前接
+104a；后续 106b）。</p>
+<div class="sourceCode" id="cb34"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> make-alist-pair     </span>(k a)  (list2 k a))</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> alist-pair-key      </span>(pair) (<span class="kw">car</span> pair))</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> alist-pair-attribute </span>(pair) (<span class="kw">cadr</span> pair))</span></code></pre></div>
+<p>由这些有序对组成的列表便是关联列表。当关联列表非空时，下面两个辅助函数取出第一个有序对的键与属性：</p>
+<p><strong>106b. ⟨predefined µScheme functions 96a⟩+≡</strong>（前接
+106a；后续 106c）。</p>
+<div class="sourceCode" id="cb35"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> alist-first-key       </span>(alist) (alist-pair-key (<span class="kw">car</span> alist)))</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> alist-first-attribute </span>(alist) (alist-pair-attribute (<span class="kw">car</span> alist)))</span></code></pre></div>
+<p>关联列表主要由 <code>bind</code> 和 <code>find</code>
+操作：前者添加绑定，后者取出属性。它们的行为由以下定律描述：</p>
+<pre class="text"><code>(bind k a &#39;())                              = (cons (make-alist-pair k a) &#39;())
+(bind k a (cons (make-alist-pair k a&#39;) ps))  = (cons (make-alist-pair k a) ps)
+(bind k a (cons (make-alist-pair k&#39; a&#39;) ps)) =
+    (cons (make-alist-pair k&#39; a&#39;) (bind k a ps)), when k and k&#39; are different
+(find k &#39;())                                = &#39;()
+(find k (cons (make-alist-pair k a) ps))     = a
+(find k (cons (make-alist-pair k&#39; a) ps))    = (find k ps), when k and k&#39; are different</code></pre>
+<p>前面三条说明 <code>bind</code> 如何插入或替换键；后三条说明
+<code>find</code> 如何寻找键。查找的键不在关联列表中时，返回
+<code>'()</code>。</p>
+<p><strong>106c. ⟨predefined µScheme functions 96a⟩+≡</strong>（前接
+106b；后续 125a）。</p>
+<div class="sourceCode" id="cb37"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> bind </span>(k a alist)</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">if</span> (<span class="kw">null?</span> alist)</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>      (list1 (make-alist-pair k a))</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">if</span> (<span class="kw">equal?</span> k (alist-first-key alist))</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>          (<span class="kw">cons</span> (make-alist-pair k a) (<span class="kw">cdr</span> alist))</span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>          (<span class="kw">cons</span> (<span class="kw">car</span> alist) (bind k a (<span class="kw">cdr</span> alist))))))</span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> find </span>(k alist)</span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">if</span> (<span class="kw">null?</span> alist)</span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a>      &#39;()</span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">if</span> (<span class="kw">equal?</span> k (alist-first-key alist))</span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a>          (alist-first-attribute alist)</span>
+<span id="cb37-12"><a href="#cb37-12" aria-hidden="true" tabindex="-1"></a>          (<span class="kw">find</span> k (<span class="kw">cdr</span> alist)))))</span></code></pre></div>
+<p>下面这个特意编造的例子说明 <code>bind</code> 的行为：第二次绑定
+<code>I</code> 时，它的属性被替换了。</p>
+<p><strong>106d. ⟨transcript 95a⟩+≡</strong>（前接 105d；后续
+107a）。</p>
+<div class="sourceCode" id="cb38"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val demo-alist (bind &#39;I &#39;Ching &#39;()))</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>((I Ching))</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>-&gt; (val demo-alist (bind &#39;E &#39;coli demo-alist))</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>((I Ching) (E coli))</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>-&gt; (val demo-alist (bind &#39;I &#39;Magnin demo-alist))</span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>((I Magnin) (E coli))</span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">find</span> &#39;I demo-alist)</span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a>Magnin</span></code></pre></div>
+<p>再看一个更贴近实际的例子：关联列表可以存储杂货的位置。关联列表
+<code>aisles</code> 记录了山药和黄油的位置，却没有牛奶：</p>
+<p><strong>107a. ⟨transcript 95a⟩+≡</strong>（前接 106d；后续
+107b）。</p>
+<div class="sourceCode" id="cb39"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val aisles (bind &#39;nog &#39;dairy &#39;()))</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>((nog dairy))</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>-&gt; (val aisles (bind &#39;apple &#39;produce aisles))</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>((nog dairy) (apple produce))</span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>-&gt; (val aisles (bind &#39;yam &#39;produce aisles))</span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>((nog dairy) (apple produce) (yam produce))</span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>-&gt; (val aisles (bind &#39;butter &#39;dairy aisles))</span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a>((nog dairy) (apple produce) (yam produce) (butter dairy))</span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a>-&gt; (val aisles (bind &#39;chex &#39;cereal aisles))</span>
+<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a>((nog dairy) (apple produce) (yam produce) (butter dairy) (chex cereal))</span>
+<span id="cb39-11"><a href="#cb39-11" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">find</span> &#39;yam aisles)</span>
+<span id="cb39-12"><a href="#cb39-12" aria-hidden="true" tabindex="-1"></a>produce</span>
+<span id="cb39-13"><a href="#cb39-13" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">find</span> &#39;butter aisles)</span>
+<span id="cb39-14"><a href="#cb39-14" aria-hidden="true" tabindex="-1"></a>dairy</span>
+<span id="cb39-15"><a href="#cb39-15" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">find</span> &#39;milk aisles)</span>
+<span id="cb39-16"><a href="#cb39-16" aria-hidden="true" tabindex="-1"></a>()</span></code></pre></div>
+<section class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"
+role="doc-endnote"><p>这种算法有时被称作“埃拉托斯特尼筛法”，但不要被名称误导：O’Neill（2009）会使你相信，这并不是埃拉托斯特尼所设想的算法。<a
+href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2" role="doc-endnote"><p>空列表 <code>'()</code>
+<em>既是</em>原子，<em>也是</em>普通 S 表达式的列表。<a href="#fnref2"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="2.2.html" title="2.2 语言 I：值、语法与初始基">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.4.html" title="2.4 记录与树（更多数据）">下一章 →</a></nav>
+</main></body>
+</html>

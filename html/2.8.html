@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.8 实践 III：列表上的高阶函数</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="2.7.html" title="2.7 语言 III：一等函数、lambda 与位置">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.9.html" title="2.9 实践 IV：用于多态的高阶函数">下一章 →</a></nav>
+<p class="source">原 PDF 第 151-155 页 · 原书第 127、128、129、130、131 页</p>
+<h1 id="p151-higher-order-list-functions">2.8 实践
+III：列表上的高阶函数</h1>
+<p>如果高阶函数体现了“计算模式”，这些模式是什么？目前你最容易理解的是列表上的计算模式。一些最常用、最常复用的模式可以非正式地描述为：</p>
+<ul>
+<li>从列表中只挑选某些元素。</li>
+<li>逐个转换已有列表的元素，得到新列表。</li>
+<li>在列表中查找某个元素。</li>
+<li>检查列表中的每个元素是否都符合要求。</li>
+<li>访问列表的每个元素，在该处进行计算并累积结果；宽泛地说，就是对每个元素“做点什么”。</li>
+</ul>
+<p>这些模式及其他模式体现在高阶函数
+<code>filter</code>、<code>map</code>、<code>exists?</code>、<code>all?</code>
+和 <code>foldr</code> 中；它们都属于 µScheme 的初始基。（如果你听说过
+Google MapReduce，其中的 Map 与这里相同，Reduce 则是 <code>foldr</code>
+的并行变体。）</p>
+<h2 id="p151-standard-higher-order-list-functions">2.8.1
+列表上的标准高阶函数</h2>
+<p>函数 <code>filter</code> 接受谓词 <code>p?</code> 和列表
+<code>xs</code>，返回一个新列表，其中只包含 <code>xs</code> 中满足
+<code>p?</code> 的元素：</p>
+<p><strong>127a. ⟨transcript
+95a⟩+≡</strong>（前接：126e；后接：127b）</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> even? </span>(x) (<span class="op">=</span> (<span class="kw">mod</span> x <span class="dv">2</span>) <span class="dv">0</span>))</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">filter</span> <span class="kw">even?</span> &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span> <span class="dv">9</span> <span class="dv">10</span>))</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>(<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span> <span class="dv">10</span>)</span></code></pre></div>
+<p>如练习 27 所要求的，可用 <code>filter</code> 简洁地定义 §2.3.4 的
+<code>remove-multiples</code>。</p>
+<p><code>filter</code> 的第一个实参必须是谓词，而 <code>map</code>
+可以接受任意一元函数；<code>(map f xs)</code> 将 <code>f</code>
+应用于列表 <code>xs</code> 的每个元素，并把结果组成列表返回。</p>
+<p><strong>127b. ⟨transcript
+95a⟩+≡</strong>（前接：127a；后接：128a）</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>-&gt; (map add1 &#39;(<span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>))</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>(<span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>-&gt; (map ((curry <span class="op">+</span>) <span class="dv">5</span>) &#39;(<span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>))</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>(<span class="dv">8</span> <span class="dv">9</span> <span class="dv">10</span>)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>-&gt; (map (<span class="kw">lambda</span> (x) (<span class="op">*</span> x x)) &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span> <span class="dv">9</span> <span class="dv">10</span>))</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>(<span class="dv">1</span> <span class="dv">4</span> <span class="dv">9</span> <span class="dv">16</span> <span class="dv">25</span> <span class="dv">36</span> <span class="dv">49</span> <span class="dv">64</span> <span class="dv">81</span> <span class="dv">100</span>)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>-&gt; (primes&lt;= <span class="dv">20</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>(<span class="dv">2</span> <span class="dv">3</span> <span class="dv">5</span> <span class="dv">7</span> <span class="dv">11</span> <span class="dv">13</span> <span class="dv">17</span> <span class="dv">19</span>)</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>-&gt; (map ((curry <span class="op">&lt;</span>) <span class="dv">10</span>) (primes&lt;= <span class="dv">20</span>))</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>(<span class="dv">#f</span> <span class="dv">#f</span> <span class="dv">#f</span> <span class="dv">#f</span> <span class="dv">#t</span> <span class="dv">#t</span> <span class="dv">#t</span> <span class="dv">#t</span>)</span></code></pre></div>
+<p><code>filter</code> 和 <code>map</code>
+用旧列表的元素构造新列表，这是常见的计算模式。另一种常见模式是线性查找。µScheme
+用 <code>exists?</code> 和 <code>all?</code>
+实现线性查找。两者都接受一个谓词：顾名思义，<code>exists?</code>
+判断列表中是否存在满足谓词的元素，<code>all?</code>
+判断是否所有元素都满足谓词。</p>
+<p><strong>128a. ⟨transcript
+95a⟩+≡</strong>（前接：127b；后接：128b）</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-&gt; (exists? <span class="kw">even?</span> &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span> <span class="dv">9</span> <span class="dv">10</span>))</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>-&gt; (all? <span class="kw">even?</span> &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span> <span class="dv">9</span> <span class="dv">10</span>))</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>-&gt; (all? <span class="kw">even?</span> (<span class="kw">filter</span> <span class="kw">even?</span> &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span> <span class="dv">9</span> <span class="dv">10</span>)))</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>-&gt; (exists? <span class="kw">even?</span> (<span class="kw">filter</span> (o <span class="kw">not</span> <span class="kw">even?</span>) &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span> <span class="dv">9</span> <span class="dv">10</span>)))</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span></code></pre></div>
+<p>对空列表调用时——这是一个重要的边界情况——<code>exists?</code> 和
+<code>all?</code> 的行为与数学中的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∃</mo><annotation encoding="application/x-tex">\exists</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∀</mo><annotation encoding="application/x-tex">\forall</annotation></semantics></math>
+相同。</p>
+<p><strong>128b. ⟨transcript
+95a⟩+≡</strong>（前接：128a；后接：128c）</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>-&gt; (exists? <span class="kw">even?</span> &#39;())</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>-&gt; (all? <span class="kw">even?</span> &#39;())</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span></code></pre></div>
+<p>列表上的高阶函数能让程序格外简洁，因为不必反复编写相同的递归模式。以简洁、标准的方式表达常见递归，既帮助写代码的人，也帮助读代码的人。读者看到一个递归函数，必须弄清哪些调用是递归的以及递归如何运行；看到
+<code>map</code>、<code>filter</code> 或 <code>exists?</code>
+时，则已经知道代码如何工作。</p>
+<p>一种非常一般的递归模式，是将列表的 <code>car</code>
+与递归调用的结果组合。高阶函数 <code>foldr</code>
+就体现了这一模式。<code>foldr</code> 接受一个双参数组合运算符，这里记作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>⊕</mo><annotation encoding="application/x-tex">\oplus</annotation></semantics></math>；一个初始值，记作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℵ</mo><annotation encoding="application/x-tex">\aleph</annotation></semantics></math>；以及一个值列表，记作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">vs</annotation></semantics></math>。<code>foldr</code>
+用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>⊕</mo><annotation encoding="application/x-tex">\oplus</annotation></semantics></math>
+将
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">vs</annotation></semantics></math>
+中的所有值组合（“折叠”）进
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℵ</mo><annotation encoding="application/x-tex">\aleph</annotation></semantics></math>。例如，若
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>⊕</mo><annotation encoding="application/x-tex">\oplus</annotation></semantics></math>
+是
+<code>+</code>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℵ</mo><annotation encoding="application/x-tex">\aleph</annotation></semantics></math>
+是 <code>0</code>，而
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">vs</annotation></semantics></math>
+是数的列表，则 <code>(foldr ⊕ ℵ vs)</code> 是该列表各数之和。</p>
+<p>用中缀记法最容易理解 <code>foldr</code> 的一般情况。将
+<code>(⊕ x y)</code> 写为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>⊕</mo><mi>y</mi></mrow><annotation encoding="application/x-tex">x\oplus y</annotation></semantics></math>，将
+<code>(cons v vs)</code> 写为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>:</mo><mo>:</mo><mi>v</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">v::vs</annotation></semantics></math>。在这种记法下，若
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">vs</annotation></semantics></math>
+形如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>:</mo><mo>:</mo><msub><mi>v</mi><mn>2</mn></msub><mo>:</mo><mo>:</mo><mi>⋯</mi><mo>:</mo><mo>:</mo><msub><mi>v</mi><mi>n</mi></msub><mo>:</mo><mo>:</mo><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">v_1::v_2::\cdots::v_n::&#39;()</annotation></semantics></math>，则
+<code>(foldr ⊕ ℵ vs)</code> 为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>⊕</mo><msub><mi>v</mi><mn>2</mn></msub><mo>⊕</mo><mi>⋯</mi><mo>⊕</mo><msub><mi>v</mi><mi>n</mi></msub><mo>⊕</mo><mo>ℵ</mo></mrow><annotation encoding="application/x-tex">v_1\oplus v_2\oplus\cdots\oplus v_n\oplus\aleph</annotation></semantics></math>。实际上，每个
+<code>cons</code> 都替换为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>⊕</mo><annotation encoding="application/x-tex">\oplus</annotation></semantics></math>，而
+<code>'()</code> 替换为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℵ</mo><annotation encoding="application/x-tex">\aleph</annotation></semantics></math>。</p>
+<p>如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>⊕</mo><annotation encoding="application/x-tex">\oplus</annotation></semantics></math>
+不满足结合律呢？<code>foldr</code> 中的 <code>r</code> 表示
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>⊕</mo><annotation encoding="application/x-tex">\oplus</annotation></semantics></math>
+向右结合。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>⊕</mo><annotation encoding="application/x-tex">\oplus</annotation></semantics></math>
+的右操作数始终是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℵ</mo><annotation encoding="application/x-tex">\aleph</annotation></semantics></math>
+或前一次应用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>⊕</mo><annotation encoding="application/x-tex">\oplus</annotation></semantics></math>
+的结果：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚏</mi><mi>𝚘</mi><mi>𝚕</mi><mi>𝚍</mi><mi>𝚛</mi></mstyle><mspace width="0.222em"></mspace><mo>⊕</mo><mspace width="0.222em"></mspace><mo>ℵ</mo><mspace width="0.222em"></mspace><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>v</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>v</mi><mn>1</mn></msub><mo>⊕</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mn>2</mn></msub><mo>⊕</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>⋯</mi><mo>⊕</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mi>n</mi></msub><mo>⊕</mo><mo>ℵ</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">(\mathtt{foldr}\ \oplus\ \aleph\ &#39;(v_1\ v_2\ \cdots\ v_n))=v_1\oplus(v_2\oplus(\cdots\oplus(v_n\oplus\aleph))).</annotation></semantics></math></p>
+<p><code>foldr</code> 有一个对应函数 <code>foldl</code>。在
+<code>foldl</code>
+中，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>⊕</mo><annotation encoding="application/x-tex">\oplus</annotation></semantics></math>
+向左结合，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℵ</mo><annotation encoding="application/x-tex">\aleph</annotation></semantics></math>
+首先与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>
+而非
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mi>n</mi></msub><annotation encoding="application/x-tex">v_n</annotation></semantics></math>
+组合。每一步的结果都成为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>⊕</mo><annotation encoding="application/x-tex">\oplus</annotation></semantics></math>
+的右操作数，因此 <code>foldl</code> 实际上如同在反转的列表上运行
+<code>foldr</code>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚏</mi><mi>𝚘</mi><mi>𝚕</mi><mi>𝚍</mi><mi>𝚕</mi></mstyle><mspace width="0.222em"></mspace><mo>⊕</mo><mspace width="0.222em"></mspace><mo>ℵ</mo><mspace width="0.222em"></mspace><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>v</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><mi>⋯</mi><mspace width="0.222em"></mspace><msub><mi>v</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>v</mi><mi>n</mi></msub><mo>⊕</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>⊕</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>⋯</mi><mo>⊕</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mn>1</mn></msub><mo>⊕</mo><mo>ℵ</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">(\mathtt{foldl}\ \oplus\ \aleph\ &#39;(v_1\ v_2\ \cdots\ v_n))=v_n\oplus(v_{n-1}\oplus(\cdots\oplus(v_1\oplus\aleph))).</annotation></semantics></math></p>
+<p>例如，<code>(foldl - 0 '(1 2 3 4))</code> 是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>−</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>3</mn><mo>−</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mo>−</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">4-(3-(2-(1-0)))=2</annotation></semantics></math>；对同一列表，<code>(foldr - 0 '(1 2 3 4))</code>
+是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mo>−</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>3</mn><mo>−</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>4</mn><mo>−</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>−</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">1-(2-(3-(4-0)))=-2</annotation></semantics></math>。</p>
+<p><strong>128c. ⟨transcript
+95a⟩+≡</strong>（前接：128b；后接：131a）</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>-&gt; (foldl <span class="op">-</span> <span class="dv">0</span> &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>))</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="dv">2</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>-&gt; (foldr <span class="op">-</span> <span class="dv">0</span> &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>))</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>-<span class="dv">2</span></span></code></pre></div>
+<p>练习 8、29 和 30 提示了 <code>foldr</code> 与 <code>foldl</code>
+的更多用途。</p>
+<h2 id="p153-list-function-visualizations">2.8.2 标准列表函数的图解</h2>
+<p>什么时候该使用哪种列表函数？<code>exists?</code> 和 <code>all?</code>
+不难理解，<code>map</code>、<code>filter</code> 与 <code>foldr</code>
+则可能令人困惑。借鉴 Harvey 和
+Wright（1994）的做法，图示能帮助理解。</p>
+<p>可以把一般的列表 <code>xs</code> 画成一列圆形。如果函数
+<code>f</code> 把一个圆形变成一个三角形，如 <code>(f ○) = △</code>，那么
+<code>(map f xs)</code> 就把圆形列表逐个变成三角形列表。如果谓词
+<code>p?</code> 接受一个圆形并返回布尔值，如
+<code>(p? ○) = b</code>，那么 <code>(filter p? xs)</code>
+只选出部分圆形。最后，若 <code>f</code>
+接受一个圆形和一个方框，产生另一个方框，如 <code>(f ○ □) = □</code>，则
+<code>(fold f □ xs)</code> 把所有圆形折叠成单个方框。原文此处写
+<code>fold</code>，下方图式写 <code>foldr</code>：</p>
+<figure>
+<img src="../assets/2.8-list-function-diagrams.png"
+alt="map、filter 和 foldr 的图解" />
+<figcaption aria-hidden="true">map、filter 和 foldr 的图解</figcaption>
+</figure>
+<p>图中，<code>map</code>
+的每个圆形沿箭头各自变成一个三角形，位置与数目对应；<code>filter</code>
+以叉号标出被谓词筛掉的圆形，留下的圆形保持原次序；<code>foldr</code>
+则从初始方框出发，依次将圆形与所得方框组合，最终得到一个方框。这个单独的方框可以装任何种类的值，甚至可以装另一串圆形。</p>
+<h2 id="p153-list-function-implementations">2.8.3
+标准列表函数的实现</h2>
+<p>多数列表高阶函数容易实现，也容易理解。每个函数都是递归函数：一个基础情形处理空列表，一个归纳步骤处理一个
+cons 单元。它们都属于 µScheme 的初始基。除 <code>app</code>
+外，这些函数都由下页图 2.4 中的代数定律描述。</p>
+<p><code>filter</code> 的结构与片段 102b 中的
+<code>remove-multiples</code>
+相同，区别只在测试条件。筛选空列表得到空列表。在归纳步骤中，<code>filter</code>
+根据 <code>car</code> 是否满足 <code>p?</code> 来决定是否使用
+<code>cons</code>。</p>
+<p><strong>129. ⟨predefined µScheme functions
+96a⟩+≡</strong>（前接：126c；后接：130a）</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> filter </span>(p? xs)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">if</span> (<span class="kw">null?</span> xs)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>      &#39;()</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">if</span> (p? (<span class="kw">car</span> xs))</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>          (<span class="kw">cons</span> (<span class="kw">car</span> xs) (<span class="kw">filter</span> p? (<span class="kw">cdr</span> xs)))</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>          (<span class="kw">filter</span> p? (<span class="kw">cdr</span> xs)))))</span></code></pre></div>
+<div class="table-scroll"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>表达式</th>
+<th>结果</th>
+<th>条件</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>(filter p? '())</code></td>
+<td><code>'()</code></td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>(filter p? (cons y ys))</code></td>
+<td><code>(cons y (filter p? ys))</code></td>
+<td>当 <code>(p? y)</code> 成立</td>
+</tr>
+<tr class="odd">
+<td><code>(filter p? (cons y ys))</code></td>
+<td><code>(filter p? ys)</code></td>
+<td>当 <code>(not (p? y))</code> 成立</td>
+</tr>
+<tr class="even">
+<td><code>(map f '())</code></td>
+<td><code>'()</code></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>(map f (cons y ys))</code></td>
+<td><code>(cons (f y) (map f ys))</code></td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>(exists? p? '())</code></td>
+<td><code>#f</code></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>(exists? p? (cons y ys))</code></td>
+<td><code>#t</code></td>
+<td>当 <code>(p? y)</code> 成立</td>
+</tr>
+<tr class="even">
+<td><code>(exists? p? (cons y ys))</code></td>
+<td><code>(exists? p? ys)</code></td>
+<td>当 <code>(not (p? y))</code> 成立</td>
+</tr>
+<tr class="odd">
+<td><code>(all? p? '())</code></td>
+<td><code>#t</code></td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>(all? p? (cons y ys))</code></td>
+<td><code>(all? p? ys)</code></td>
+<td>当 <code>(p? y)</code> 成立</td>
+</tr>
+<tr class="odd">
+<td><code>(all? p? (cons y ys))</code></td>
+<td><code>#f</code></td>
+<td>当 <code>(not (p? y))</code> 成立</td>
+</tr>
+<tr class="even">
+<td><code>(foldr combine zero '())</code></td>
+<td><code>zero</code></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>(foldr combine zero (cons y ys))</code></td>
+<td><code>(combine y (foldr combine zero ys))</code></td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>(foldl combine zero '())</code></td>
+<td><code>zero</code></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>(foldl combine zero (cons y ys))</code></td>
+<td><code>(foldl combine (combine y zero) ys)</code></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p><em>图 2.4：列表上纯高阶函数的代数定律</em></p>
+<p><code>map</code> 更简单：没有条件测试；归纳步骤只把 <code>f</code>
+应用于 <code>car</code>，再使用 <code>cons</code>。</p>
+<p><strong>130a. ⟨predefined µScheme functions
+96a⟩+≡</strong>（前接：129；后接：130b）</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> map </span>(f xs)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">if</span> (<span class="kw">null?</span> xs)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>      &#39;()</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">cons</span> (f (<span class="kw">car</span> xs)) (map f (<span class="kw">cdr</span> xs)))))</span></code></pre></div>
+<p><code>app</code> 与 <code>map</code>
+相似，但它接受的函数实参只为副作用而应用。<code>app</code> 通常与
+<code>printu</code> 一同使用。由于 <code>app</code>
+为副作用而执行，其行为不能用简单的代数定律表达。</p>
+<p><strong>130b. ⟨predefined µScheme functions
+96a⟩+≡</strong>（前接：130a；后接：130c）</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> app </span>(f xs)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">if</span> (<span class="kw">null?</span> xs)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>      <span class="dv">#f</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">begin</span> (f (<span class="kw">car</span> xs)) (app f (<span class="kw">cdr</span> xs)))))</span></code></pre></div>
+<p>上述每个函数都会处理列表实参的每个元素，而 <code>exists?</code> 与
+<code>all?</code> 不一定如此。<code>exists?</code>
+一发现满足谓词的元素就停止；<code>all?</code>
+一发现不满足谓词的元素就停止。</p>
+<p><strong>130c. ⟨predefined µScheme functions
+96a⟩+≡</strong>（前接：130b；后接：131b）</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> exists? </span>(p? xs)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">if</span> (<span class="kw">null?</span> xs)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>      <span class="dv">#f</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">if</span> (p? (<span class="kw">car</span> xs))</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>          <span class="dv">#t</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>          (exists? p? (<span class="kw">cdr</span> xs)))))</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> all? </span>(p? xs)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">if</span> (<span class="kw">null?</span> xs)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>      <span class="dv">#t</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">if</span> (p? (<span class="kw">car</span> xs))</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>          (all? p? (<span class="kw">cdr</span> xs))</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>          <span class="dv">#f</span>)))</span></code></pre></div>
+<p>也可以用德摩根定律定义 <code>all?</code>。这条定律说
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>¬</mo><mo>∀</mo><mi>x</mi><mi>.</mi><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>∃</mo><mi>x</mi><mi>.</mi><mo>¬</mo><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\neg\forall x.P(x)=\exists x.\neg P(x)</annotation></semantics></math>。两边取反，便得到以下定义：</p>
+<p><strong>131a. ⟨transcript
+95a⟩+≡</strong>（前接：128c；后接：131c）</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> alt-all? </span>(p? xs) (<span class="kw">not</span> (exists? (o <span class="kw">not</span> p?) xs)))</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>-&gt; (alt-all? <span class="kw">even?</span> &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span> <span class="dv">9</span> <span class="dv">10</span>))</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="dv">#f</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>-&gt; (alt-all? <span class="kw">even?</span> &#39;())</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>-&gt; (alt-all? <span class="kw">even?</span> (<span class="kw">filter</span> <span class="kw">even?</span> &#39;(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span> <span class="dv">9</span> <span class="dv">10</span>)))</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="dv">#t</span></span></code></pre></div>
+<p>最后，<code>foldr</code> 和 <code>foldl</code>
+虽然简单，却不一定容易理解。仔细研究它们的代数定律，并记住
+<code>(car xs)</code> 始终是 <code>combine</code> 的第一个实参，而
+<code>zero</code> 始终是第二个实参。</p>
+<p><strong>131b. ⟨predefined µScheme functions
+96a⟩+≡</strong>（前接：130c）</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> foldr </span>(combine zero xs)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">if</span> (<span class="kw">null?</span> xs)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>      zero</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>      (combine (<span class="kw">car</span> xs) (foldr combine zero (<span class="kw">cdr</span> xs)))))</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> foldl </span>(combine zero xs)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">if</span> (<span class="kw">null?</span> xs)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>      zero</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>      (foldl combine (combine (<span class="kw">car</span> xs) zero) (<span class="kw">cdr</span> xs))))</span></code></pre></div>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="2.7.html" title="2.7 语言 III：一等函数、lambda 与位置">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.9.html" title="2.9 实践 IV：用于多态的高阶函数">下一章 →</a></nav>
+</main></body>
+</html>

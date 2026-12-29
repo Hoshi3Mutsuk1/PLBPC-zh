@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.6 语言 II：局部变量与 let</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="2.5.html" title="2.5 结合理论与实践：代数定律">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.7.html" title="2.7 语言 III：一等函数、lambda 与位置">下一章 →</a></nav>
+<p class="source">原 PDF 第 141-144 页 · 原书第 117、118、119、120 页</p>
+<h1 id="p141-local-variables-let">2.6 语言 II：局部变量与 let</h1>
+<p>仅凭形式参数已经能完成许多工作，但大型函数需要局部变量。在 C 或
+Impcore
+这样的过程式语言中，引入局部变量时可以不初始化，而且往往会多次赋值。但在
+Scheme
+这样的函数式语言中，引入局部变量时<em>总会</em>初始化，此后很少再次给它赋值。</p>
+<p>在 Scheme 中，局部变量通过 <em>let 绑定</em>引入。手写时，let
+绑定常表示为“let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mi>e</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">x=e&#39;</annotation></semantics></math>
+in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>”，意思是“对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">e&#39;</annotation></semantics></math>
+求值，让
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+代表所得的值，然后对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值”。在 Scheme 中，同一个绑定写作 <code>(let ([x e']) e)</code>，其中
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+是局部变量。一般地，Scheme 的 <code>let</code> 形式绑定一组值：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">let</span> (<span class="op">[</span>x1 e1<span class="op">]</span> ··· <span class="op">[</span>xn en<span class="op">]</span>) e)</span></code></pre></div>
+<p>这个 <code>let</code> 表达式的求值过程如下：首先对各右侧表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+至
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>n</mi></msub><annotation encoding="application/x-tex">e_n</annotation></semantics></math>
+求值，所得结果记为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">v_1,\ldots,v_n</annotation></semantics></math>。接着扩展局部环境，使
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
+代表
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>，依此类推。最后在扩展后的环境中对主体
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+求值；主体
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+的值就是整个 <code>let</code> 表达式的值。</p>
+<p><code>let</code>
+形式有助于避免重复计算，也使代码易读。为了增强可读性，我用方括号书写它的各个绑定。（在
+µScheme、完整 Scheme
+以及所有桥梁语言中，方括号与圆括号的含义相同。我通常用圆括号包围表达式、定义和形式参数列表，用方括号包围绑定对或局部变量声明等其他语法形式。）</p>
+<p>可以把 <code>let</code> 看成给计算结果命名。例如，计算二次方程
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mi>b</mi><mi>x</mi><mo>+</mo><mi>c</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">ax^2+bx+c=0</annotation></semantics></math>
+的根。根据求根公式，根为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mfrac><mrow><mo>−</mo><mi>b</mi><mo>±</mo><msqrt><mrow><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow><mrow><mn>2</mn><mi>a</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}</annotation></semantics></math>。虽然没有实数时这个公式用处不大，但仍可以在
+µScheme 中实现，并计算
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>3</mn><mi>x</mi><mo>−</mo><mn>70</mn><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">x^2+3x-70=0</annotation></semantics></math>
+之类方程的根。适合由 <code>let</code> 命名的子公式值包括
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mi>b</mi></mrow><annotation encoding="application/x-tex">-b</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mrow><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt><annotation encoding="application/x-tex">\sqrt{b^2-4ac}</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>a</mi></mrow><annotation encoding="application/x-tex">2a</annotation></semantics></math>：</p>
+<p><strong>118a. ⟨transcript 95a⟩+≡</strong>（前接 110b；后续
+118b）。这里的交互记录使用 ⟨definition of sqrt
+S318b⟩，即补篇中的平方根定义。</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> roots </span>(a b c)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">let</span> (<span class="op">[</span>minus-b      (negated b)<span class="op">]</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>           <span class="op">[</span>discriminant (<span class="kw">sqrt</span> (<span class="op">-</span> (<span class="op">*</span> b b) (<span class="op">*</span> <span class="dv">4</span> (<span class="op">*</span> a c))))<span class="op">]</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>           <span class="op">[</span>two-a        (<span class="op">*</span> <span class="dv">2</span> a)<span class="op">]</span>)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>       (list2 (<span class="op">/</span> (<span class="op">+</span> minus-b discriminant) two-a)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>              (<span class="op">/</span> (<span class="op">-</span> minus-b discriminant) two-a))))</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>-&gt; (roots <span class="dv">1</span> <span class="dv">3</span> -<span class="dv">70</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>(<span class="dv">7</span> -<span class="dv">10</span>)</span></code></pre></div>
+<p>在 <code>let</code> 表达式中，任何
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+获得绑定之前，所有右侧表达式就已求值。很多时候，逐个依次求值并绑定更有用：这样，右侧表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+能引用先前由
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">x_1,\ldots,x_{i-1}</annotation></semantics></math>
+命名的值。顺序绑定由 <code>let*</code> 形式实现。它的结构与
+<code>let</code> 相同，但对第一个右侧表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+求值后，就把结果绑定给
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>，从而扩展环境。随后在扩展后的环境中对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
+求值，把结果绑定给
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>2</mn></msub><annotation encoding="application/x-tex">x_2</annotation></semantics></math>，依此类推。</p>
+<p>一个特意构造的例子可以说明 <code>let</code> 与 <code>let*</code>
+的差别：</p>
+<p><strong>118b. ⟨transcript 95a⟩+≡</strong>（前接 118a；后续
+118c）。</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val x &#39;global-x)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>-&gt; (val y &#39;global-y)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">let</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>     (<span class="op">[</span>x &#39;local-x<span class="op">]</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>      <span class="op">[</span>y x<span class="op">]</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>     (list2 x y))</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>(local-x global-x)</span></code></pre></div>
+<p>这个例子中，<code>let</code> 的各个右侧表达式都在原环境中求值，所以
+<code>[y x]</code> 里的 <code>x</code> 指向全局定义的
+<code>x</code>。换成 <code>let*</code>，同样的结构会有不同结果：</p>
+<p><strong>118c. ⟨transcript 95a⟩+≡</strong>（前接 118b；后续
+119a）。</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val x &#39;global-x)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>-&gt; (val y &#39;global-y)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="kw">let*</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>     (<span class="op">[</span>x &#39;local-x<span class="op">]</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>      <span class="op">[</span>y x<span class="op">]</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>     (list2 x y))</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>(local-x local-x)</span></code></pre></div>
+<p>这个例子中，<code>let*</code> 的各右侧表达式按顺序求值并绑定，因此
+<code>[y x]</code> 中的 <code>x</code> 指向局部定义的
+<code>x</code>。</p>
+<p>任何 <code>let*</code> 表达式都能用一系列嵌套的 <code>let</code>
+表达式模拟，不过 <code>let*</code>
+更易读、用起来也更方便。为说明其用途，我展示二叉树的<em>按层遍历</em>（也称广度优先遍历）。遍历先访问一层中的所有节点，再访问下一层的节点。实际上，节点按与根的距离依次访问。例如，对第
+109 页的树按层遍历，访问顺序是 <code>(A B E C D F I G H)</code>。</p>
+<p>按层遍历使用一种辅助数据结构：队列，存放尚未访问的节点。起初队列只含根节点，遍历持续到队列为空。当队列非空时，先访问队首节点，再把它的子节点加入队尾。实现需要队列操作
+<code>emptyqueue</code>、<code>front</code>、<code>without-front</code>
+和 <code>enqueue</code>：</p>
+<p><strong>119a. ⟨transcript 95a⟩+≡</strong>（前接 118c；后续
+119b）。这些名称依次表示空队列、队首、去掉队首的队列、入队；代码还定义
+<code>empty?</code> 检查队列是否为空。</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>-&gt; (val emptyqueue &#39;())</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> front         </span>(q) (<span class="kw">car</span> q))</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> without-front </span>(q) (<span class="kw">cdr</span> q))</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> enqueue </span>(t q)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (<span class="kw">null?</span> q)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>         (list1 t)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">cons</span> (<span class="kw">car</span> q) (enqueue t (<span class="kw">cdr</span> q)))))</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> empty? </span>(q) (<span class="kw">null?</span> q))</span></code></pre></div>
+<p>这种队列实现效率很低，代价与 <code>append</code>
+相同，但它简单。我鼓励你改进它（练习
+13），并用代数定律描述队列的行为（练习 14）。</p>
+<p>遍历由辅助函数 <code>level-order-of-q</code>
+递归执行。它接收一个初始队列，其中只含待遍历的树。函数用
+<code>let*</code> 把队首元素绑定到名字 <code>hd</code>，随后用
+<code>hd</code> 构造新队列 <code>newq</code>，并在主体中生成结果。</p>
+<p><strong>119b. ⟨transcript 95a⟩+≡</strong>（前接 119a；后续
+119c）。<code>tl</code> 表示去掉队首后的队列，<code>newq</code>
+表示加入当前节点子节点后供下一步使用的队列。</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> level-order-of-q </span>(queue)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (empty? queue)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>         &#39;()</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">let*</span> (<span class="op">[</span>hd   (front queue)<span class="op">]</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>                <span class="op">[</span>tl   (without-front queue)<span class="op">]</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>                <span class="op">[</span>newq (<span class="kw">if</span> (empty-tree? hd)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>                          tl</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>                          (enqueue (node-right hd)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>                                   (enqueue (node-left hd) tl)))<span class="op">]</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>           (<span class="kw">if</span> (node? hd)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>               (<span class="kw">cons</span> (node-tag hd) (level-order-of-q newq))</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>               (level-order-of-q newq)))))</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> level-order </span>(t)</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>     (level-order-of-q (enqueue t emptyqueue)))</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>-&gt; (level-order example-sym-tree)</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>(A B E C D F I G H)</span></code></pre></div>
+<p>示例代码给三个队列命了名：<code>queue</code>、<code>tl</code> 和
+<code>newq</code>。选错一个就可能出错，例如用 <code>queue</code> 代替
+<code>tl</code> 会使函数循环。原书这一处写作 “used place of
+tl”，疑少介词
+“in”；译文按句意处理。在惯常的命令式函数中不会发生这种错误，因为它只会使用一个变量
+<code>queue</code>，并随时间改变其值。在惯常的应用式函数中也能避免：巧妙使用
+<code>let*</code>，反复重新绑定名字
+<code>queue</code>，让它在程序的每一处都指向当前所需的队列：</p>
+<p><strong>119c. ⟨transcript 95a⟩+≡</strong>（前接 119b；后续
+120a）。这里先把 <code>queue</code>
+重新绑定为去掉队首的队列，再把同名变量绑定为加入子节点后的队列；每个后续右侧表达式看到的是前一次绑定的值。</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> level-order-of-q </span>(queue)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">if</span> (empty? queue)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>         &#39;()</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">let*</span> (<span class="op">[</span>hd    (front queue)<span class="op">]</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>                <span class="op">[</span>queue (without-front queue)<span class="op">]</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>                <span class="op">[</span>queue (<span class="kw">if</span> (empty-tree? hd)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>                           queue</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>                           (enqueue (node-right hd)</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>                                    (enqueue (node-left hd) queue)))<span class="op">]</span>)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>           (<span class="kw">if</span> (node? hd)</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>               (<span class="kw">cons</span> (node-tag hd) (level-order-of-q queue))</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>               (level-order-of-q queue)))))</span></code></pre></div>
+<p><strong>120a. ⟨transcript 95a⟩+≡</strong>（前接 119c；后续
+120b）。</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>-&gt; (<span class="ex">define</span><span class="fu"> level-order </span>(t)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>     (level-order-of-q (enqueue t emptyqueue)))</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>-&gt; (level-order example-sym-tree)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>(A B E C D F I G H)</span></code></pre></div>
+<p>命令式和应用式这两种惯用写法达到同一个目标：都只用一个名字
+<code>queue</code>，并使它在程序各处代表正确的队列。</p>
+<p><code>let</code> 和 <code>let*</code> 还有一个用于递归的同族形式
+<code>letrec</code>，它对被绑定名字
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+的可见范围又有第三套规则。在 <code>let</code> 表达式中，任何
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+都不能用于任何
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>；在
+<code>let*</code> 表达式中，每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+可以用于满足
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi><mo>&gt;</mo><mi>i</mi></mrow><annotation encoding="application/x-tex">j&gt;i</annotation></semantics></math>
+的任意
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>j</mi></msub><annotation encoding="application/x-tex">e_j</annotation></semantics></math>，也就是用于它后面的所有右侧表达式；在
+<code>letrec</code> 表达式中，无论顺序如何，所有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+都可用于所有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>。<code>letrec</code>
+用来定义递归函数。第 135 页有一个简单例子，详细解释则最好留到对
+<code>lambda</code> 和闭包的形式化讨论（§2.11.2）。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="2.5.html" title="2.5 结合理论与实践：代数定律">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.7.html" title="2.7 语言 III：一等函数、lambda 与位置">下一章 →</a></nav>
+</main></body>
+</html>

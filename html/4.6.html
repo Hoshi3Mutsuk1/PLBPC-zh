@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.6 收集器的调试</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="4.5.html" title="4.5 复制收集">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.7.html" title="4.7 标记压缩收集">下一章 →</a></nav>
+<p class="source">原 PDF 第 304-307 页 · 原书第 280、281、282、283 页</p>
+<h1 id="p304-debugging-a-collector">4.6 收集器的调试</h1>
+<p>采用垃圾收集的系统可能出现两种故障：</p>
+<ul>
+<li><em>系统未能回收不可达对象。</em>
+这种故障称为<em>内存泄漏</em>。内存泄漏不影响正确性，只影响性能：它使垃圾收集器的运行频率高于应有的频率，也使堆的增长速度快于应有的速度。我们很少知道收集器“应该”多久运行一次，或者堆“应该”增长多快，因此这些症状很难察觉——缓慢的内存泄漏可能长时间不被发现。当内存泄漏使堆增长得过快，直至耗尽内存时，它最容易被发现。</li>
+<li><em>系统回收了仍然可达的对象。</em>
+这样的对象一旦被重新使用，其内容就会改变。从指向该对象的旧指针来看，这种改变毫无缘由，而且发生的时间不可预测。如果遗漏了某个根，或者追踪过程没有沿某个指针继续追踪，就可能发生这种故障，而它往往难以检测。</li>
+</ul>
+<p>内存泄漏并非灾难性的故障。可以用 Valgrind 或
+Pin（§4.10.2）之类的工具检测：它们对代码插桩，寻找“丢失”的内存。如果没有这样的工具，仍然可以通过观察垃圾收集器是否保留了过多活数据来发现泄漏。要判断多少才算过多，可以依靠回归测试或仔细分析。一旦确定有泄漏，你（或工具）就可以检查堆，查清究竟哪些对象没有被回收，以及通过怎样的指针组合可以到达这些对象。</p>
+<p>过早回收更难检测。通常，这是因为赋值器保留了一个根（指向堆对象的指针），却没有告知垃圾收集器。你可以使用严密的断言，或者同样使用
+Valgrind 或 Pin
+之类的工具——这次是让工具指出对已经回收但尚未重新使用的对象的读写——也可以使用下面介绍的技巧来检测这种问题。不过，做本章练习时，你大概不会遇到这样的问题，因为维护根使其保持最新的代码已经经过了充分测试。</p>
+<h2 id="p304-an-interface-for-debugging">4.6.1 调试接口</h2>
+<p>如果需要查找内存错误，就使用我的调试代码。如下所述，它跟踪图4.1所示的三种状态。</p>
+<ul>
+<li>属于操作系统的内存不应被触碰。收集器和赋值器都不应读写它。</li>
+<li>属于收集器的内存只能由收集器代码读写。</li>
+<li>属于赋值器的内存可以自由读写。收集器只有在 <code>allocloc</code>
+调用期间才能读写它。</li>
+</ul>
+<p>内存通过对页图4.1中带标签的转换来改变归属。使用 <code>malloc</code>
+以大块为单位<em>取得</em>内存，再使用 <code>free</code>
+<em>释放</em>这些内存块。调用 <code>allocloc</code>
+<em>分配</em>单个对象；如果 <code>allocloc</code>
+调用了垃圾收集器，收集器就会<em>收回</em>不可达对象。为了启用调试，应调用下面声明的调试函数来通报每次转换。这些函数把收集器拥有的对象标记为
+<code>INVALID</code>，而且在 Valgrind 可用时，让它强制执行以下规则：</p>
+<figure>
+<img src="../assets/4.6-memory-states.png" alt="图4.1：内存的状态" />
+<figcaption aria-hidden="true">图4.1：内存的状态</figcaption>
+</figure>
+<p>图4.1：内存的状态。三个框从上到下分别为“属于操作系统”“属于堆”“属于赋值器”。操作系统到堆的向下箭头
+acquire 表示“取得”，反向的 release 表示“释放”；堆到赋值器的向下箭头
+allocate 表示“分配”，反向的 reclaim 表示“收回”。</p>
+<ul>
+<li>任何代码都不应读写属于收集器的对象。如果收集器错误地收回了一个可达对象，那么下次有代码读写这个对象时，Valgrind
+就会报错。</li>
+<li>新分配的对象必须先初始化，才能读取。如果赋值器试图读取新分配的对象（可能是通过陈旧的指针），Valgrind
+就会报错。</li>
+</ul>
+<p>调试函数在§N.2中实现，下面说明其接口。</p>
+<p>通过 <code>malloc</code> 或 <code>calloc</code>
+取得一块用于存放堆对象的内存之后，在通过 <code>allocloc</code>
+把任何对象交给赋值器之前，收集器应当调用
+<code>gc_debug_post_acquire</code>。</p>
+<p>281a. ⟨function prototypes for µScheme+ 265c⟩+≡ (S358) ◁265d
+281b▷</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> gc_debug_post_acquire<span class="op">(</span>Value <span class="op">*</span>mem<span class="op">,</span> <span class="dt">unsigned</span> nvalues<span class="op">);</span></span></code></pre></div>
+<p>这个函数必须谨慎使用：复制收集器可以一次通报取得了整个内存块，但标记清扫收集器把每个
+<code>Value</code> 包装在一个 <code>Mvalue</code>
+中，因此它必须每次针对一个对象调用
+<code>gc_debug_post_acquire</code>。</p>
+<p>当收集器拥有的一块内存不再需要、即将被释放时，收集器应在调用
+<code>free</code> 之前立即调用
+<code>gc_debug_pre_release</code>。与取得内存时一样，标记清扫收集器必须每次释放一个对象。</p>
+<p>281b. ⟨function prototypes for µScheme+ 265c⟩+≡ (S358) ◁281a
+281c▷</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> gc_debug_pre_release<span class="op">(</span>Value <span class="op">*</span>mem<span class="op">,</span> <span class="dt">unsigned</span> nvalues<span class="op">);</span></span></code></pre></div>
+<p>分配器在把堆对象交给赋值器之前，应立即调用
+<code>gc_debug_pre_allocate</code>。</p>
+<p>281c. ⟨function prototypes for µScheme+ 265c⟩+≡ (S358) ◁281b
+281d▷</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> gc_debug_pre_allocate<span class="op">(</span>Value <span class="op">*</span>mem<span class="op">);</span></span></code></pre></div>
+<p>当垃圾收集器确定某个对象不可达时，应调用
+<code>gc_debug_post_reclaim</code>
+函数。必须在收集器完成对该对象各个部分的写入<em>之后</em>调用这个函数。函数会把对象标记为
+<code>INVALID</code>，然后让 Valgrind 对访问它的任何操作报错。即使没有
+Valgrind，这个函数也能帮助查找错误。例如，如果 <code>'(a b c)</code>
+中最后一个 cons 单元被过早收回，就会看到列表变成
+<code>'(a b . &lt;invalid&gt;)</code>，使故障很容易被观察到。</p>
+<p>281d. ⟨function prototypes for µScheme+ 265c⟩+≡ (S358) ◁281c
+282a▷</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> gc_debug_post_reclaim<span class="op">(</span>Value <span class="op">*</span>mem<span class="op">);</span></span></code></pre></div>
+<p>为了同时收回整个半空间，复制收集器可以调用
+<code>gc_debug_post_reclaim_block</code>
+函数。当堆增长时，收集器必须传入原先较小的大小，而不是新的较大的大小。</p>
+<p>282a. ⟨function prototypes for µScheme+ 265c⟩+≡ (S358) ◁281d
+282b▷</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> gc_debug_post_reclaim_block<span class="op">(</span>Value <span class="op">*</span>mem<span class="op">,</span> <span class="dt">unsigned</span> nvalues<span class="op">);</span></span></code></pre></div>
+<p>每当赋值器使用通过解引用指向堆的指针而得到的值时，都应把该值包在
+<code>validate</code>（片段225c）调用中。如果 <code>v</code> 的
+<code>alt</code> 字段为 <code>INVALID</code>，<code>validate(v)</code>
+就会输出错误消息并终止程序；否则返回
+<code>v</code>。第三章中的求值器调用了
+<code>validate</code>；你自己的代码每次读取一个你认为应当有效的值时，也应调用
+<code>validate</code>。</p>
+<p>如果上述工具还不够，可以使用 <code>gcprint</code> 和
+<code>gcprintf</code>
+函数，把任何所需信息写到标准错误输出。<code>gcprint</code>
+的工作方式类似 <code>print</code>，<code>gcprintf</code> 类似
+<code>printf</code>，但它们只在设置了环境变量 <code>GCVERBOSE</code>
+时才起作用。如果没有设置 <code>GCVERBOSE</code>，<code>gcprint</code> 和
+<code>gcprintf</code> 就什么也不做。</p>
+<p>282b. ⟨function prototypes for µScheme+ 265c⟩+≡ (S358) ◁282a
+282c▷</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> gcprint <span class="op">(</span><span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>fmt<span class="op">,</span> <span class="op">...);</span>  <span class="co">/* print GC debugging info */</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> gcprintf<span class="op">(</span><span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>fmt<span class="op">,</span> <span class="op">...);</span></span></code></pre></div>
+<p>注释 <code>print GC debugging info</code>
+的意思是“打印垃圾收集调试信息”。</p>
+<p>调试代码由附录N中的 <code>initallocate</code> 初始化，它会调用
+<code>gc_debug_init</code>。</p>
+<p>282c. ⟨function prototypes for µScheme+ 265c⟩+≡ (S358) ◁282b</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> gc_debug_init<span class="op">(</span><span class="dt">void</span><span class="op">);</span></span></code></pre></div>
+<p>上面的一些原型代码用到了若干调试函数。片段282d通报已取得
+<code>page</code> 上的每个对象；282e通报即将分配
+<code>&amp;hp-&gt;v</code>；282f通报即将分配
+<code>hp</code>。以上281a至282c的片段名都表示“µScheme+ 的函数原型”。</p>
+<p>282d. ⟨tell the debugging interface that each object on page has been
+acquired 282d⟩≡ (268a)</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="op">{</span>   <span class="dt">unsigned</span> i<span class="op">;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span>i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> <span class="kw">sizeof</span><span class="op">(</span>page<span class="op">-&gt;</span>pool<span class="op">)/</span><span class="kw">sizeof</span><span class="op">(</span>page<span class="op">-&gt;</span>pool<span class="op">[</span><span class="dv">0</span><span class="op">]);</span> i<span class="op">++)</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>        gc_debug_post_acquire<span class="op">(&amp;</span>page<span class="op">-&gt;</span>pool<span class="op">[</span>i<span class="op">].</span>v<span class="op">,</span> <span class="dv">1</span><span class="op">);</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>282e. ⟨tell the debugging interface that &amp;hp-&gt;v is about to be
+allocated 282e⟩≡ (268b)</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>gc_debug_pre_allocate<span class="op">(&amp;</span>hp<span class="op">-&gt;</span>v<span class="op">);</span></span></code></pre></div>
+<p>282f. ⟨tell the debugging interface that hp is about to be allocated
+282f⟩≡ (272b 276c)</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>gc_debug_pre_allocate<span class="op">(</span>hp<span class="op">);</span></span></code></pre></div>
+<h2 id="p306-debugging-techniques">4.6.2 调试技巧</h2>
+<p>垃圾收集和分配可能发生在不可预测的时刻，因此垃圾收集器中的错误往往只间歇出现。更糟的是，从最初发生故障到错误显现，可能要经过很长时间。如果用
+Valgrind
+之类的工具监控每次读写，就能更早发现错误。而通过及早寻找故障，你能让
+Valgrind 发挥更大作用；必要时，也能在没有 Valgrind
+的情况下调试。试试以下技巧：</p>
+<ul>
+<li>在<em>每次</em>分配请求之前触发垃圾收集。这可能使程序慢上许多个数量级，但也让你有机会在某个根刚刚遗漏时就发现它。</li>
+<li>每次收集之后，检查每个指针是否都指向正确空间中的有效对象。</li>
+<li>每次收集之后，为堆拍下快照，然后再次运行收集器：标记清扫运行一次，复制收集运行两次。如果新的堆与快照不完全相同，收集器就有错误。（这种技巧无法检测遗漏的根。）</li>
+</ul>
+<p>要调试标记清扫收集器，可以尝试以下做法：</p>
+<ul>
+<li>标记活对象后，清扫整个堆，把没有标记的对象设为
+<code>INVALID</code>。</li>
+<li>如果担心标记位的内存被破坏，就用一整个字代替单个位。不要使用
+<code>0</code> 和 <code>1</code>，而用 <code>0xdeadbeef</code> 和
+<code>0xbadface</code>
+这样两个不寻常的值。如果看到了其他值，就说明有东西正在破坏你的标记位。</li>
+</ul>
+<p>要调试复制收集器，可以尝试以下做法：</p>
+<ul>
+<li>“释放”旧空间时，不要真的调用 <code>free</code>。把它们设为无效，让
+<code>validate</code> 指出指向这些空间的陈旧指针。</li>
+<li>把活数据复制到目标空间时，使用
+<code>gc_debug_post_reclaim_block</code>
+使源空间不可访问。然后，在交换两个空间之前，分配一个新的源空间。如果你错误地遗漏了某个指针的转发，下次通过该指针访问时，Valgrind
+就会报错。（如果没有 Valgrind，下次读取将发现 <code>INVALID</code>
+值，使 <code>validate</code> 报错。）</li>
+</ul>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="4.5.html" title="4.5 复制收集">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="4.7.html" title="4.7 标记压缩收集">下一章 →</a></nav>
+</main></body>
+</html>

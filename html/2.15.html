@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.15 小结</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="2.14.html" title="2.14 真实的 Scheme">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.16.html" title="2.16 练习">下一章 →</a></nav>
+<p class="source">原 PDF 第 196-200 页 · 原书第 172、173、174、175、176 页</p>
+<h1 id="p196-summary">2.15 小结</h1>
+<p>函数式编程是一种依赖一等的嵌套函数的编程风格，换句话说，依赖
+lambda。函数式程序员积极组合函数，用函数构造其他函数。常见的组合与计算模式体现在
+<code>map</code>、<code>filter</code>、<code>fold</code>
+等标准高阶函数中，便于复用。这种组合强调“整体式编程”：代码由作用于整个列表或整个
+S 表达式的操作构成，而不是逐个元素操作。函数式编程还强调不可变数据：如第
+119
+页所述，经验丰富的函数式程序员通常会绑定一个新变量，而不是修改已有变量。不可变性简化单元测试，也让更多函数组合成为可能。借助非常快速的分配器（第四章），不可变性也能高效实现。</p>
+<h2 id="p196-key-words-and-phrases">2.15.1 关键词与短语</h2>
+<p><strong>原子（ATOM）。</strong> 可在常数时间内比较是否相等的 Scheme
+值：符号、数、布尔值或空列表。原子是定义 S 表达式时的基本情形。</p>
+<p><strong>闭包（CLOSURE）。</strong> 求值 lambda
+抽象后得到的函数运行时表示。它包含函数代码的表示，以及对函数自由变量或其位置的引用。闭包是实现一等嵌套函数最简单的方法。闭包可以优化为只引用那些不属于全局变量的自由变量，即外围函数中由
+<code>let</code> 或 <code>lambda</code> 绑定的变量。</p>
+<p><strong><code>cons</code>、<code>car</code>、<code>cdr</code>。</strong>
+操作列表、更一般地说操作 S 表达式的基本原语。按理说，<code>null?</code>
+应与 <code>cons</code>、<code>car</code> 和 <code>cdr</code>
+地位相同，但不知为何，人们很少把它们相提并论。</p>
+<p><strong>过滤（FILTER）。</strong>
+一种高阶函数：根据传入的谓词函数，从容器结构（通常是列表）中选出部分元素。</p>
+<p><strong>一等函数（FIRST-CLASS FUNCTION）。</strong>
+与机器整数等简单标量值享有相同权利的函数值：它可以传给其他函数、由其他函数返回、保存在局部或全局变量中，也可以保存在堆上分配的对象（如
+<code>cons</code> 单元）中。与嵌套函数结合时最有用。Scheme、Icon 和 C
+中的函数是一等值，Impcore 中的函数则不是。</p>
+<p><strong>一阶函数（FIRST-ORDER FUNCTION）。</strong>
+实参和结果都不是函数，也不包含函数的函数。参见“高阶函数”。</p>
+<p><strong>折叠（FOLD）。</strong>
+一种高阶形式的“归约”，用给定函数组合容器结构（通常是列表）的所有元素。折叠可实现求和、求积、映射、过滤，以及无数其他每次合并两个元素的信息处理函数。与映射一样，折叠也可用于列表、字符串、可变与不可变数组、集合、树等。</p>
+<p><strong>自由变量（FREE VARIABLE）。</strong>
+出现在函数体中、既不由引入该函数的 lambda
+抽象绑定，也不由函数体内部的任何 <code>let</code> 绑定的名字。引用
+<code>+</code>、<code>cons</code>
+等原语的名字通常是自由变量。闭包会捕获自由变量的位置。</p>
+<p><strong>高阶函数（HIGHER-ORDER FUNCTION）。</strong>
+以一个或多个函数为实参，或更有意思地，以一个或多个函数为结果的函数。典型例子有映射、过滤和折叠。只有函数既是一等值又允许嵌套的语言，才能定义更有意思的高阶函数。参见“一阶函数”。</p>
+<p><strong>lambda 抽象（LAMBDA ABSTRACTION）。</strong>
+引入函数的语法形式。Scheme 函数不一定有名字。</p>
+<p><strong>位置（LOCATION）。</strong> 对可变存储的引用。在 Scheme
+的语义与实现中，变量代表可变位置，而不是值；闭包捕获的是自由变量的位置。</p>
+<p><strong>位置语义（LOCATION SEMANTICS）。</strong>
+变量代表存储中的可变位置、而非值的语义。C 和 Scheme
+属于此类语言。与“值语义”对照。</p>
+<p><strong>映射（MAP）。</strong>
+一类作用于列表等容器、对其中每个值应用某个函数的高阶函数。µScheme
+只提供列表上的映射；拥有更多数据结构的函数式语言也提供更多映射。例如，ML
+编译器通常附带用于列表、字符串、可变和不可变数组、可选值、集合及树的映射。</p>
+<p><strong>单态（MONOMORPHIC）。</strong>
+函数或值只能用于一种类型的值的性质。这个词源自希腊语，意为“一种形状”。例如，原语
+<code>+</code> 只用于整数，因此是单态的。相反，原语 <code>car</code>
+可以用于元素类型任意的列表，因此是多态的。</p>
+<p><strong>可变（MUTABLE）。</strong>
+指实体的状态可在程序执行期间改变，例如 µScheme
+变量。“变量”一词本身就暗示其值可以变化，也就是可变。可变性最终由机器位置的引用实现。在
+µScheme 中，变量可变而值不可变。在完整 Scheme 中，还可用
+<code>set-car!</code> 和 <code>set-cdr!</code> 等函数修改记录与
+<code>cons</code> 单元。</p>
+<p><strong>嵌套函数（NESTED FUNCTION）。</strong>
+定义在另一个函数内部的函数。采用静态作用域时，嵌套函数可以访问外围函数的形参与局部变量。它在作为一等值时最有用，并由闭包实现。Scheme
+和 Lua 中的函数既可嵌套又是一等值；Pascal 和 Ada
+中的函数可嵌套，却不是一等值。</p>
+<p><strong>多态（POLYMORPHIC）。</strong>
+函数或值可用于多组不同值的性质。这个词源自希腊语，意为“多种形状”。例如，<code>length</code>
+可以处理任意列表，不受列表中值的类型影响，所以是多态的。相反，<code>sum</code>（练习
+29）只能处理整数列表，因此是单态的。</p>
+<p><strong>S 表达式（S-EXPRESSION）。</strong> Scheme
+的基本数据类型；也指书写 Scheme
+时使用的、带圆括号的前缀具体语法。完全一般的 S
+表达式或者是原子，或者是包含两个 S 表达式的 <code>cons</code>
+单元。“普通”S 表达式或者是原子，或者是由普通 S 表达式组成的列表。</p>
+<p><strong>共享可变状态（SHARED MUTABLE STATE）。</strong>
+一种远距离通信方式，无法从函数的实参和结果中直接看出。在 Scheme
+中，任何变量都可变，也都可被闭包捕获，因此任何变量都能包含共享可变状态。在
+C
+中，只有全局变量能包含共享可变状态，而且任意两个函数都能共享它们，这也是教师可能告诫你慎用全局变量的原因。可以像可重置计数器或随机数种子的例子那样（§2.7.1，第
+124 页），把可变状态藏在 lambda
+抽象之下，防止过度共享。当函数依赖可变状态时，它的单元测试能力及与其他函数组合的能力都可能受损。</p>
+<p><strong>短路求值（SHORT-CIRCUIT EVALUATION）。</strong>
+描述一种看起来像普通函数调用或运算符、却不会求值所有操作数的语法形式。合取与析取（布尔“与”和“或”）常用短路求值，在
+C 和 µScheme 中分别写成 <code>&amp;&amp;</code> 与 <code>||</code>。</p>
+<p><strong>存储（STORE）。</strong>
+在语义中，指有意义的位置的集合。通常由机器内存和机器寄存器共同实现，可能包含调用栈和受管理堆中的内存位置。</p>
+<p><strong>语法糖（SYNTACTIC SUGAR）。</strong>
+通过翻译成已有语法来扩展语言的具体语法。µScheme
+中的例子包括短路条件形式、记录定义等（§2.13）。</p>
+<p><strong>值语义（VALUE SEMANTICS）。</strong>
+变量代表值而非可变位置的语义。Impcore、ML 和 Haskell
+属于此类语言。与“位置语义”对照。</p>
+<h2 id="p198-further-reading">2.15.2 推荐阅读</h2>
+<p>想了解语言如何诞生，约翰·麦卡锡关于 Lisp
+的原始论文（1960）和著作（1962）都很值得读。不过，有些后来的 Lisp
+论述更清晰、更完整，包括 Touretzky（1984）、Wilensky（1986）、Winston 与
+Horn（1984）、Graham（1993），以及 Friedman 与
+Felleisen（1996）的著作。对于认真钻研 Lisp 的读者，Steele（1984）的
+Common Lisp 手册是宝贵的参考资料。</p>
+<p>对 Scheme 而言，最接近的对应作品是 Steele 和 Sussman 的“Lambda: The
+Ultimate —”系列（Sussman 与 Steele，1975；Steele 与
+Sussman，1976、1978）；我特别推荐 1978
+年的文章。作为参考资料，Dybvig（1987）的书清晰而有条理，当然还有正式标准（Kelsey、Clinger
+与 Rees，1998；Sperber 等，2009；Shinn、Cowan 与 Gleckler，2013）。</p>
+<p>递归并非函数式程序员的专利；过程式语言也高度推崇递归，Rohl（1984）、Roberts（1986）以及
+Reingold 与
+Reingold（1988）都有相关讲述。Clinger（1998）精确定义了正确的尾递归，并探讨其若干影响。</p>
+<p>为了论证函数式编程的重要性，Hughes（1989）展示了它组合代码的优越方法：<code>map</code>、<code>filter</code>
+和 <code>foldr</code> 等工具让我们能够把简单的小函数合成强大的大函数。按
+Hughes 的标准，µScheme
+只能算半门函数式语言：虽然它提供高阶函数，却没有提供惰性求值，而如今这一技术与
+Haskell 密切相关。</p>
+<p>Bird 与
+Wadler（1988）深入讨论了代数定律，所列的列表定律远多于本书。代数定律也是规格说明抽象数据类型行为的好工具（Liskov
+与 Guttag，1986）。代数方法还可用于过程式程序，虽然要困难一些（Hoare
+等，1987）。代数定律也支持系统、有效、基于性质的软件测试方法（Claessen
+与 Hughes，2000）。</p>
+<p>完整 Scheme
+可以表达数量惊人的编程惯用法、算法、数据结构及其他计算机科学思想；Abelson
+与
+Sussman（1985）的示范很可能令你印象深刻。初学者会从面向编程经验较少的学生写作的
+Harvey 与
+Wright（1994）一书中获益更多。另一种面向初学者的方法采用五个精心设计的
+Scheme 子集，帮助全无基础的新手逐步成为熟练的 Scheme 程序员（Felleisen
+等，2018）。</p>
+<p>用静态作用域闭包实现一等嵌套函数，并非 Scheme
+首创。这一思想已在若干更早的语言中得到发展，其中多数来自欧洲，例如
+Iswim（Landin，1966）、Pop-2（Burstall、Collins 与 Popplestone，1971）和
+Hope（Burstall、MacQueen 与
+Sannella，1980）。Henderson（1980）的书也出自这一传统。Burge（1975）那本简短却十分有趣的书同样值得推荐。</p>
+<p>Reynolds（1972）曾用续文传递风格，使“定义性”解释器的含义不依赖其实现语言。§2.10
+中以续文传递方式进行的回溯搜索基于“Byrd 盒”，它曾用于理解 Prolog
+程序（Byrd，1980）；我采用的术语来自
+Proebsting（1997），他描述了一种内置回溯的 Icon 实现（Griswold 与
+Griswold，1996）。</p>
+<p>Flatt（2012）很好地展示了宏：他利用 Scheme 的语法抽象，以及 Racket
+独有的其他工具，创建新语言。如果这些思想令你感兴趣，并且想定义自己的宏，可以接着读
+Hendershott（2020）的教程。</p>
+<p>宏有悠久的历史。Kohlbecker
+等（1986）首先处理变量捕获问题，提出足以避免变量捕获的卫生条件，并定义了卫生宏展开器。Dybvig、Hieb
+与
+Bruggeman（1992）在此基础上降低了宏展开的成本，并让宏可以追踪源代码位置；他们的宏展开器有一个关键构件——语法对象，它不仅封装一段抽象语法树，还封装关于该片段环境的部分信息，以便避免变量捕获。从完整
+Scheme 转向 Racket，Flatt
+等（2012）进一步增强宏系统的能力，使宏展开器可以共享信息。但系统的复杂性也被承认为缺点；尤其是，现在无法再明显看出变量捕获总能得到避免。Flatt（2016）提出一个更简单的新模型：一段语法与一组环境关联，这些环境共同决定该片段中每个名字的含义。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="2.14.html" title="2.14 真实的 Scheme">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="2.16.html" title="2.16 练习">下一章 →</a></nav>
+</main></body>
+</html>

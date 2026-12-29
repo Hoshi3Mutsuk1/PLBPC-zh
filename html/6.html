@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6 第 6 章 Impcore 与 µScheme 的类型系统</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="5.8.html" title="5.8 练习">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.1.html" title="6.1 Typed Impcore：静态类型的命令式核心">下一章 →</a></nav>
+<p class="source">原 PDF 第 350-353 页 · 原书第 326、327、328、329 页</p>
+<h1 id="p351-type-systems">6 Impcore 与 µScheme 的类型系统</h1>
+<h2 id="p350-chapter-contents">第六章目录</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>节号</th>
+<th>标题</th>
+<th>印刷页码</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>6.1</td>
+<td>Typed Impcore：静态类型的命令式核心</td>
+<td>329</td>
+</tr>
+<tr class="even">
+<td>6.1.1</td>
+<td>Typed Impcore 的具体语法</td>
+<td>330</td>
+</tr>
+<tr class="odd">
+<td>6.1.2</td>
+<td>Typed Impcore 的预定义函数</td>
+<td>331</td>
+</tr>
+<tr class="even">
+<td>6.1.3</td>
+<td>Typed Impcore 的类型、值与抽象语法</td>
+<td>331</td>
+</tr>
+<tr class="odd">
+<td>6.1.4</td>
+<td>Typed Impcore 的类型系统</td>
+<td>333</td>
+</tr>
+<tr class="even">
+<td>6.1.5</td>
+<td>Typed Impcore 的类型规则</td>
+<td>334</td>
+</tr>
+<tr class="odd">
+<td>6.2</td>
+<td>Typed Impcore 的类型检查解释器</td>
+<td>337</td>
+</tr>
+<tr class="even">
+<td>6.2.1</td>
+<td>类型检查</td>
+<td>338</td>
+</tr>
+<tr class="odd">
+<td>6.2.2</td>
+<td>对定义进行类型检查</td>
+<td>341</td>
+</tr>
+<tr class="even">
+<td>6.3</td>
+<td>用数组扩展 Typed Impcore</td>
+<td>343</td>
+</tr>
+<tr class="odd">
+<td>6.3.1</td>
+<td>数组的类型</td>
+<td>343</td>
+</tr>
+<tr class="even">
+<td>6.3.2</td>
+<td>数组的新语法</td>
+<td>343</td>
+</tr>
+<tr class="odd">
+<td>6.3.3</td>
+<td>类型构造器的规则：形成、引入与消去</td>
+<td>345</td>
+</tr>
+<tr class="even">
+<td>6.4</td>
+<td>常见的类型构造器</td>
+<td>348</td>
+</tr>
+<tr class="odd">
+<td>6.5</td>
+<td>类型可靠性</td>
+<td>350</td>
+</tr>
+<tr class="even">
+<td>6.6</td>
+<td>多态类型系统与 Typed µScheme</td>
+<td>351</td>
+</tr>
+<tr class="odd">
+<td>6.6.1</td>
+<td>具体语法……</td>
+<td>352</td>
+</tr>
+<tr class="even">
+<td>6.6.2</td>
+<td>类型形成规则的替代：种类</td>
+<td>352</td>
+</tr>
+<tr class="odd">
+<td>6.6.3</td>
+<td>多态的核心：量化类型</td>
+<td>356</td>
+</tr>
+<tr class="even">
+<td>6.6.4</td>
+<td>Typed µScheme 的抽象语法、值与求值</td>
+<td>361</td>
+</tr>
+<tr class="odd">
+<td>6.6.5</td>
+<td>Typed µScheme 的类型规则</td>
+<td>361</td>
+</tr>
+<tr class="even">
+<td>6.6.6</td>
+<td>类型等价与类型变量重命名</td>
+<td>367</td>
+</tr>
+<tr class="odd">
+<td>6.6.7</td>
+<td>通过避免捕获的代换进行实例化与重命名</td>
+<td>371</td>
+</tr>
+<tr class="even">
+<td>6.6.8</td>
+<td>通过变量捕获破坏类型系统</td>
+<td>376</td>
+</tr>
+<tr class="odd">
+<td>6.6.9</td>
+<td>用 <code>type-lambda</code> 防止捕获</td>
+<td>377</td>
+</tr>
+<tr class="even">
+<td>6.6.10</td>
+<td>类型检查器的其他构件</td>
+<td>378</td>
+</tr>
+<tr class="odd">
+<td>6.7</td>
+<td>实际的类型系统</td>
+<td>383</td>
+</tr>
+<tr class="even">
+<td>6.8</td>
+<td>小结</td>
+<td>383</td>
+</tr>
+<tr class="odd">
+<td>6.8.1</td>
+<td>关键词与短语</td>
+<td>384</td>
+</tr>
+<tr class="even">
+<td>6.8.2</td>
+<td>延伸阅读</td>
+<td>385</td>
+</tr>
+<tr class="odd">
+<td>6.9</td>
+<td>练习</td>
+<td>386</td>
+</tr>
+<tr class="even">
+<td>6.9.1</td>
+<td>提取练习及其他简答题</td>
+<td>387</td>
+</tr>
+<tr class="odd">
+<td>6.9.2</td>
+<td>类型系统基础</td>
+<td>388</td>
+</tr>
+<tr class="even">
+<td>6.9.3</td>
+<td>扩展单态语言</td>
+<td>389</td>
+</tr>
+<tr class="odd">
+<td>6.9.4</td>
+<td>用多态语言编程</td>
+<td>389</td>
+</tr>
+<tr class="even">
+<td>6.9.5</td>
+<td>扩展多态语言</td>
+<td>390</td>
+</tr>
+<tr class="odd">
+<td>6.9.6</td>
+<td>类型推导</td>
+<td>394</td>
+</tr>
+<tr class="even">
+<td>6.9.7</td>
+<td>实现类型检查</td>
+<td>394</td>
+</tr>
+<tr class="odd">
+<td>6.9.8</td>
+<td>元理论</td>
+<td>396</td>
+</tr>
+<tr class="even">
+<td>6.9.9</td>
+<td>关于实现的元理论</td>
+<td>397</td>
+</tr>
+<tr class="odd">
+<td>6.9.10</td>
+<td>避免捕获的代换</td>
+<td>397</td>
+</tr>
+<tr class="even">
+<td>6.9.11</td>
+<td>类型系统中的漏洞</td>
+<td>398</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>但在有类型的语言中，必须为每一种类型分别定义排序函数；而在无类型的语言中，又失去了语法层面的检查。我们认为，解决这个问题的一种办法是允许类型本身作为一种特殊的参数来传递，并对其用法加以限制，使类型正确性可以通过语法检查来验证。</p>
+<p>John Reynolds，<em>Towards a Theory of Type
+Structure</em>（《迈向类型结构理论》）</p>
+</blockquote>
+<blockquote>
+<p>一种形式化技术真正成功的标志，是它无处不在地被使用，设计者却意识不到它的存在（例如类型系统）。</p>
+<p>Arvind，IFIP 第 2.8 工作组，2008 年 6 月 17 日</p>
+</blockquote>
+<p>前几章的语言 Impcore 和 µScheme
+都是<em>动态类型</em>语言，也就是说，许多错误直到运行时才会被检测出来，例如给函数传入数量不对的实参、对非数值做加法，或者对符号应用
+<code>car</code>。动态类型语言十分灵活，但在任何一次执行中，都可能出现意料之外的错误；即便只是把本想输入的
+<code>car</code> 错写成
+<code>cdr</code>，这样简单的失误也可能在之前的运行中一直没有被发现。而且，用
+<code>cdr</code> 代替 <code>car</code>
+并不会立刻引发错误：<code>cdr</code>
+只是返回一个列表，而你在那个位置期待的是一个元素。不过，假如你接着试图给应用
+<code>cdr</code> 所得的结果加
+1，这就是一个<em>受检查的运行时错误</em>：你把 1
+加到了列表上，而不是数上。为了在编译时就排除这样的错误，而不必运行有错误的代码，编程语言可以采用<em>静态类型</em>。</p>
+<p>静态类型通过编译时分析来实现，由这种分析决定被分析的代码是否可以运行。所有这类分析都建立在两种共同的方法之上：<em>类型检查</em>和<em>类型推断</em>。在类型检查中，每个变量和形式参数都带有类型标注，这个类型限制了该变量或参数在运行时可以具有的值。Ada、Algol、C、C++、Go、Java、Modula-3、Pascal
+和 Rust
+等语言都使用类型检查。在类型推断中，变量和参数不必带有标注；算法会根据每个变量或参数的使用方式，为其确定类型——也就是从代码中重建类型，因此类型推断也称为类型重建。Haskell、Hope、Miranda、OCaml、Standard
+ML 和 TypeScript
+等语言都使用类型推断。在这两种方法中，是否允许运行一个程序，都依照该语言的<em>类型系统</em>的规则来决定。</p>
+<p>有效的类型所做的远不止排除可能引发运行时错误的程序；类型还充当文档——类型系统的表达能力越强，文档就越好。在表达能力足够强的系统中，函数的名字和类型往往就足以说明这个函数应该做什么。</p>
+<p>类型系统、类型检查和类型推断有多种用途。其中一种最有效的用途是帮助保证<em>安全性</em>。在安全的语言中，无意义的操作（对非数值做加法、解引用空指针等）要么被排除，要么会被检测出来并报告。虽然可以像
+Impcore、µScheme 和完整的 Scheme
+那样，通过在运行时检查每个操作来保证安全性，但好的静态类型系统会在编译时完成大多数检查。简单的静态类型系统就能保证以下性质：</p>
+<ul>
+<li>数只能与数相加。</li>
+<li>每个函数都收到数量正确的实参。</li>
+<li><code>if</code> 表达式中只用布尔值作为条件。</li>
+<li>原语 <code>car</code> 和 <code>cdr</code> 只应用于列表。</li>
+</ul>
+<p>一旦保证了这些性质，可能无意义的操作就会在程序交付给用户之前，立即报告给程序员。而加法、函数调用和
+<code>if</code> 的实现也就不必在运行时检查其操作数。</p>
+<p>要保证安全性，类型系统的设计必须做到：只要它接受一个程序，它的规则就能保证该程序不会执行任何无意义的操作。这种保证通过<em>类型可靠性定理</em>来确立。这个思想如此流行，甚至有了一句自己的口号：“类型良好的程序不会出错。”这句口号很动听，却不是万灵药；“出错”有着精确的技术含义，而且这个含义通常很窄。例如，“出错”通常不包括以下不希望发生的行为：</p>
+<ul>
+<li>一个数被零除。</li>
+<li>原语 <code>car</code> 或 <code>cdr</code>
+被应用于<em>空</em>列表。</li>
+<li>对数组元素的访问超出了该数组的边界。</li>
+</ul>
+<p>静态类型分析能够排除这些不当行为，但这样会使类型变得复杂，所以往往不会用它来排除。大多数通用语言让类型保持简单，通过在静态类型系统之外补充运行时检查，检测除零或数组访问越界等错误，以此保证安全性。</p>
+<p>安全的语言不应该把程序员束缚住。当类型系统限制过多时，程序员就会抱怨，往往还会使用“强类型”这样的非正式说法。限制过多的类型系统也会使代码难以复用。例如，Pascal
+的类型系统曾因无法编写一个能对不同<em>长度</em>的数组排序的函数而声名不佳。再如，在第一、二章中，C
+的类型系统要求为每一种可能的列表类型分别提供一套列表函数，尽管这些针对不同类型定义的函数具有完全相同的函数体。使用<em>多态类型系统</em>，例如本章第
+6.6
+节介绍的系统，就能避免这种重复，同时保持安全性和类型检查。多态类型系统提供可以用类型来参数化的抽象；C++
+模板就是这种抽象的一个例子。</p>
+<p>也可以使用<em>不安全</em>的语言特性来绕过限制，例如在 C
+中将其他类型强制转换为
+<code>void *</code>，或反向转换。在以下情形中，不安全特性很有用：</p>
+<ul>
+<li>你想编写直接操作内存的程序，例如设备驱动程序或垃圾收集器。理想情况下，这样的程序应当是安全的，但怎样才能最好地保证其安全性——比如将复杂的类型系统与形式化的正确性证明结合起来——仍是一个持续研究的课题。</li>
+<li>你想要相对简单的类型系统，又不想承担运行时检查的开销。例如，你喜欢 C
+的简单性，也喜欢将指针从一种类型强制转换为另一种类型不需要任何开销。虽然一般而言强制转换是不安全的，但你已经说服自己，你所做的转换是安全的。</li>
+</ul>
+<p>即使语言具有不安全特性，静态类型仍然有用：类型为代码提供文档，而且尽管少数运行时错误可能漏过检查，类型仍能防止许多运行时错误。那些漏过检查的错误称为<em>不受检查的运行时错误</em>——正是这些错误使语言不安全。最好的设计只允许在有限的上下文中使用不安全特性；要了解这方面的优秀设计，可以研究
+Modula-3（Nelson，1991）。</p>
+<p>类型系统已经发展得相当成熟，接下来的四章将介绍它们如何工作，以及如何有效地使用它们。本章将介绍类型系统和类型检查。你要研究的不是一门语言，而是两门：Typed
+Impcore 和 Typed µScheme。Typed Impcore 很直接，它模拟 Pascal 和 C
+等语言中限制较多的类型系统。它用于引入类型系统，同时充当一个限制多得令人不适的例子。Typed
+µScheme 的目标更高；虽然它的设计从 µScheme
+出发，但最终所需的类型标注如此之多，让它用起来很不一样。Typed µScheme
+用于引入多态，同时充当一个令人眼界大开的例子。</p>
+<p>Typed µScheme
+很强大，但显式标注使编写程序变得令人不快。第七至九章介绍的更高级的类型系统可以缓解这种不快。第七章介绍
+nano-ML。Nano-ML 省去了标注，却仍然提供了 Typed µScheme
+所具有的大部分多态能力。它采用 <em>Hindley-Milner
+类型系统</em>来做到这一点；该系统定义了一种可以推断的多态形式。Hindley-Milner
+类型系统构成了如今许多富有创新性的静态类型语言的核心，包括 Standard
+ML、Haskell、OCaml、Agda、Idris
+等。将它与用户定义的代数数据类型结合使用时，效果最好，而代数数据类型正是第八章的主要思想。</p>
+<p>第九章介绍 Typed µScheme 的另一种替代方案：Molecule。与 Typed µScheme
+一样，Molecule
+也使用标注，但用于指导多态的标注作用于整个模块，而不是单个函数。由此得到的语言既提供了
+Typed µScheme 所具有的显式控制，又免去了繁重的标注负担。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="5.8.html" title="5.8 练习">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="6.1.html" title="6.1 Typed Impcore：静态类型的命令式核心">下一章 →</a></nav>
+</main></body>
+</html>
