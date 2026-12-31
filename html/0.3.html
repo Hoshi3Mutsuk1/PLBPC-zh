@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.3 致谢与引文授权</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="0.2.html" title="0.2 前言">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="0.4.html" title="0.4 判断、函数与符号表">下一章 →</a></nav>
+<p class="source">原 PDF 第 17-20 页 · 原书第 xv、xvi、xvii、xviii 页</p>
+<h1 id="p017-acknowledgments">致谢</h1>
+<p>Sam Kamin 于 1990 年出版的
+<em>《编程语言：基于解释器的方法》</em>给了我启发。我问他能否在他的书的基础上继续写作，Sam
+给了我祝福与鼓励。<em>《编程语言：构建、证明与比较》</em>比 Sam
+的书范围更窄、探讨更深，不过其中若干编程示例和数十道练习都经他许可，改编自他的示例与练习。我欠他一份深厚的人情。</p>
+<p>1995
+年，普渡大学计算机科学系的教师们邀请我访问一年，教授编程语言课程。没有那次邀请，可能就不会有这本书。</p>
+<p>写一本如此庞大的书，通常不在计算机科学终身教职教授的职责之内。Kathleen
+Fisher 使我得以在塔夫茨大学任教期间完成这本书；我深深感激她。</p>
+<p>Andrea Schuler 和 Jack Davidson
+帮我取得了各章开篇题词的引用许可。</p>
+<p>Russ Cox 帮助我启动了前几章的写作，尤其是其中的 C
+代码。他的工作得到了哈佛大学本科教育院长创新基金的资助。</p>
+<p>许多同事为 Molecule 的开发作出了贡献。Matthew Fluet
+的见解与督导弥足珍贵；没有他，第 9 章永远也无法完成。Andreas Rossberg
+对该章的审阅也帮助我走上了正确的轨道。</p>
+<p>Robby Findler 建议将 µScheme+ 中的控制运算符降低为 <code>label</code>
+和 <code>long-goto</code> 形式。他还提出了 µScheme+ 异常的命名约定。</p>
+<p>第 4.6.2 节介绍的垃圾收集器调试技术，是 David Chase 提议的。</p>
+<p>Matthew Fluet 在 Typed Impcore 和 Typed µScheme
+中发现了一些令人尴尬的缺陷，我已将它们修复。Matthew 还提出了第 6.6.8
+节所用的示例，说明如果不避免变量捕获，就可能破坏 Typed µScheme
+的类型系统。</p>
+<p>Benjamin Pierce 教我如何思考证明在编程语言中的作用；第 1.7
+节按照我的理解阐释了他的观点。</p>
+<p>Chris Okasaki 让我见识了一个全新的数据结构世界。</p>
+<p>对于哪些性质是面向对象语言的特征，学界有一个共识；William
+Cook（2009）的工作塑造了我对这一共识的理解。如有任何误解或偏离，责任都在我。</p>
+<p>Christian Lindig 用 Objective Caml 写了一个美化打印器，附录 J
+中的美化打印器就是我从它派生出来的。</p>
+<p>Sam Guyer 帮助我清楚表达了自己关于为何研究编程语言的想法。</p>
+<p>Matthew Flatt 帮助我开始学习宏。</p>
+<p>Kathy Gray 和 Matthias Felleisen 开发了 <code>check-expect</code> 和
+<code>check-error</code>，我采用了它们，并作了扩展。</p>
+<p>Cyrus Cousins 在 µScheme+ 中发现了一个隐蔽的缺陷。</p>
+<p>Mike Hamburg 和 Inna Zakharevich 促使我改进 µSmalltalk
+的具体语法，并提供更好的错误消息。</p>
+<p>Andrew Black 检视了 µSmalltalk
+的早期设计，认为它尚有欠缺。他坚持良好的设计与清晰的表述，促成了第 10
+章数不清的改进。</p>
+<p><em>《Pharo 实例教程》（Pharo By Example）</em>（Black
+等，2010）以我能理解的方式讲解了 Smalltalk 的元类。</p>
+<p>Dan Grossman
+读过手稿的早期版本；他不仅对每一处细节都提出了意见，还让我认真思考自己正在做的事。Kathleen
+Fisher 的细读促使我在第 1、2 章各处作了许多改进。Jeremy Condit、Ralph
+Corderoy、Allyn Dimock、Lee Feigenbaum、Luiz de Figueiredo、Andrew
+Gallant、Tony Hosking、Scott Johnson、Juergen Kahrs 和 Kell Pogue
+也审阅了部分手稿。Gregory Price 就几道题的措辞提出了改进建议。Penny
+Anderson、Jon Berry、Richard Borie、Allyn Dimock、Sam Guyer、Kathleen
+Fisher、Matthew Fluet、William Harrison、David Hemmendinger、Tony
+Hosking、Joel Jones、Giampiero Pecelli、Jan Vitek 和 Michelle Strout
+勇敢地在课堂上使用了本书的初稿。Penny
+发现的错误与提出的改进建议，远远多于其他任何人；我由衷感谢她。</p>
+<p>我的学生人数众多，无法逐一列出姓名；他们在早期稿件中发现了许多错误。在早年的课堂上，每发现一处错误，学生就能获得一美元奖励；少数佼佼者赚到的钱，足以抵回买书的花费。</p>
+<p>各章分别由以下人士审阅：Richard Eisenberg、Mike Sperber、Robby
+Findler、Ron Garcia、Jan Midtgaard、Richard Jones、Suresh
+Jagannathan、John Reppy、Dimitrios Vytiniotis、François Pottier、Chris
+Okasaki、Stephanie Weirich、Roberto Ierusalimschy、Matthew
+Fluet、Andreas Rossberg、Stephen Chang、Andrew Black、Will Cook 和
+Markus Triska。</p>
+<p>Larry Bacow 鼓励我做正确的事，并承担随之而来的后果。</p>
+<p>写作这本书的许多年里，Cory Kerens
+一直爱着我、支持着我。在最后的冲刺阶段，她更是完美的伴侣。她也懂得为一件创造性作品痴迷是什么滋味——也懂得交付本身也是一项功能。Cory，该去冒险了！</p>
+<h1 id="p019-credits">引文授权</h1>
+<p>引言题词中 Russ Cox 的话，经许可引用。</p>
+<p>第 1 章题词出自 John Backus，1978
+年：《编程能摆脱冯·诺依曼风格吗？一种函数式风格及其程序代数》（Can
+programming be liberated from the von Neumann style? A functional style
+and its algebra of programs）。<em>Communications of the
+ACM</em>，21(8):613–641。经许可使用。</p>
+<p>第 2、4 章题词出自 Richard Kelsey、William Clinger 和 Jonathan
+Rees，1998 年：<em>《算法语言 Scheme 报告》第五次修订版（Revised⁵ Report
+on the Algorithmic Language Scheme）</em>。经许可使用。</p>
+<p>第 3 章题词出自 Peter J. Landin，1964 年：《表达式的机械求值》（The
+mechanical evaluation of expressions）。<em>Computer
+Journal</em>，6(4):308–320。经许可使用。</p>
+<p>第 5 章题词中 David Hanson 与那位未具名学生的话，经许可引用。</p>
+<p>第 6 章第一则题词出自 John C. Reynolds，1974
+年：《走向类型结构理论》（Towards a theory of type structure）。载于
+<em>Colloque sur la Programmation，法国巴黎</em>，LNCS，第 19 卷，第
+408–425 页。Springer‐Verlag。经许可使用。</p>
+<p>第 6 章第二则题词中 Arvind 的话，经许可引用。</p>
+<p>第 7 章题词出自 Robin Milner，1983 年：《ML 如何演变》（How ML
+evolved）。<em>Polymorphism—The ML/LCF/Hope
+Newsletter</em>，1(1)。经许可使用。</p>
+<p>第 8 章题词出自 Frederick P. Brooks, Jr.，1975
+年：<em>《人月神话》（The Mythical
+Man-Month）</em>。Addison‐Wesley。经许可使用。</p>
+<p>第 9 章题词出自 Barbara Liskov 和 Stephen Zilles，1974
+年：《使用抽象数据类型编程》（Programming with abstract data
+types）。<em>SIGPLAN Notices</em>，9(4):50–59。经许可使用。</p>
+<p>第 10 章第一则题词出自 Alan C. Kay，1993 年：《Smalltalk
+早期史》（The early history of Smalltalk）。<em>SIGPLAN
+Notices</em>，28(3):69–95。经许可使用。</p>
+<p>第 10 章第二则题词出自 Kristen Nygaard 和 Ole‐Johan Dahl，1978
+年：《SIMULA 语言的发展》（The development of the SIMULA
+languages）。<em>SIGPLAN Notices</em>，13(8):245–272。经许可使用。</p>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="0.2.html" title="0.2 前言">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="0.4.html" title="0.4 判断、函数与符号表">下一章 →</a></nav>
+</main></body>
+</html>

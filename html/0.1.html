@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1 书名页、出版信息与全书目录</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<nav class="reading-nav" aria-label="页头章节导航"><span class="nav-button" aria-disabled="true">← 上一章</span><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="0.2.html" title="0.2 前言">下一章 →</a></nav>
+<p class="source">原 PDF 第 1-11 页</p>
+<figure>
+<a href="../assets/0.1-cover.png"><img src="../assets/0.1-cover.png" class="original"
+alt="封面：Norman Ramsey，《编程语言：构建、证明与比较》" /></a>
+<figcaption aria-hidden="true">封面：Norman
+Ramsey，《编程语言：构建、证明与比较》</figcaption>
+</figure>
+<h2 id="p003-programming-languages">编程语言</h2>
+<p>计算机科学家常常需要迅速学会新的编程语言。最好的准备方式，是理解基础原理；即使最复杂的工业语言也以这些原理为根基。</p>
+<p>本书面向本科编程语言课程，将优秀语言及其设计原理提炼为易学的“桥梁语言”。这些语言由解释器实现，书中讲解了解释器的关键部分。本书深入探究函数式编程与面向对象编程的根源，并展示类型与模块（包括泛型／多态）如何帮助我们有效地编程。</p>
+<p>本书既讲编程语言，也讲编程。通过概念、示例以及利用解释器开展的三百多道练习，学生不仅能了解编程语言有哪些常见特性，还能学会如何用这些特性解决问题。较大的实现项目包括
+Milner
+类型推断、复制垃圾收集与标记清扫垃圾收集，以及任意精度整数算术。</p>
+<p>Norman Ramsey
+是塔夫茨大学计算机科学副教授。在普林斯顿大学获得博士学位后，他曾在工业界工作，并先后在普渡大学、弗吉尼亚大学、哈佛大学及塔夫茨大学讲授编程语言、高级函数式编程、编程语言实现和技术写作。他曾获塔夫茨大学
+Lerman-Neubauer 奖，该奖每年授予一位杰出的本科教师。他还曾获 Hertz
+研究奖学金和 Alfred P. Sloan 研究奖学金。他参与的实现工作包括为 Standard
+ML of New Jersey 编译器和 Glasgow Haskell Compiler
+分别编写代码生成器。</p>
+<p>编程语言</p>
+<p>构建、证明与比较</p>
+<p>Norman Ramsey</p>
+<p>塔夫茨大学，马萨诸塞州</p>
+<p>剑桥大学出版社</p>
+<p>剑桥大学出版社</p>
+<p>英国，剑桥 CB2 8BS，University Printing House</p>
+<p>美国，纽约州纽约市 NY 10006，One Liberty Plaza，20 层</p>
+<p>澳大利亚，维多利亚州墨尔本港 VIC 3207，Williamstown Road 477 号</p>
+<p>印度，新德里 110025，Jasola District Centre，Splendor Forum，3
+号地块，3 层，314–321 室</p>
+<p>新加坡 238467，Penang Road 103 号，Visioncrest
+Commercial，#05–06/07</p>
+<p>剑桥大学出版社是剑桥大学的一部分。</p>
+<p>出版社通过传播知识，推动大学的使命：在教育、学习与研究方面追求国际最高水准的卓越成就。</p>
+<p>www.cambridge.org</p>
+<p>本书信息：www.cambridge.org/highereducation/isbn/9781107180185</p>
+<p>DOI: 10.1017/9781316841396</p>
+<p>© Norman Ramsey 2023</p>
+<p>本出版物受版权保护。除法律规定的例外及相关集体许可协议所规定的情形外，未经剑桥大学出版社书面许可，不得复制本出版物的任何部分。</p>
+<p>2023 年首次出版</p>
+<p>英国图书馆提供本出版物的目录记录。</p>
+<p>ISBN 978-1-107-18018-5 精装本</p>
+<p>本出版物的补充资源见 www.cambridge.org/ramsey</p>
+<p>对于本出版物提及的外部或第三方互联网网站的网址能否持续有效、是否准确，剑桥大学出版社不承担责任，也不保证这些网站上的任何内容目前或今后始终准确、适当。</p>
+<p>献给同样懂得创造之乐的 Cory</p>
+<h2 id="p008-contents">目录</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr class="header">
+<th>目录</th>
+<th style="text-align: right;">页码</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>前言</td>
+<td style="text-align: right;">ix</td>
+</tr>
+<tr class="even">
+<td>致谢</td>
+<td style="text-align: right;">xv</td>
+</tr>
+<tr class="odd">
+<td>引文授权</td>
+<td style="text-align: right;">xvii</td>
+</tr>
+<tr class="even">
+<td>判断形式与重要函数表</td>
+<td style="text-align: right;">xviii</td>
+</tr>
+<tr class="odd">
+<td>符号与记法</td>
+<td style="text-align: right;">xx</td>
+</tr>
+<tr class="even">
+<td>引言</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td>第一部分　基础</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td>1 命令式核心</td>
+<td style="text-align: right;">11</td>
+</tr>
+<tr class="odd">
+<td>1.1 观察语言</td>
+<td style="text-align: right;">13</td>
+</tr>
+<tr class="even">
+<td>1.2 Impcore 语言</td>
+<td style="text-align: right;">17</td>
+</tr>
+<tr class="odd">
+<td>1.3 抽象语法</td>
+<td style="text-align: right;">27</td>
+</tr>
+<tr class="even">
+<td>1.4 环境与名字的含义</td>
+<td style="text-align: right;">28</td>
+</tr>
+<tr class="odd">
+<td>1.5 操作语义</td>
+<td style="text-align: right;">29</td>
+</tr>
+<tr class="even">
+<td>1.6 解释器</td>
+<td style="text-align: right;">38</td>
+</tr>
+<tr class="odd">
+<td>1.7 再论操作语义：证明</td>
+<td style="text-align: right;">55</td>
+</tr>
+<tr class="even">
+<td>1.8 扩展 Impcore</td>
+<td style="text-align: right;">66</td>
+</tr>
+<tr class="odd">
+<td>1.9 小结</td>
+<td style="text-align: right;">67</td>
+</tr>
+<tr class="even">
+<td>1.10 练习</td>
+<td style="text-align: right;">72</td>
+</tr>
+<tr class="odd">
+<td>2 Scheme、S 表达式与一等函数</td>
+<td style="text-align: right;">89</td>
+</tr>
+<tr class="even">
+<td>2.1 µScheme 概览……</td>
+<td style="text-align: right;">90</td>
+</tr>
+<tr class="odd">
+<td>2.2 语言之一：值、语法与初始基</td>
+<td style="text-align: right;">91</td>
+</tr>
+<tr class="even">
+<td>2.3 实践之一：值列表上的递归函数</td>
+<td style="text-align: right;">98</td>
+</tr>
+<tr class="odd">
+<td>2.4 记录与树（更多数据）</td>
+<td style="text-align: right;">107</td>
+</tr>
+<tr class="even">
+<td>2.5 理论与实践相结合：代数定律</td>
+<td style="text-align: right;">110</td>
+</tr>
+<tr class="odd">
+<td>2.6 语言之二：局部变量与 let</td>
+<td style="text-align: right;">117</td>
+</tr>
+<tr class="even">
+<td>2.7 语言之三：一等函数、lambda 与位置</td>
+<td style="text-align: right;">120</td>
+</tr>
+<tr class="odd">
+<td>2.8 实践之三：列表上的高阶函数</td>
+<td style="text-align: right;">127</td>
+</tr>
+<tr class="even">
+<td>2.9 实践之四：用高阶函数实现多态</td>
+<td style="text-align: right;">131</td>
+</tr>
+<tr class="odd">
+<td>2.10 实践之五：续文传递风格</td>
+<td style="text-align: right;">136</td>
+</tr>
+<tr class="even">
+<td>2.11 操作语义</td>
+<td style="text-align: right;">144</td>
+</tr>
+<tr class="odd">
+<td>2.12 解释器</td>
+<td style="text-align: right;">152</td>
+</tr>
+<tr class="even">
+<td>2.13 用语法糖扩展 µScheme</td>
+<td style="text-align: right;">162</td>
+</tr>
+<tr class="odd">
+<td>2.14 真实的 Scheme</td>
+<td style="text-align: right;">168</td>
+</tr>
+<tr class="even">
+<td>2.15 小结</td>
+<td style="text-align: right;">172</td>
+</tr>
+<tr class="odd">
+<td>2.16 练习</td>
+<td style="text-align: right;">176</td>
+</tr>
+<tr class="even">
+<td>3 控制运算符与小步语义：µScheme+</td>
+<td style="text-align: right;">201</td>
+</tr>
+<tr class="odd">
+<td>3.1 µScheme+ 语言</td>
+<td style="text-align: right;">202</td>
+</tr>
+<tr class="even">
+<td>3.2 使用控制运算符的过程式编程</td>
+<td style="text-align: right;">205</td>
+</tr>
+<tr class="odd">
+<td>3.3 操作语义：用栈求值</td>
+<td style="text-align: right;">210</td>
+</tr>
+<tr class="even">
+<td>3.4 操作语义：降低为核心语言</td>
+<td style="text-align: right;">213</td>
+</tr>
+<tr class="odd">
+<td>3.5 核心 µScheme+ 的一种语义</td>
+<td style="text-align: right;">215</td>
+</tr>
+<tr class="even">
+<td>3.6 解释器</td>
+<td style="text-align: right;">223</td>
+</tr>
+<tr class="odd">
+<td>3.7 真实的栈、控制与语义</td>
+<td style="text-align: right;">239</td>
+</tr>
+<tr class="even">
+<td>3.8 小结</td>
+<td style="text-align: right;">243</td>
+</tr>
+<tr class="odd">
+<td>3.9 练习</td>
+<td style="text-align: right;">248</td>
+</tr>
+<tr class="even">
+<td>4 自动内存管理</td>
+<td style="text-align: right;">257</td>
+</tr>
+<tr class="odd">
+<td>4.1 垃圾是什么，从何而来</td>
+<td style="text-align: right;">258</td>
+</tr>
+<tr class="even">
+<td>4.2 垃圾收集基础</td>
+<td style="text-align: right;">259</td>
+</tr>
+<tr class="odd">
+<td>4.3 µScheme+ 中的托管堆</td>
+<td style="text-align: right;">263</td>
+</tr>
+<tr class="even">
+<td>4.4 标记清扫收集</td>
+<td style="text-align: right;">266</td>
+</tr>
+<tr class="odd">
+<td>4.5 复制收集</td>
+<td style="text-align: right;">271</td>
+</tr>
+<tr class="even">
+<td>4.6 调试收集器</td>
+<td style="text-align: right;">280</td>
+</tr>
+<tr class="odd">
+<td>4.7 标记压缩收集</td>
+<td style="text-align: right;">283</td>
+</tr>
+<tr class="even">
+<td>4.8 引用计数</td>
+<td style="text-align: right;">283</td>
+</tr>
+<tr class="odd">
+<td>4.9 真实的垃圾收集</td>
+<td style="text-align: right;">285</td>
+</tr>
+<tr class="even">
+<td>4.10 小结</td>
+<td style="text-align: right;">287</td>
+</tr>
+<tr class="odd">
+<td>4.11 练习</td>
+<td style="text-align: right;">292</td>
+</tr>
+<tr class="even">
+<td>5 插曲：用 ML 实现 µScheme</td>
+<td style="text-align: right;">301</td>
+</tr>
+<tr class="odd">
+<td>5.1 名字与环境……</td>
+<td style="text-align: right;">303</td>
+</tr>
+<tr class="even">
+<td>5.2 抽象语法与值</td>
+<td style="text-align: right;">306</td>
+</tr>
+<tr class="odd">
+<td>5.3 求值</td>
+<td style="text-align: right;">309</td>
+</tr>
+<tr class="even">
+<td>5.4 定义与嵌入原语</td>
+<td style="text-align: right;">312</td>
+</tr>
+<tr class="odd">
+<td>5.5 ML 与 C 之间的显著差异</td>
+<td style="text-align: right;">314</td>
+</tr>
+<tr class="even">
+<td>5.6 自由变量与绑定变量……</td>
+<td style="text-align: right;">315</td>
+</tr>
+<tr class="odd">
+<td>5.7 小结</td>
+<td style="text-align: right;">317</td>
+</tr>
+<tr class="even">
+<td>5.8 练习</td>
+<td style="text-align: right;">320</td>
+</tr>
+<tr class="odd">
+<td>6 Impcore 与 µScheme 的类型系统</td>
+<td style="text-align: right;">327</td>
+</tr>
+<tr class="even">
+<td>6.1 Typed Impcore：静态类型的命令式核心</td>
+<td style="text-align: right;">329</td>
+</tr>
+<tr class="odd">
+<td>6.2 Typed Impcore 的类型检查解释器</td>
+<td style="text-align: right;">337</td>
+</tr>
+<tr class="even">
+<td>6.3 用数组扩展 Typed Impcore</td>
+<td style="text-align: right;">343</td>
+</tr>
+<tr class="odd">
+<td>6.4 常见的类型构造器</td>
+<td style="text-align: right;">348</td>
+</tr>
+<tr class="even">
+<td>6.5 类型可靠性</td>
+<td style="text-align: right;">350</td>
+</tr>
+<tr class="odd">
+<td>6.6 多态类型系统与 Typed µScheme</td>
+<td style="text-align: right;">351</td>
+</tr>
+<tr class="even">
+<td>6.7 真实的类型系统</td>
+<td style="text-align: right;">383</td>
+</tr>
+<tr class="odd">
+<td>6.8 小结</td>
+<td style="text-align: right;">383</td>
+</tr>
+<tr class="even">
+<td>6.9 练习</td>
+<td style="text-align: right;">386</td>
+</tr>
+<tr class="odd">
+<td>7 ML 与类型推断</td>
+<td style="text-align: right;">401</td>
+</tr>
+<tr class="even">
+<td>7.1 Nano-ML：几乎是应用式的语言</td>
+<td style="text-align: right;">402</td>
+</tr>
+<tr class="odd">
+<td>7.2 nano-ML 的抽象语法与值</td>
+<td style="text-align: right;">404</td>
+</tr>
+<tr class="even">
+<td>7.3 操作语义</td>
+<td style="text-align: right;">405</td>
+</tr>
+<tr class="odd">
+<td>7.4 nano-ML 的类型系统</td>
+<td style="text-align: right;">407</td>
+</tr>
+<tr class="even">
+<td>7.5 从类型规则到类型推断</td>
+<td style="text-align: right;">417</td>
+</tr>
+<tr class="odd">
+<td>7.6 解释器</td>
+<td style="text-align: right;">433</td>
+</tr>
+<tr class="even">
+<td>7.7 真实的 Hindley-Milner</td>
+<td style="text-align: right;">441</td>
+</tr>
+<tr class="odd">
+<td>7.8 小结</td>
+<td style="text-align: right;">441</td>
+</tr>
+<tr class="even">
+<td>7.9 练习</td>
+<td style="text-align: right;">443</td>
+</tr>
+<tr class="odd">
+<td>第二部分　大规模编程</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td>8 用户定义的代数类型（与模式匹配）</td>
+<td style="text-align: right;">457</td>
+</tr>
+<tr class="odd">
+<td>8.1 case 表达式与模式匹配</td>
+<td style="text-align: right;">459</td>
+</tr>
+<tr class="even">
+<td>8.2 µML 中的代数数据类型</td>
+<td style="text-align: right;">466</td>
+</tr>
+<tr class="odd">
+<td>8.3 使用 case 表达式的等式推理</td>
+<td style="text-align: right;">476</td>
+</tr>
+<tr class="even">
+<td>8.4 语法糖：无处不在的模式</td>
+<td style="text-align: right;">480</td>
+</tr>
+<tr class="odd">
+<td>8.5 类型生成性与类型等价</td>
+<td style="text-align: right;">483</td>
+</tr>
+<tr class="even">
+<td>8.6 抽象语法与值……</td>
+<td style="text-align: right;">485</td>
+</tr>
+<tr class="odd">
+<td>8.7 用户定义类型的理论与实现</td>
+<td style="text-align: right;">486</td>
+</tr>
+<tr class="even">
+<td>8.8 case 表达式的理论与实现</td>
+<td style="text-align: right;">490</td>
+</tr>
+<tr class="odd">
+<td>8.9 真实的代数数据类型</td>
+<td style="text-align: right;">499</td>
+</tr>
+<tr class="even">
+<td>8.10 小结</td>
+<td style="text-align: right;">501</td>
+</tr>
+<tr class="odd">
+<td>8.11 练习</td>
+<td style="text-align: right;">503</td>
+</tr>
+<tr class="even">
+<td>9 Molecule、抽象数据类型与模块</td>
+<td style="text-align: right;">525</td>
+</tr>
+<tr class="odd">
+<td>9.1 数据抽象的词汇</td>
+<td style="text-align: right;">527</td>
+</tr>
+<tr class="even">
+<td>9.2 Molecule 入门之一：编写客户代码</td>
+<td style="text-align: right;">528</td>
+</tr>
+<tr class="odd">
+<td>9.3 入门之二：实现抽象</td>
+<td style="text-align: right;">530</td>
+</tr>
+<tr class="even">
+<td>9.4 Molecule 语言</td>
+<td style="text-align: right;">534</td>
+</tr>
+<tr class="odd">
+<td>9.5 Molecule 的初始基</td>
+<td style="text-align: right;">544</td>
+</tr>
+<tr class="even">
+<td>9.6 程序设计：抽象</td>
+<td style="text-align: right;">545</td>
+</tr>
+<tr class="odd">
+<td>9.7 关键特性：检查多种表示</td>
+<td style="text-align: right;">555</td>
+</tr>
+<tr class="even">
+<td>9.8 Molecule 的类型系统：强制保证抽象</td>
+<td style="text-align: right;">558</td>
+</tr>
+<tr class="odd">
+<td>9.9 解释器说明</td>
+<td style="text-align: right;">579</td>
+</tr>
+<tr class="even">
+<td>9.10 真实的抽象数据类型、模块与重载</td>
+<td style="text-align: right;">580</td>
+</tr>
+<tr class="odd">
+<td>9.11 小结</td>
+<td style="text-align: right;">585</td>
+</tr>
+<tr class="even">
+<td>9.12 练习</td>
+<td style="text-align: right;">589</td>
+</tr>
+<tr class="odd">
+<td>10 Smalltalk 与面向对象</td>
+<td style="text-align: right;">609</td>
+</tr>
+<tr class="even">
+<td>10.1 用实例讲解面向对象编程</td>
+<td style="text-align: right;">610</td>
+</tr>
+<tr class="odd">
+<td>10.2 再谈数据抽象</td>
+<td style="text-align: right;">625</td>
+</tr>
+<tr class="even">
+<td>10.3 µSmalltalk 语言</td>
+<td style="text-align: right;">627</td>
+</tr>
+<tr class="odd">
+<td>10.4 µSmalltalk 的初始基</td>
+<td style="text-align: right;">636</td>
+</tr>
+<tr class="even">
+<td>10.5 面向对象编程技术</td>
+<td style="text-align: right;">654</td>
+</tr>
+<tr class="odd">
+<td>10.6 技术之一：用方法分派替代条件判断</td>
+<td style="text-align: right;">654</td>
+</tr>
+<tr class="even">
+<td>10.7 技术之二：抽象类</td>
+<td style="text-align: right;">656</td>
+</tr>
+<tr class="odd">
+<td>10.8 技术之三：多种表示……</td>
+<td style="text-align: right;">662</td>
+</tr>
+<tr class="even">
+<td>10.9 技术之四：面向对象编程中的不变式</td>
+<td style="text-align: right;">673</td>
+</tr>
+<tr class="odd">
+<td>10.10 操作语义</td>
+<td style="text-align: right;">677</td>
+</tr>
+<tr class="even">
+<td>10.11 解释器</td>
+<td style="text-align: right;">685</td>
+</tr>
+<tr class="odd">
+<td>10.12 真实的 Smalltalk</td>
+<td style="text-align: right;">700</td>
+</tr>
+<tr class="even">
+<td>10.13 真实的对象与类</td>
+<td style="text-align: right;">707</td>
+</tr>
+<tr class="odd">
+<td>10.14 小结</td>
+<td style="text-align: right;">707</td>
+</tr>
+<tr class="even">
+<td>10.15 练习</td>
+<td style="text-align: right;">713</td>
+</tr>
+<tr class="odd">
+<td>后记</td>
+<td style="text-align: right;">727</td>
+</tr>
+<tr class="even">
+<td>参考文献</td>
+<td style="text-align: right;">733</td>
+</tr>
+<tr class="odd">
+<td>关键词与短语</td>
+<td style="text-align: right;">745</td>
+</tr>
+<tr class="even">
+<td>概念索引</td>
+<td style="text-align: right;">749</td>
+</tr>
+</tbody>
+</table></div>
+
+<nav class="reading-nav" aria-label="页尾章节导航"><span class="nav-button" aria-disabled="true">← 上一章</span><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="0.2.html" title="0.2 前言">下一章 →</a></nav>
+</main></body>
+</html>

@@ -34,7 +34,7 @@ math[display="block"] { padding-block: .5rem; width: max-content; min-width: 100
 pre { overflow-x: auto; padding: .8rem; background: color-mix(in srgb, CanvasText 7%, Canvas); }
 img { max-width: 100%; height: auto; }
 .table-scroll { overflow-x: auto; }
-table { border-collapse: collapse; }
+table { border-collapse: collapse; overflow-wrap: normal; }
 th, td { padding: .35rem .65rem; border: 1px solid GrayText; }
 
 .syntax-figure {
