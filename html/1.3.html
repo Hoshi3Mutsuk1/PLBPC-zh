@@ -9,77 +9,57 @@
 <body><main>
 <nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="1.2.html" title="1.2 Impcore 语言">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.4.html" title="1.4 环境与名字的含义">下一章 →</a></nav>
 <p class="source">原 PDF 第 51-52 页 · 原书第 27、28 页</p>
-<h1 id="p051-abstract-syntax">1.3　抽象语法</h1>
-<p>本书的每个解释器都把程序表示为抽象语法树，简称 AST。如 §1.1
-所述，抽象语法不仅是一种很好的表示方法；抽象语法树也是思考语法的最佳方式。可惜，在
+<h1 id="p051-abstract-syntax">1.3 抽象语法</h1>
+<p>本书所有解释器都用抽象语法树（abstract-syntax
+tree，AST）来表示程序。正如第 1.1
+节所说，抽象语法不仅是一种出色的表示形式；思考语法时，最好的方式就是使用抽象语法树。遗憾的是，在
 C 中编写 AST
-的表示很麻烦。为了减轻负担，本书使用一种专门描述抽象语法树的小语言来生成这些表示。这种语言也有助于思考。例如，它这样描述
+的表示代码很麻烦。为了减轻这种负担，本书通过一种专门描述抽象语法树的小语言来生成这些表示。这种语言也有助于我们思考。例如，它这样描述
 Impcore 定义的抽象语法：</p>
-<p>27d. ⟨simplified example of abstract syntax for Impcore 27d⟩ ≡ →
-28</p>
-<pre class="text"><code>Def = VAL    (Name, Exp)
+<p>27d. ⟨simplified example of abstract syntax for Impcore 27d⟩≡ 28
+▷（Impcore 抽象语法的简化示例）</p>
+<pre><code>Def = VAL    (Name, Exp)
     | EXP    (Exp)
     | DEFINE (Name, Namelist, Exp)</code></pre>
-<p>这个描述将 <code>Def</code>
-定义为一类抽象语法树，其中只包含真正定义；扩展定义则属于
+<p>这段描述将 <code>Def</code>
+定义为一类抽象语法树，其中仅包含真正的定义；扩展定义则属于
 <code>XDef</code>。<code>Def</code>
-的每种形式都有名字：<code>VAL</code>、<code>EXP</code> 或
-<code>DEFINE</code>；形式名之后是逗号分隔的列表，说明该形式由哪些值或子树构成。片段名
-<code>simplified example of abstract syntax for Impcore</code>
-表示“Impcore 抽象语法的简化示例”。</p>
-<p>同一种语言也用来规定表达式的抽象表示，表达式的形式更多：</p>
+的每种形式都有名字（<code>VAL</code>、<code>EXP</code> 或
+<code>DEFINE</code>），形式名后面是一个用逗号分隔的列表，列出组成该形式的值或子树。</p>
+<p>&lt;!– PDF 52 –&gt;</p>
+<p>同一种语言也用于规定表达式的抽象表示，表达式的形式更多：</p>
 <ol start="28" type="1">
-<li>⟨simplified example of abstract syntax for Impcore 27d⟩ +≡ ←
-27d</li>
+<li>⟨simplified example of abstract syntax for Impcore 27d⟩+≡
+◁27d（Impcore 抽象语法的简化示例，续）</li>
 </ol>
-<pre class="text"><code>Exp = LITERAL (Value)
+<pre><code>Exp = LITERAL (Value)
     | VAR     (Name)
     | SET     (Name, Exp)
     | IF      (Exp, Exp, Exp)
     | WHILE   (Exp, Exp)
     | BEGIN   (Explist)
     | APPLY   (Name, Explist)</code></pre>
-<p>值得将这个描述与 Impcore 文法中 <em>exp</em> 的描述进行比较，见图
-1.1（原书第 18 页）。</p>
-<p>画某种形式的抽象语法树时，通常将形式名放在根部，用实线连接其子树。<code>LITERAL</code>
-或 <code>VAR</code> 这样的形式没有子树，可以只画一个节点，把关联的
-<code>Value</code> 或 <code>Name</code> 写在其正下方。例如，Impcore
+<p>不妨将这段描述与 Impcore 文法中对 <code>exp</code> 的描述比较一下（图
+1.1，第 18 页）。</p>
+<p>画某种形式的抽象语法树时，通常将形式名放在根部，用实线将其子树与根连接起来。如果一种形式没有子树，例如
+<code>LITERAL</code> 或 <code>VAR</code>，就可以只画一个节点，并将相关的
+<code>Value</code> 或 <code>Name</code> 写在它的正下方。例如，Impcore
 表达式 <code>(set i (- (+ (* 2 j) i) (/ k 3)))</code>
-的抽象语法树如下。为便于文本阅读，这里将原图改排为等价的树形图：</p>
-<pre class="text"><code>SET
-├── i
-└── APPLY
-    ├── -
-    └── Explist
-        ├── APPLY
-        │   ├── +
-        │   └── Explist
-        │       ├── APPLY
-        │       │   ├── *
-        │       │   └── Explist
-        │       │       ├── LITERAL
-        │       │       │   └── 2
-        │       │       └── VAR
-        │       │           └── j
-        │       └── VAR
-        │           └── i
-        └── APPLY
-            ├── /
-            └── Explist
-                ├── VAR
-                │   └── k
-                └── LITERAL
-                    └── 3</code></pre>
-<p>图中 <code>SET</code> 表示赋值，<code>APPLY</code>
-表示函数应用，<code>Explist</code> 表示表达式列表，<code>VAR</code>
-表示变量，<code>LITERAL</code> 表示字面量。</p>
-<p>相比源代码，抽象语法树更容易分析、操作和解释。AST
-也让我们把注意力集中于结构和语义。具体语法成为另一项独立的关注点：完全可以轻易定义一种采用类似
-C 的具体语法、却具有完全相同抽象语法的 Impcore 版本。</p>
-<p>语法分析器从具体输入构建抽象语法，同时识别并拒绝
+的抽象语法树可以画成这样：</p>
+<figure>
+<a href="../assets/1.3-iso-ast.png"><img src="../assets/1.3-iso-ast.png" class="original"
+alt="Impcore 抽象语法树；SET 表示赋值，APPLY 表示函数应用，Explist 表示表达式列表，VAR 表示变量，LITERAL 表示字面量" /></a>
+<figcaption aria-hidden="true">Impcore 抽象语法树；SET 表示赋值，APPLY
+表示函数应用，Explist 表示表达式列表，VAR 表示变量，LITERAL
+表示字面量</figcaption>
+</figure>
+<p>抽象语法树比源代码更容易分析、操作或解释。而且，AST
+使我们把注意力集中在结构和语义上。具体语法则成为一个单独的问题；我们很容易就能定义一种
+Impcore 变体，它采用类似 C 的具体语法，却具有完全相同的抽象语法。</p>
+<p>语法分析器从具体输入创建抽象语法，同时识别并拒绝
 <code>(if x 0)</code> 或 <code>(val y)</code>
-等形式不合法的短语。关于语法分析已有大量文献；若要参考教材，可以阅读
-Appel（1998）或 Aho 等（2007）。附录 G 给出了一个容易扩展的 Impcore
+这样的不合语法的短语。讨论语法分析的文献很多；若要阅读教科书式的介绍，可以参考
+Appel（1998）或 Aho 等人（2007）。附录 G 提供了一个易于扩展的 Impcore
 语法分析器。</p>
 
 <nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="1.2.html" title="1.2 Impcore 语言">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.4.html" title="1.4 环境与名字的含义">下一章 →</a></nav>

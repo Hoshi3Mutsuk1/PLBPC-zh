@@ -9,84 +9,93 @@
 <body><main>
 <nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="1.html" title="1 第 1 章 命令式核心">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.2.html" title="1.2 Impcore 语言">下一章 →</a></nav>
 <p class="source">原 PDF 第 37-41 页 · 原书第 13、14、15、16、17 页</p>
-<h1 id="p037-looking-at-languages">1.1　考察编程语言</h1>
-<p>程序归根结底由代码中的一个个字符组成。代码运行之前，会经过若干不同阶段，每个阶段都遵循自己的规则。阶段及其规则有时不容易辨认，但对任何编程语言而言，都有三组必不可少的规则，分别告诉我们：</p>
+<h1 id="p037-looking-at-languages">1.1 考察编程语言</h1>
+<p>程序归根结底由代码中的一个个字符组成。代码在运行之前，还要经过几个不同的阶段，每个阶段都遵循各自的规则。要识别这些阶段及其规则，可能并不容易；但对于任何编程语言，都有三组不可或缺的规则。它们告诉我们：</p>
 <ul>
-<li>代码如何构成。</li>
-<li>代码要经过哪些检查，才被认为可以运行。</li>
-<li>代码运行时会发生什么。</li>
+<li><p>代码如何构成</p></li>
+<li><p>代码被认定可以运行之前，要经过哪些检查</p></li>
+<li><p>代码运行时会发生什么</p></li>
 </ul>
-<p>为了凸显这些规则，我们来看一些违反规则的代码。其中有些规则涉及类型检查，因此采用
-C 代码。（如果你不太熟悉 C，可以试着想一想 Java；它也有同类规则。）</p>
-<p>假设我有平面上的一个二维点，想给它的 x 坐标加 3。在 C
-中，可以这样定义点 <code>p</code>：</p>
+<p>为了凸显这些规则，我们来看一些违反规则的代码。由于其中一些规则涉及类型检查，这里采用
+C 代码。（如果你不太熟悉 C，可以试着想想 Java，它也有同类的规则。）</p>
+<p>假设我在平面上有一个二维点，想把它的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+坐标加上 3。在 C 中，可以这样定义一个点 <code>p</code>：</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">struct</span> <span class="op">{</span> <span class="dt">int</span> x<span class="op">;</span> <span class="dt">int</span> y<span class="op">;</span> <span class="op">}</span> p<span class="op">;</span></span></code></pre></div>
-<p>为了给 <code>p</code> 的 x 坐标加
-3，我写了一条赋值语句。但是，如果一只猫从键盘上走过，删掉了一个字母
-<code>x</code>，留下的代码可能是：</p>
+<p>为了把 <code>p</code> 的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+坐标加上 3，我写了一条赋值语句。但如果一只猫走过键盘，删掉了一个字母
+<code>x</code>，它留下的代码可能是：</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>p<span class="op">.</span> <span class="op">=</span> p<span class="op">.</span>x <span class="op">+</span> <span class="dv">3</span><span class="op">;</span></span></code></pre></div>
-<p>C 编译器会拒绝这段代码，报告语法错误。编译器可能会标出点号后面的
-<code>=</code>，因为它希望那里出现一个名字。这段代码的形式不合法。</p>
-<p>我知道自己需要
-<code>=</code>。如果已经编程到午夜之后，我可能会直接删掉点号：</p>
+<p>C 编译器会拒绝这段代码，并报告语法错误。编译器可能会标出点号后面的
+<code>=</code>
+号，因为它期待这里出现一个名字。这段代码的形式不合规则。</p>
+<p>我知道自己想要的是 <code>=</code>
+号；如果我是在午夜过后写程序，可能就会直接删掉那个点号：</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>p <span class="op">=</span> p<span class="op">.</span>x <span class="op">+</span> <span class="dv">3</span><span class="op">;</span></span></code></pre></div>
-<p>这段代码的形式合法，但 C 编译器会报告类型错误：<code>p</code>
-不是可以被赋予数值的那类对象。这段代码的类型不正确。</p>
-<p>我原本想写的是：</p>
+<p>这段代码的形式合乎规则，但 C 编译器会报告类型错误：<code>p</code>
+并不是可以被赋予数值的那类东西。这段代码的类型不正确。</p>
+<p>我原本想写的代码是：</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>p<span class="op">.</span>x <span class="op">=</span> p<span class="op">.</span>x <span class="op">+</span> <span class="dv">3</span><span class="op">;</span></span></code></pre></div>
-<p>这段代码形式合法、类型正确，编译器满意了。但编译器满意，并不保证程序也令人满意。假设我写：</p>
+<p>这段代码的形式合乎规则，类型也正确，编译器对此很满意。但编译器满意，并不保证程序就能令人满意。假设我写下：</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> n <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>p<span class="op">.</span>x <span class="op">=</span> p<span class="op">.</span>x <span class="op">/</span> n<span class="op">;</span></span></code></pre></div>
-<p>这段代码也形式合法、类型正确，能够让编译器满意，但运行起来不会有好结果。我能指望的最好结果，是操作系统报告一个运行时错误，也许叫“浮点异常”。（这个例子表现出
-C 标准所说的“未定义行为”，系统并没有义务报告。）这段代码的行为不良。</p>
-<p>有用的代码应当形式合法、类型正确、行为良好。准确理解这些要求在若干不同语言中分别意味着什么，占据了本书的一半内容。（另一半是学习如何有效地使用这些语言。）关键概念如下：</p>
+<p>这段代码的形式同样合乎规则，类型也正确，所以能让编译器满意；但运行起来却不会有什么好结果。我所能期待的最好情况，是操作系统报告一个运行时错误，也许是“浮点异常”。（这个例子呈现的是
+C 标准所谓的“未定义行为”，系统没有义务报告它。）这段代码的行为不良。</p>
+<p>有用的代码应当形式合乎规则、类型正确、行为良好。本书一半的内容，就是学习这些要求在几种不同语言中的确切含义。（另一半则是学习如何有效地使用这些语言。）关键概念如下：</p>
 <ul>
-<li><p>代码依据两组规则构成：词法规则将字符聚合成称为词元的组，语法规则再将词元组合成定义、语句等。语法规则更为重要。语法如此重要，以至于我们要区分两种语法：具体语法描述我们如何书写代码，抽象语法描述我们如何思考代码的结构。Impcore
-的具体语法和抽象语法分别见 §1.2 和 §1.3。</p></li>
-<li><p>在判定代码可以运行之前，可以对它进行各种各样的检查，其中最实用的方法是类型检查，它遵循静态类型系统的规则。Impcore
-没有静态类型系统；类型检查以及与它相伴的类型推断，要到第 6 章和第 7
-章才会深入探讨。</p></li>
-<li><p>运行中的代码具有怎样的行为，由它的语义规定，语义有时也称为动态语义。语义可以用多种风格表述，本书采用操作语义，这是自
+<li><p>代码依照两组规则构成：字符按照词法规则聚成称为“词元”的一组组单位，词元再按照语法规则组成定义、语句等。语法规则尤为重要。语法的重要性，使我们要讨论它的两种形式：具体语法，即我们书写代码的方式；抽象语法，即我们思考代码结构的方式。Impcore
+的具体语法和抽象语法将分别在第 1.2 节和第 1.3 节介绍。</p></li>
+<li><p>在认定代码可以运行之前，可以用无数种方式检查它；其中最实用的方法是类型检查，它遵循静态类型系统的规则。Impcore
+没有静态类型系统；本书要到第 6 章和第 7
+章才会深入探讨类型检查及其伴随概念——类型推断。</p></li>
+<li><p>代码运行时的行为由它的语义（有时称为动态语义）规定。语义可以采用多种不同的风格来书写，本书采用的是操作语义，这种风格自
 20 世纪 90
-年代以来在本领域占主导地位的风格。学习操作语义需要一个过程。为了帮助你掌握它，本书为每种语言都实现了一个解释器。解释器演示了语言语义试图告诉我们的内容；它还让我们能够运行代码，从而帮助我们学会有效地使用这门语言。</p>
-<p>Impcore 的操作语义见 §1.5。§1.6 用操作语义指导 Impcore
-解释器的构造，§1.7 则用操作语义证明 Impcore 代码的性质。</p></li>
+年代起一直主导着该领域。学习操作语义需要循序渐进。为了帮助你掌握它，本书为每一种语言都实现了一个解释器。解释器展示了语言的语义想要告诉我们的内容，而且让我们能够运行代码，从而也帮助我们学习如何有效地使用这种语言。</p></li>
 </ul>
-<p>要理解任何语言的操作语义或类型系统，首先必须知道程序如何构成。学习时可以尝试以下方法：</p>
+<p>第 1.5 节介绍 Impcore 的操作语义。第 1.6 节用操作语义来指导 Impcore
+解释器的构建，第 1.7 节则用操作语义来证明 Impcore 代码的性质。</p>
+<p>要理解任何一种语言的操作语义或类型系统，首先必须知道它的程序如何构成。学习时可以试试以下方法：</p>
 <ol type="1">
-<li>理解词法结构，尤其注意注释和字符串字面量之类的内容。</li>
-<li>寻找熟悉的语法类别（原书第 16
-页），例如定义、声明、语句、表达式和类型。</li>
-<li>在每个类别中寻找熟悉的形式，例如循环、条件和函数应用。为了认出熟悉的东西，在脑中将具体语法转换成抽象语法。</li>
+<li><p>理解词法结构，尤其是注释、字符串字面量等内容的词法结构。</p></li>
+<li><p>寻找熟悉的语法类别（第 16
+页），如定义、声明、语句、表达式和类型。</p></li>
+<li><p>在每个类别中寻找熟悉的形式：循环、条件式、函数应用等。为了识别哪些形式是熟悉的，要在头脑中把具体语法转化为抽象语法。</p></li>
 </ol>
-<p>这个方法需要理解词法结构、文法以及两种语法。</p>
+<p>这种方法要求我们理解词法结构、文法以及两种语法。</p>
+<p>&lt;!– PDF 39 –&gt;</p>
 <h2 id="p039-lexical-structure">词法结构</h2>
-<p>词法结构通常不需要花太多心思。只要能认出注释、字符串字面量和词元边界，就可以继续了。例如在
-C 中，你需要把 <code>3*n+1</code> 看成 5 个词元，把 <code>"3*n+1"</code>
-看成一个词元（字符串字面量），而把 <code>/*3*n+1*/</code>
-看成不含任何词元（只有一条注释）。本书的桥梁语言中，注释以分号开头，没有字符串字面量，词元边界只出现在括号或空白处。例如在
-Impcore 中，<code>3*n+1</code> 是一个词元，也就是一个名字。</p>
+<p>词法结构很少需要费太多心思。只要能辨认注释、字符串字面量和词元边界，就可以了。例如，在
+C 中，你需要把 <code>3*n+1</code> 看作 5 个词元，把 <code>"3*n+1"</code>
+看作单个词元（一个字符串字面量），而 <code>/*3*n+1*/</code>
+则不包含任何词元（它只是注释）。在本书的桥梁语言中，注释以分号开头，没有字符串字面量，而且词元边界只出现在括号或空白处。例如，在
+Impcore 中，<code>3*n+1</code> 是单个词元（一个名字）。</p>
 <h2 id="p039-grammars">文法</h2>
-<p>具体语法由文法规定，文法告诉我们哪些词元序列的形式合法。例如，下面这个小型示例文法给出了构造表达式
-<code>exp</code> 的四种方式：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi></mstyle><mo>:</mo><mo>:=</mo><mstyle mathvariant="italic"><mi>𝑣</mi><mi>𝑎</mi><mi>𝑟</mi><mi>𝑖</mi><mi>𝑎</mi><mi>𝑏</mi><mi>𝑙</mi><mi>𝑒</mi><mtext mathvariant="normal">-</mtext><mi>𝑛</mi><mi>𝑎</mi><mi>𝑚</mi><mi>𝑒</mi></mstyle><mo>∣</mo><mstyle mathvariant="italic"><mi>𝑛</mi><mi>𝑢</mi><mi>𝑚</mi><mi>𝑒</mi><mi>𝑟</mi><mi>𝑎</mi><mi>𝑙</mi></mstyle><mo>∣</mo><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi></mstyle><mo>+</mo><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi></mstyle><mo>∣</mo><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi></mstyle><mo>*</mo><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi></mstyle><mi>.</mi></mrow><annotation encoding="application/x-tex">\mathit{exp} ::= \mathit{variable\text{-}name} \mid \mathit{numeral} \mid \mathit{exp}+\mathit{exp} \mid \mathit{exp}*\mathit{exp}.</annotation></semantics></math></p>
-<p>文法说，一个表达式可以是变量、数码串、两个表达式之和，或两个表达式之积。每种备选项都是一种语法形式。</p>
-<p>与任何文法一样，可以用这个文法生成表达式：将 <code>exp</code>
-替换为右侧四种备选项之一，再递归地继续替换，直到每个 <code>exp</code>
-都变成变量或数码串。例如，C 表达式 <code>3 * n + 1</code>
+<p>具体语法由文法规定，文法告诉我们哪些词元序列的形式合乎规则。例如，下面这个小型示例文法展示了构成表达式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi></mstyle><annotation encoding="application/x-tex">\mathit{exp}</annotation></semantics></math>
+的四种方式：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi></mstyle><mo>:</mo><mo>:=</mo><mstyle mathvariant="italic"><mi>𝑣</mi><mi>𝑎</mi><mi>𝑟</mi><mi>𝑖</mi><mi>𝑎</mi><mi>𝑏</mi><mi>𝑙</mi><mi>𝑒</mi><mtext mathvariant="normal">-</mtext><mi>𝑛</mi><mi>𝑎</mi><mi>𝑚</mi><mi>𝑒</mi></mstyle><mo>∣</mo><mstyle mathvariant="italic"><mi>𝑛</mi><mi>𝑢</mi><mi>𝑚</mi><mi>𝑒</mi><mi>𝑟</mi><mi>𝑎</mi><mi>𝑙</mi></mstyle><mo>∣</mo><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi></mstyle><mo>+</mo><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi></mstyle><mo>∣</mo><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi></mstyle><mo>*</mo><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi></mstyle><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\mathit{exp} ::= \mathit{variable\text{-}name} \mid \mathit{numeral} \mid \mathit{exp} + \mathit{exp} \mid \mathit{exp} * \mathit{exp}.
+</annotation></semantics></math></p>
+<p>这个文法说，表达式可以是变量、数码串、两个表达式的和，或两个表达式的积。每一种备选项都是一种语法形式。</p>
+<p>与任何文法一样，这个文法可以用来生成表达式：用右侧四种备选项中的任意一种替换
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi></mstyle><annotation encoding="application/x-tex">\mathit{exp}</annotation></semantics></math>，再递归地继续替换，直到每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi></mstyle><annotation encoding="application/x-tex">\mathit{exp}</annotation></semantics></math>
+都被替换成变量或数码串为止。例如，C 表达式 <code>3 * n + 1</code>
 就可以这样生成。</p>
-<p>这个小文法具有可组合性：较大的表达式由较小的表达式组合而成。每种有意义的编程语言文法都支持某种组合；即便是汇编语言，也允许将较短的指令序列连接成较长的序列。可组合的语法结构，是一种东西之所以能称为编程语言的部分原因。Impcore
-文法中有更多可组合结构，见原书第 18 页。</p>
+<p>这个示例文法具有组合性：大表达式由较小的表达式组合而成。任何值得研究的编程语言文法都支持某种组合方式；即使是汇编语言，也允许通过连接较短的指令序列来组成长指令序列。组合性的语法结构，是一种东西之所以称得上编程语言的部分原因。Impcore
+的文法（第 18 页）中还有更多组合结构。</p>
 <h2 id="p039-two-varieties-of-syntax">两种语法</h2>
-<p>书写具体语法时，我们应当想着抽象语法。例如，具体语法告诉我们，“3n +
-1”循环要用 <code>while</code> 关键字书写，而且在 C
-中，循环条件放在圆括号里。但我们脑中应当想的是“一个带条件和循环体的
-while 循环”。这正是抽象语法所告诉我们的：它为该形式命名为 WHILE，并说明
-WHILE
-循环由一个表达式（条件）和一条语句（循环体）构成。抽象语法忽略关键字、括号等语法标记。</p>
-<p>即便熟悉的形式披上了不熟悉的具体语法，抽象语法也能帮助我们认出它。例如，你大概能够认出以下分别用
+<p>书写具体语法时，我们应当想着抽象语法。例如，具体语法告诉我们，“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mi>n</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">3n + 1</annotation></semantics></math>”循环要用
+<code>while</code> 关键字书写，而且在 C
+中，循环条件要放在圆括号内。但我们头脑中想的应当是“带有条件和循环体的
+while
+循环”，这正是抽象语法告诉我们的内容：它为这种形式命名（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖶</mi><mi>𝖧</mi><mi>𝖨</mi><mi>𝖫</mi><mi>𝖤</mi></mstyle><annotation encoding="application/x-tex">\mathsf{WHILE}</annotation></semantics></math>），并说明
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="sans-serif"><mi>𝖶</mi><mi>𝖧</mi><mi>𝖨</mi><mi>𝖫</mi><mi>𝖤</mi></mstyle><annotation encoding="application/x-tex">\mathsf{WHILE}</annotation></semantics></math>
+循环由一个表达式（条件）和一条语句（循环体）构成。抽象语法忽略关键字、括号之类的语法标记。</p>
+<p>即使熟悉的形式披上了陌生具体语法的外衣，抽象语法也能帮助我们识别它们。例如，你大概能认出下面分别用
 C、Icon、Impcore、Python、Modula-3、Scala 和 Standard ML
-编写的循环：</p>
+写成的循环：</p>
 <pre class="text"><code>while (n &gt; 1) n = n / 2;
 while n &gt; 1 do n := n / 2
 (while (&gt; n 1) (set n (/ n 2))
@@ -94,62 +103,63 @@ while n &gt; 1: n = n / 2
 WHILE n &gt; 1 DO n := n / 2 END
 while (n &gt; 1) { n = n / 2; }
 while !n &gt; 1 do n := !n div 2</code></pre>
-<p>每种语言使用不同的具体语法，而抽象语法仿佛赋予了我们 X
-射线透视能力：脱去外衣，这些循环全都一样。</p>
-<p>抽象语法不仅是思考工具。它还带来了抽象语法树，这是大多数编译器和解释器用于表示代码的数据结构。本书中的抽象语法树会出现在
-C 代码（第 1 至第 3 章）和 Standard ML 代码（第 5 至第 10
-章）中。抽象语法也为操作语义和类型系统提供了简洁的记法。使用这种记法，上面所有
-while
-循环都可以写成同一种形式：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>WHILE</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{WHILE}(e,s)</annotation></semantics></math>，其中
+<p>译注：原书上例第三行（Impcore）末尾缺少一个右括号，此处保留原样。</p>
+<p>每种语言采用不同的具体语法，而抽象语法提供了一种类似 X
+光的透视能力：脱去外衣，这些循环全都一样。</p>
+<p>抽象语法不仅是思考工具。它还为我们提供了抽象语法树，这是大多数编译器和解释器用来表示代码的数据结构。</p>
+<p>&lt;!– PDF 40 –&gt;</p>
+<p>在本书中，抽象语法树出现在 C 代码（第 1 至第 3 章）和 Standard ML
+代码（第 5 至第 10
+章）中。抽象语法还为操作语义和类型系统提供了简洁的记法。采用这种记法，上面所有的
+<code>while</code>
+循环都可以写成同一个样子：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="sans-serif"><mi>𝖶</mi><mi>𝖧</mi><mi>𝖨</mi><mi>𝖫</mi><mi>𝖤</mi></mstyle><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathsf{WHILE}(e, s)</annotation></semantics></math>，其中
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
 代表条件，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
 代表循环体。</p>
-<h2 id="p040-syntactic-categories">熟悉的语法类别与形式</h2>
-<p>抽象语法很少被明确规定；几乎总要通过阅读描述具体语法的文法来推知它。实际文法中会有许多像
-<code>exp</code>
-这样的左侧符号；它们称为非终结符号，简称非终结符。有时，非终结符恰好能告诉你语言中哪些短语重要；但如果文法主要是为帮助编译器将输入转换成抽象语法树而设计，许多非终结符就会令人厌烦或分散注意力。例如，<code>explist1</code>
-这种非终结符表示“一个或多个表达式组成、以逗号分隔的列表”，却丝毫无助于我们的理解。</p>
-<p>要理解文法结构，应当在非终结符中寻找语法类别。语法类别是一组承担共同重要作用的语法形式；例如，表达式的作用是经过求值产生一个值，也可能同时产生副作用。通常，同属一个语法类别的两个短语可以相互替换，而不影响程序形式的合法性。例如，下面这些表达式都可以放在给
-<code>p.x</code> 赋值的右侧：</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>p<span class="op">.</span>x <span class="op">+</span> <span class="dv">3</span>        p<span class="op">.</span>x <span class="op">/</span> n        p<span class="op">-&gt;</span>next        <span class="dv">2</span> <span class="op">*</span> p</span></code></pre></div>
-<p>把其中任何一个表达式赋给
-<code>p.x</code>，形式都是合法的。但如前所示，除法 <code>p.x / n</code>
-的行为可能不良，而赋值 <code>p-&gt;next</code> 和 <code>2 * p</code>
-则类型不正确。</p>
-<p>语法类别并非随意划分。任何编程语言中，至少都有四种常见类别值得寻找：</p>
+<h2
+id="p040-familiar-syntactic-categories-and-forms">熟悉的语法类别和形式</h2>
+<p>抽象语法很少被显式规定；你几乎总是要通过阅读描述具体语法的文法来推断它。实际的文法会有许多像
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi></mstyle><annotation encoding="application/x-tex">\mathit{exp}</annotation></semantics></math>
+这样的左侧符号；这些符号称为非终结符号，简称非终结符。有时，非终结符能准确地告诉你一种语言中哪些短语重要；但如果文法的设计主要是为了帮助编译器把输入转化为抽象语法树，那么许多非终结符就会令人厌烦或分心。例如，像
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi><mi>𝑙</mi><mi>𝑖</mi><mi>𝑠</mi><mi>𝑡</mi><mn>1</mn></mstyle><annotation encoding="application/x-tex">\mathit{explist1}</annotation></semantics></math>（由一个或多个表达式组成、以逗号分隔的列表）这样的非终结符，并不能增进我们的理解。</p>
+<p>要理解文法的结构，就要在非终结符中寻找语法类别。语法类别是一组有着共同重要作用的语法形式；例如，表达式的作用是被求值，产生一个值（也可能同时产生副作用）。通常，同一语法类别中的两个短语可以互换，而不影响程序的形式是否合乎规则。例如，下面任意一个表达式，都可以用于给
+<code>p.x</code> 赋值的赋值号右侧：</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>p<span class="op">.</span>x <span class="op">+</span> <span class="dv">3</span>       p<span class="op">.</span>x <span class="op">/</span> n       p<span class="op">-&gt;</span>next       <span class="dv">2</span> <span class="op">*</span> p</span></code></pre></div>
+<p>把这些表达式中任意一个的值赋给
+<code>p.x</code>，在形式上都合乎规则；但正如前面所示，除法
+<code>p.x / n</code> 的行为可能不良，而使用 <code>p-&gt;next</code> 和
+<code>2 * p</code> 的赋值则类型不正确。</p>
+<p>语法类别并不是任意划分的；在任何编程语言中，至少有四种常见类别值得寻找：</p>
 <ul>
-<li><strong>定义</strong>引入一个新事物，并赋予它名字。可以寻找定义函数、变量，也可能定义类型的形式。Impcore
-使用关键字 <code>define</code> 和 <code>val</code>
-分别标记函数定义形式和变量定义形式。</li>
-<li><strong>声明</strong>引入一个有名字的新事物，但暂不定义它，而是承诺它在别处有定义。由于可以声明的事物最终都必须有定义，应当寻找的是那些可被定义的事物的声明形式。在
-C 和 C++ 中，声明形式主要见于 <code>.h</code> 文件。Impcore
-没有声明形式；本书直到第 9 章才会使用声明形式。</li>
-<li><strong>表达式</strong>经过求值产生一个值，也可能同时产生副作用。可以寻找变量、字面值、函数应用，可能还有中缀运算符，并期待有条件形式（如
+<li><p>定义引入一个新事物，并给它一个名字。要寻找的形式包括函数定义、变量定义，也可能包括类型定义；Impcore
+用关键字 <code>define</code> 和 <code>val</code>
+分别标记函数定义形式和变量定义形式。</p></li>
+<li><p>声明引入一个有名字的新事物，但尚未定义它；声明所承诺的是，这个事物在别处有定义。由于凡是可以声明的事物最终都必须有定义，要寻找的就是那些可定义事物的声明形式。在
+C 和 C++ 中，声明形式大多出现在 <code>.h</code> 文件里。Impcore
+没有声明形式；在本书中，声明形式要到第 9 章才会用到。</p></li>
+<li><p>表达式经过求值，产生一个值，也可能同时产生副作用。要寻找的形式包括变量、字面值、函数应用，也可能有中缀运算符，最好还有条件形式（比如
 C 的三元表达式
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
 <code>?</code>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
 <code>:</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math>）。除中缀运算符外，Impcore
-拥有所有这些形式。</li>
-<li><strong>语句</strong>为产生副作用而执行，不产生值。副作用包括打印、改变变量的值或改变内存中的某个值等。可以寻找循环（<code>while</code>、<code>for</code>）、条件（<code>if</code>）、顺序执行（<code>begin</code>）；运气好的话，还能找到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math>）。除了中缀运算符之外，Impcore
+具备所有这些形式。</p></li>
+<li><p>语句为产生副作用而执行，不产生值。副作用可以包括打印、改变变量的值或改变内存中的某个值等。要寻找的形式包括循环（<code>while</code>、<code>for</code>）、条件分支（<code>if</code>）、顺序执行（<code>begin</code>），运气好的话，还会有
 <code>case</code> 或 <code>switch</code> 语句。Impcore
 实际上没有语句；它的 <code>while</code> 和 <code>if</code>
-形式都是表达式。</li>
+形式都是表达式。</p></li>
 </ul>
+<p>&lt;!– PDF 41 –&gt;</p>
 <p>Impcore
-没有语句，可能让你吃惊，但这是一种众所周知的设计选择。将循环和条件作为表达式提供，使语言成为面向表达式的语言。所有函数式语言都面向表达式；过程式语言中的
-Icon 也面向表达式（Griswold and Griswold
-1996）；具有面向对象特性的语言中，Scala 面向表达式（Odersky, Spoon, and
-Venners
-2019）。让语言面向表达式，可以略微简化语法。例如，面向表达式的语言只需要一种条件形式，而像
-C 这样的语言则同时有条件语句和条件表达式。</p>
-<p>留意那些熟悉的定义形式和表达式形式，你就准备好全面认识 Impcore
-了。</p>
-<p><em>译注：七种语言的循环对照中，原书的 Impcore
-一行末尾只有两个右括号，少了结束 while
-形式的最后一个右括号；此处照录。上文词法概述在 §1.2.1
-中有补充：分号也会结束词元。</em></p>
+没有语句，可能令你意外，但这是一种广为人知的设计选择。将循环和条件分支设计为表达式而非语句，就使语言成为面向表达式的语言。所有函数式语言都面向表达式；在过程式语言中，Icon
+面向表达式（Griswold and Griswold
+1996）；在具有面向对象特性的语言中，Scala 面向表达式（Odersky, Spoon,
+and Venners
+2019）。让语言面向表达式，能略微简化语法；例如，面向表达式的语言只需要一种条件形式，而
+C 这样的语言既有条件语句，也有条件表达式。</p>
+<p>现在，你已经知道要留意熟悉的定义形式和表达式形式，可以开始全面认识
+Impcore 了。</p>
 
 <nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="1.html" title="1 第 1 章 命令式核心">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.2.html" title="1.2 Impcore 语言">下一章 →</a></nav>
 </main></body>

@@ -9,451 +9,485 @@
 <body><main>
 <nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="1.6.html" title="1.6 解释器">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.8.html" title="1.8 扩展 Impcore">下一章 →</a></nav>
 <p class="source">原 PDF 第 79-90 页 · 原书第 55、56、57、58、59、60、61、62、63、64、65、66 页</p>
-<h1 id="p079-proofs">1.7　再论操作语义：证明</h1>
+<h1 id="p079-proofs">1.7 再论操作语义：证明</h1>
 <p>调用
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>eval</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{eval}(e,\xi,\phi,\rho)</annotation></semantics></math>
-应当返回值
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，当且仅当可以用
-§1.5 的规则证明判断
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi,\phi,\rho\rangle</annotation></semantics></math>。编程语言中的证明不算很有趣；更确切地说，它们主要在出错时才有趣。错误的证明就像程序中的缺陷，告诉你出了差错，不过错在语言设计，而非代码。正确的证明不必有趣，因为它带来确定性：它能够保证程序或编程语言确实按你的理解工作。</p>
-<h2 id="p080-theory">1.7.1　关于求值的证明：理论</h2>
-<p>关于代码求值，即 <code>eval</code> 或 <code>evaldef</code>
-调用的证明，采用推导的形式。这种证明借自形式逻辑，是一棵树，每个节点都是某条推导规则的实例；将规则的元变量代换掉，就得到规则实例。如果每次代换都一致，并且得到的推导中每个命题都成立，推导就是有效的。有效推导为根节点结论中的判断提供依据。下面几页将说明这些概念。</p>
-<h3 id="p080-writing-derivations">如何书写推导？</h3>
-<p>推导也称证明树：根包含结论，每棵子树本身也是推导。推导树的根画在底部；与单条规则一样，结论位于横线下方。叶节点位于顶部，每个叶节点都是前提中没有求值判断的规则实例，例如
-LITERAL 或 FORMALVAR（原书第 32 页）。叶节点对应 <code>eval</code>
-无需递归调用就返回结果的计算。</p>
-<p>推导树的每个节点都通过实例化一条规则、再推导其前提而获得。实例化可以不代换任何元变量，也可以代换部分或全部元变量。代换全部元变量，只留下完整环境、语法和数据，描述的就是
+应当返回值 v，当且仅当能用第 1.5 节的规则证明判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi,\phi,\rho\rangle</annotation></semantics></math>。编程语言中的证明并不怎么有趣；更准确地说，主要是在证明出错时，它们才有趣。错误的证明就像程序中的缺陷，会告诉你自己犯了错——错在语言设计，而非代码。好的证明不必有趣，因为它传达的是确定性。证明能够保证：程序或编程语言确实按你的设想工作。（译注：原式未标出终态环境的变化。一般求值可能改变全局环境或形式参数环境，参见第
+1.5 节；不能据此理解为所有求值都保持环境不变。）</p>
+<h2 id="p080-s1-7-1">1.7.1 关于求值的证明：理论</h2>
+<p>关于代码求值，也就是关于调用 <code>eval</code> 或
+<code>evaldef</code>
+的证明，采用推导的形式。这种证明形式借自形式逻辑，是一棵树，其中每个节点都是某条推导规则的实例；对规则中的元变量进行代换，就得到该规则的实例。如果每次代换都保持一致，且所得推导中的每个命题都成立，那么这个推导就是有效的。有效推导为其根节点的结论所断言的判断提供依据。接下来几页将说明这些概念。</p>
+<h3 id="p080-writing-derivations">怎样书写推导？</h3>
+<p>推导也称证明树；根节点包含结论，每棵子树也都是一个推导。书写推导树时，根节点放在底部；与单条规则一样，推导的结论位于底部的一条横线下方。叶节点位于顶部；每个叶节点都是某条推导规则的实例，该规则的前提中没有求值判断，例如
+LITERAL（字面量）规则或 FORMALVAR（形式参数变量）规则（第 32
+页）。叶节点对应于这样一次计算：<code>eval</code>
+不作递归调用就返回结果。</p>
+<p>推导树中的每个节点，都是先实例化一条规则，再推导该规则的各个前提而得到的。实例化时，可以不替换任何元变量，也可以替换部分或全部元变量。若代换替换了全部元变量，只留下完全确定的环境、语法和数据，那么它就描述了
 <code>eval</code>
-的一次具体运行。例如，在没有全局变量、函数和形式参数的上下文中对字面量
+的某一次运行。例如，假设在没有全局变量、函数和形式参数的上下文中，对字面量
 83 求值：</p>
-<pre class="text"><code>eval(mkLiteral(83),
+<pre><code>eval(mkLiteral(83),
      mkValenv(NULL, NULL), mkFunenv(NULL, NULL), mkValenv(NULL, NULL));</code></pre>
-<p>该次运行可以由 LITERAL 规则的一个实例描述，语义中的规则如下：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(LITERAL)</mtext></mrow><annotation encoding="application/x-tex">\frac{}{\langle \operatorname{LITERAL}(v),\xi,\phi,\rho\rangle\Downarrow\langle v,\xi,\phi,\rho\rangle}\quad\text{(LITERAL)}</annotation></semantics></math></p>
-<p>用 83 代换
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，用
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{\}</annotation></semantics></math>
-代换
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>，用
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{\}</annotation></semantics></math>
-代换
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>，用
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{\}</annotation></semantics></math>
-代换
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>，得到描述这次运行的实例：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>83</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>83</mn><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><annotation encoding="application/x-tex">\frac{}{\langle \operatorname{LITERAL}(83),\{\},\{\},\{\}\rangle\Downarrow\langle 83,\{\},\{\},\{\}\rangle}</annotation></semantics></math></p>
+<p>这次运行可以用 LITERAL
+规则的一个实例来描述。这条规则在语义中的写法如下：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">Literal</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\frac{}{\langle\operatorname{LITERAL}(v),\xi,\phi,\rho\rangle\Downarrow\langle v,\xi,\phi,\rho\rangle}\quad(\text{Literal}).
+</annotation></semantics></math></p>
+<p>用 83 替换 v，用 {} 替换 ξ，用 {} 替换 ϕ，并用 {} 替换
+ρ，就得到描述这次运行的实例：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>83</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>83</mn><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\frac{}{\langle\operatorname{LITERAL}(83),\{\},\{\},\{\}\rangle\Downarrow\langle83,\{\},\{\},\{\}\rangle}.
+</annotation></semantics></math></p>
 <p>LITERAL
-规则的横线上方没有前提，因此这个实例自身就是完整有效的推导。</p>
-<p>前例过于具体。实际上，不论有没有函数或变量，字面量 83 都求值为
-83，而且不会改变任何变量的值。为了证明这一点，我构造另一个 LITERAL
-实例，只代换
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，保留规则中的
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>83</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>83</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><annotation encoding="application/x-tex">\frac{}{\langle \operatorname{LITERAL}(83),\xi,\phi,\rho\rangle\Downarrow\langle 83,\xi,\phi,\rho\rangle}</annotation></semantics></math></p>
-<p>这个实例同样是完整有效的推导，描述字面量 83
-在任意可能环境中的求值。</p>
-<p>完整推导树以一条规则结束，但如果像 APPLY
-规则一样，横线上方有求值判断，就必须分别推导这些作为前提的判断。完整推导遵循以下模式：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Derivation</mtext><mo>=</mo><mfrac><mrow><mtable><mtr><mtd columnalign="center"><mtext mathvariant="normal">Derivation of</mtext></mtd></mtr><mtr><mtd columnalign="center"><mtext mathvariant="normal">first premise</mtext></mtd></mtr></mtable><mspace width="1.0em"></mspace><mi>⋯</mi><mspace width="1.0em"></mspace><mtable><mtr><mtd columnalign="center"><mtext mathvariant="normal">Derivation of</mtext></mtd></mtr><mtr><mtd columnalign="center"><mtext mathvariant="normal">last premise</mtext></mtd></mtr></mtable></mrow><mtext mathvariant="normal">Conclusion</mtext></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">\text{Derivation}=\frac{\begin{matrix}\text{Derivation of}\\\text{first premise}\end{matrix}\quad\cdots\quad\begin{matrix}\text{Derivation of}\\\text{last premise}\end{matrix}}{\text{Conclusion}}.</annotation></semantics></math></p>
-<p>图中 Derivation 表示推导，first/last premise
-分别表示首个、末个前提，Conclusion
-表示结论。这个模式假定每个前提都由推导证明。实际上，只有求值判断通过推导证明。其他前提，例如
+规则的横线上方没有前提，因此这个实例本身就是一个完整、有效的推导。</p>
+<p>上面的例子太具体了。实际上，无论有没有函数或变量，字面量 83 都求值为
+83，而且求值不会改变任何变量的值。为了证明这一点，我构造 LITERAL
+的另一个实例，只替换 v，保留规则中原样写出的 ξ、ϕ 和 ρ：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>83</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>83</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\frac{}{\langle\operatorname{LITERAL}(83),\xi,\phi,\rho\rangle\Downarrow\langle83,\xi,\phi,\rho\rangle}.
+</annotation></semantics></math></p>
+<p>这个实例也是一个完整、有效的推导，它描述了在任意可能的环境中对字面量
+83 求值的过程。</p>
+<p>完整的推导树以一条规则结束，但如果这条规则的横线上方有求值判断，例如
+APPLY
+系列规则，那么这些判断，也就是前提，也必须各自得到推导。完整推导遵循下面的模式：</p>
+<figure>
+<a href="../assets/1.7-iso-schema.png"><img src="../assets/1.7-iso-schema.png" class="original"
+alt="完整推导的模式：第一个至最后一个前提的推导位于结论上方" /></a>
+<figcaption
+aria-hidden="true">完整推导的模式：第一个至最后一个前提的推导位于结论上方</figcaption>
+</figure>
+<p>这个模式假定每个前提都有推导作为依据。实际上，只有求值判断才能用推导来论证。其他前提，例如
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho</annotation></semantics></math>
 或
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">\rho(x)=3</annotation></semantics></math>，要依据对
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
-已知的信息证明。</p>
-<p>作为多节点推导树的例子，下面描述 <code>(+ (* x x) (* y y))</code>
-的求值，它计算两个数的平方和。求值环境
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
-将 <code>x</code> 绑定到 3，将 <code>y</code> 绑定到
-4。这棵树很宽，甚至伸入页边。</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mfrac><mrow><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>3</mn></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>3</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">FORMALVAR</mtext><mspace width="1.0em"></mspace><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>3</mn></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>3</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">FORMALVAR</mtext></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>*</mo><mo>,</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>9</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">APPLYMUL</mtext><mspace width="1.0em"></mspace><mi>⋯</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>+</mo><mo>,</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>*</mo><mo>,</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>*</mo><mo>,</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>y</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>y</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>25</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">APPLYADD</mtext></mrow><annotation encoding="application/x-tex">\frac{\frac{\frac{x\in\operatorname{dom}\rho\quad\rho(x)=3}{\langle \operatorname{VAR}(x),\xi,\phi,\rho\rangle\Downarrow\langle 3,\xi,\phi,\rho\rangle}\;\text{FORMALVAR}\quad\frac{x\in\operatorname{dom}\rho\quad\rho(x)=3}{\langle \operatorname{VAR}(x),\xi,\phi,\rho\rangle\Downarrow\langle 3,\xi,\phi,\rho\rangle}\;\text{FORMALVAR}}{\langle \operatorname{APPLY}(*, \operatorname{VAR}(x), \operatorname{VAR}(x)),\xi,\phi,\rho\rangle\Downarrow\langle 9,\xi,\phi,\rho\rangle}\;\text{APPLYMUL}\quad\cdots}{\langle \operatorname{APPLY}(+, \operatorname{APPLY}(*, \operatorname{VAR}(x), \operatorname{VAR}(x)), \operatorname{APPLY}(*, \operatorname{VAR}(y), \operatorname{VAR}(y))),\xi,\phi,\rho\rangle\Downarrow\langle 25,\xi,\phi,\rho\rangle}\quad\text{APPLYADD}</annotation></semantics></math></p>
-<p>每个节点都标有对应规则名：FORMALVAR
-表示形式参数取值，APPLYMUL、APPLYADD
-分别表示乘法、加法原语应用。推导树占用很多空间，因此省略了证明以下判断的子树：</p>
-<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>*</mo><mo>,</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>y</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>y</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>16</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle \operatorname{APPLY}(*, \operatorname{VAR}(y), \operatorname{VAR}(y)),\xi,\phi,\rho\rangle\Downarrow\langle 16,\xi,\phi,\rho\rangle</annotation></semantics></math>.</p>
-<p>推导树会变得很大，为了放入较小空间，我们常会灵活处理记法。例如，可用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">\rho(x)=3</annotation></semantics></math>，要根据我们已知的
+x 和 ρ 的性质来论证。（上图中 Derivation 表示“推导”，Derivation of first
+premise 和 Derivation of last premise
+分别表示“第一个前提的推导”和“最后一个前提的推导”，Conclusion
+表示“结论”。）</p>
+<p>作为包含多个节点的推导树的例子，我来描述
+<code>(+ (* x x) (* y y))</code>
+的求值过程；它计算两个数的平方和。这棵树很宽，会伸到页边。求值所在的环境
+ρ 将 x 绑定到 3，将 y 绑定到 4。</p>
+<figure>
+<a href="../assets/1.7-iso-abstract-tree.png"><img src="../assets/1.7-iso-abstract-tree.png" class="original"
+alt="使用抽象语法的平方和推导，省略了 y 对应的子树" /></a>
+<figcaption aria-hidden="true">使用抽象语法的平方和推导，省略了 y
+对应的子树</figcaption>
+</figure>
+<p>每个节点都标出了它对应的规则名。FORMALVAR
+表示形式参数变量规则，APPLYMUL 和 APPLYADD
+分别表示乘法和加法原语的应用规则。推导树很占地方，所以我省略了证明下列判断的子树：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>*</mo><mo>,</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>y</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>y</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>16</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\langle\operatorname{APPLY}(*,\operatorname{VAR}(y),\operatorname{VAR}(y)),\xi,\phi,\rho\rangle\Downarrow\langle16,\xi,\phi,\rho\rangle.
+</annotation></semantics></math></p>
+<p>推导树可能很大，为了把它们放进较小的空间，我们经常放宽记号的写法。例如，可以用
 <code>(* y y)</code> 这样的具体语法，代替
 <code>APPLY(*, VAR(y), VAR(y))</code>
-这样的抽象语法。这样更易读，但每个节点都是语义规则实例这一点就不那么明显：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mfrac><mrow><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>3</mn></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="monospace">𝚡</mtext><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>3</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">FORMALVAR</mtext><mspace width="1.0em"></mspace><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>3</mn></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="monospace">𝚡</mtext><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>3</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">FORMALVAR</mtext></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="monospace">(* 𝚡 𝚡)</mtext><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>9</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">APPLYMUL</mtext><mspace width="1.0em"></mspace><mi>⋯</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="monospace">(+ (* 𝚡 𝚡) (* 𝚢 𝚢))</mtext><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>25</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">APPLYADD</mtext></mrow><annotation encoding="application/x-tex">\frac{\frac{\frac{x\in\operatorname{dom}\rho\quad\rho(x)=3}{\langle \texttt{x},\xi,\phi,\rho\rangle\Downarrow\langle 3,\xi,\phi,\rho\rangle}\;\text{FORMALVAR}\quad\frac{x\in\operatorname{dom}\rho\quad\rho(x)=3}{\langle \texttt{x},\xi,\phi,\rho\rangle\Downarrow\langle 3,\xi,\phi,\rho\rangle}\;\text{FORMALVAR}}{\langle \texttt{(* x x)},\xi,\phi,\rho\rangle\Downarrow\langle 9,\xi,\phi,\rho\rangle}\;\text{APPLYMUL}\quad\cdots}{\langle \texttt{(+ (* x x) (* y y))},\xi,\phi,\rho\rangle\Downarrow\langle 25,\xi,\phi,\rho\rangle}\quad\text{APPLYADD}</annotation></semantics></math></p>
-<p>即使缩小字号、不标节点名，完整推导树仍会伸入页边更多：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><mfrac><mrow><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>3</mn></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="monospace">𝚡</mtext><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>3</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>3</mn></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="monospace">𝚡</mtext><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>3</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="monospace">(* 𝚡 𝚡)</mtext><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>9</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mfrac><mrow><mfrac><mrow><mi>y</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>y</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>4</mn></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="monospace">𝚢</mtext><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>4</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mfrac><mrow><mi>y</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>y</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>4</mn></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="monospace">𝚢</mtext><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>4</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="monospace">(* 𝚢 𝚢)</mtext><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>16</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="monospace">(+ (* 𝚡 𝚡) (* 𝚢 𝚢))</mtext><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>25</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><annotation encoding="application/x-tex">\frac{\frac{\frac{x\in\operatorname{dom}\rho\quad\rho(x)=3}{\langle \texttt{x},\xi,\phi,\rho\rangle\Downarrow\langle 3,\xi,\phi,\rho\rangle}\quad\frac{x\in\operatorname{dom}\rho\quad\rho(x)=3}{\langle \texttt{x},\xi,\phi,\rho\rangle\Downarrow\langle 3,\xi,\phi,\rho\rangle}}{\langle \texttt{(* x x)},\xi,\phi,\rho\rangle\Downarrow\langle 9,\xi,\phi,\rho\rangle}\quad\frac{\frac{y\in\operatorname{dom}\rho\quad\rho(y)=4}{\langle \texttt{y},\xi,\phi,\rho\rangle\Downarrow\langle 4,\xi,\phi,\rho\rangle}\quad\frac{y\in\operatorname{dom}\rho\quad\rho(y)=4}{\langle \texttt{y},\xi,\phi,\rho\rangle\Downarrow\langle 4,\xi,\phi,\rho\rangle}}{\langle \texttt{(* y y)},\xi,\phi,\rho\rangle\Downarrow\langle 16,\xi,\phi,\rho\rangle}}{\langle \texttt{(+ (* x x) (* y y))},\xi,\phi,\rho\rangle\Downarrow\langle 25,\xi,\phi,\rho\rangle}</annotation></semantics></math></p>
+这样的抽象语法。这样写更容易理解，但每个节点都是语义规则实例这一点就不那么明显了：</p>
+<figure>
+<a href="../assets/1.7-iso-concrete-tree-wide.png"><img src="../assets/1.7-iso-concrete-tree-wide.png" class="original"
+alt="使用具体语法的平方和推导，省略了 y 对应的子树" /></a>
+<figcaption aria-hidden="true">使用具体语法的平方和推导，省略了 y
+对应的子树</figcaption>
+</figure>
+<p>即使缩小字号，并且不标注节点，完整推导树仍会伸入页边更远：</p>
+<figure>
+<a href="../assets/1.7-iso-full-tree.png"><img src="../assets/1.7-iso-full-tree.png" class="original"
+alt="没有规则名标注的完整平方和推导" /></a>
+<figcaption
+aria-hidden="true">没有规则名标注的完整平方和推导</figcaption>
+</figure>
 <h3 id="p081-valid-derivation">什么是有效推导？</h3>
-<p>如果每个节点都由规则实例化而来，每个前提都有依据，无论依据是有效子推导还是其他证明，推导就是有效的。为了说明有效性，可以为根部实例化的规则命名。推导
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
-是以规则
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
-的应用结束的有效推导，当且仅当以下条件全部成立：</p>
+<p>如果推导中的每个节点都由某条规则实例化而来，且每个前提都有依据（来自有效的子推导，或其他论证），那么这个推导就是有效的。为了说明有效性，最好给根节点所实例化的规则取个名字。当以下条件全部成立时，推导
+D 就是一个以规则 R 的应用结束的有效推导：</p>
 <ul>
-<li><p>推导通过代换
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
-的元变量获得。代换必须符合元变量的用途：只能用形式合法的表达式代换
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>，用值代换
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，用合法环境代换
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>，依此类推。用于代换的对象必须形式合法，但无需完全具体化，本身仍可包含元变量。例如，可以用
+<li><p>推导是通过对 R
+中的元变量进行代换而得到的。代换必须符合元变量的含义：只能用良构表达式替换
+e，用值替换 v，用良构环境替换
+ρ，依此类推。用于替换的对象虽然必须良构，却不必完全确定：替换某个元变量的对象本身也可以包含元变量。例如，可以用
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{IF}(e_1,e_2,e_3)</annotation></semantics></math>
-代换
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>。</p></li>
-<li><p>规则
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
-的横线上方可能包含作为前提的求值判断。代换后，每个这样的前提都必须由各自的推导证明。</p></li>
-<li><p>代换后，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
-的其他前提也都必须得到证明。非求值判断的前提通常依据集合论、算术或假设来证明。</p></li>
+替换 e。</p></li>
+<li><p>规则 R
+的横线上方可能含有作为前提的求值判断。代换后，每个这样的前提都必须有自己的推导作为依据。</p></li>
+<li><p>代换后，规则 R
+中的每个其他前提也都必须得到论证。不是求值判断的前提，通常用集合论、算术或已有假设来论证。</p></li>
 </ul>
-<p>例如，如果 <code>n</code> 是形式参数，对 <code>(set n 0)</code>
-求值会将 <code>n</code> 设为零并返回零。我要推导下面的判断：</p>
-<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo>,</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>0</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>n</mi><mo>↦</mo><mn>0</mn><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle \operatorname{SET}(n,\operatorname{LITERAL}(0)),\xi,\phi,\rho\rangle\Downarrow\langle 0,\xi,\phi,\rho\{n\mapsto0\}\rangle</annotation></semantics></math>.</p>
-<p>目标判断由以 FORMALASSIGN 结束的推导
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
-证明。规则重列如下：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(FORMALASSIGN)</mtext></mrow><annotation encoding="application/x-tex">\frac{x\in\operatorname{dom}\rho\quad \langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle}{\langle \operatorname{SET}(x,e),\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\{x\mapsto v\}\rangle}\quad\text{(FORMALASSIGN)}</annotation></semantics></math></p>
-<p>为使 FORMALASSIGN 的结论匹配目标，用 <code>n</code> 代换
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>，用
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{LITERAL}(0)</annotation></semantics></math>
-代换
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>，用
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
-代换
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\xi&#39;</annotation></semantics></math>，用
-0 代换
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>，用
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
-代换
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\rho&#39;</annotation></semantics></math>。代换后，尚未完成的推导如下：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><mi>n</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>0</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo>,</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>0</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>n</mi><mo>↦</mo><mn>0</mn><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><annotation encoding="application/x-tex">\frac{n\in\operatorname{dom}\rho\quad\langle \operatorname{LITERAL}(0),\xi,\phi,\rho\rangle\Downarrow\langle 0,\xi,\phi,\rho\rangle}{\langle \operatorname{SET}(n,\operatorname{LITERAL}(0)),\xi,\phi,\rho\rangle\Downarrow\langle 0,\xi,\phi,\rho\{n\mapsto0\}\rangle}</annotation></semantics></math></p>
-<p>为了完成推导，再用新推导
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>1</mn></msub><annotation encoding="application/x-tex">D_1</annotation></semantics></math>
-证明判断
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>0</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle \operatorname{LITERAL}(0),\xi,\phi,\rho\rangle\Downarrow\langle 0,\xi,\phi,\rho\rangle</annotation></semantics></math>。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>1</mn></msub><annotation encoding="application/x-tex">D_1</annotation></semantics></math>
-以 LITERAL 结束；构造
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>1</mn></msub><annotation encoding="application/x-tex">D_1</annotation></semantics></math>
-时，将该规则中的
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
-代换为 0。LITERAL 没有前提，因此代换后就完成了
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>1</mn></msub><annotation encoding="application/x-tex">D_1</annotation></semantics></math>：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mn>1</mn></msub><mo>=</mo><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>0</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">D_1=\frac{}{\langle \operatorname{LITERAL}(0),\xi,\phi,\rho\rangle\Downarrow\langle 0,\xi,\phi,\rho\rangle}.</annotation></semantics></math></p>
-<p>将
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>1</mn></msub><annotation encoding="application/x-tex">D_1</annotation></semantics></math>
-填入先前的推导，就完成了
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mrow><mi>n</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mstyle displaystyle="true"><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>0</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac></mstyle></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo>,</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>0</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>n</mi><mo>↦</mo><mn>0</mn><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">D=\frac{n\in\operatorname{dom}\rho\quad\dfrac{}{\langle \operatorname{LITERAL}(0),\xi,\phi,\rho\rangle\Downarrow\langle 0,\xi,\phi,\rho\rangle}}{\langle \operatorname{SET}(n,\operatorname{LITERAL}(0)),\xi,\phi,\rho\rangle\Downarrow\langle 0,\xi,\phi,\rho\{n\mapsto0\}\rangle}.</annotation></semantics></math></p>
-<p>要使
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
-有效，还须证明前提
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">n\in\operatorname{dom}\rho</annotation></semantics></math>。它由假设成立：<code>n</code>
-是形式参数，恰好就是
+<p>例如，如果 n 是一个形式参数，那么对 <code>(set n 0)</code> 求值会把 n
+设为零，并返回零。我想推导下面的判断：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo>,</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>0</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>n</mi><mo>↦</mo><mn>0</mn><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\langle\operatorname{SET}(n,\operatorname{LITERAL}(0)),\xi,\phi,\rho\rangle\Downarrow\langle0,\xi,\phi,\rho\{n\mapsto0\}\rangle.
+</annotation></semantics></math></p>
+<p>这个目标判断由一个以 FORMALASSIGN（形式参数赋值）规则结束的推导 D
+来证明。这里重列这条规则：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><msup><mi>ξ</mi><mi>′</mi></msup><mo>,</mo><mi>ϕ</mi><mo>,</mo><msup><mi>ρ</mi><mi>′</mi></msup><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><msup><mi>ξ</mi><mi>′</mi></msup><mo>,</mo><mi>ϕ</mi><mo>,</mo><msup><mi>ρ</mi><mi>′</mi></msup><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">FormalAssign</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\frac{x\in\operatorname{dom}\rho\qquad\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi^{\prime},\phi,\rho^{\prime}\rangle}{\langle\operatorname{SET}(x,e),\xi,\phi,\rho\rangle\Downarrow\langle v,\xi^{\prime},\phi,\rho^{\prime}\{x\mapsto v\}\rangle}\quad(\text{FormalAssign}).
+</annotation></semantics></math></p>
+<p>为了使 FORMALASSIGN 的结论与目标匹配，我用 n 替换 x，用
+<code>LITERAL(0)</code> 替换 e，用 ξ 替换 ξ′，用 0 替换 v，用 ρ 替换
+ρ′。代换后，尚未完成的推导如下：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>n</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">⟨</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>0</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo>,</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>0</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="prefix">{</mo><mi>n</mi><mo>↦</mo><mn>0</mn><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\frac{n\in\operatorname{dom}\rho\qquad\langle\operatorname{LITERAL}(0),\xi,\phi,\rho\rangle\Downarrow\langle0,\xi,\phi,\rho\rangle}{\langle\operatorname{SET}(n,\operatorname{LITERAL}(0)),\xi,\phi,\rho\rangle\Downarrow\langle0,\xi,\phi,\rho\{n\mapsto0\}\rangle}.
+</annotation></semantics></math></p>
+<p>为了完成这个推导，我用一个新推导
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mstyle mathvariant="script"><mi>𝒟</mi></mstyle><mn>1</mn></msub><annotation encoding="application/x-tex">\mathcal D_1</annotation></semantics></math>
+来推导判断
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>0</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle\operatorname{LITERAL}(0),\xi,\phi,\rho\rangle\Downarrow\langle0,\xi,\phi,\rho\rangle</annotation></semantics></math>。推导
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mstyle mathvariant="script"><mi>𝒟</mi></mstyle><mn>1</mn></msub><annotation encoding="application/x-tex">\mathcal D_1</annotation></semantics></math>
+以 LITERAL 规则结束；构造
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mstyle mathvariant="script"><mi>𝒟</mi></mstyle><mn>1</mn></msub><annotation encoding="application/x-tex">\mathcal D_1</annotation></semantics></math>
+时，我用 0 替换 LITERAL 规则中的 v。LITERAL
+规则没有前提，因此这次代换就完成了
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mstyle mathvariant="script"><mi>𝒟</mi></mstyle><mn>1</mn></msub><annotation encoding="application/x-tex">\mathcal D_1</annotation></semantics></math>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mstyle mathvariant="script"><mi>𝒟</mi></mstyle><mn>1</mn></msub><mo>=</mo><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mn>0</mn><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\mathcal D_1=\frac{}{\langle\operatorname{LITERAL}(0),\xi,\phi,\rho\rangle\Downarrow\langle0,\xi,\phi,\rho\rangle}.
+</annotation></semantics></math></p>
+<p>把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mstyle mathvariant="script"><mi>𝒟</mi></mstyle><mn>1</mn></msub><annotation encoding="application/x-tex">\mathcal D_1</annotation></semantics></math>
+放入前面未完成的推导，就完成了 D：</p>
+<figure>
+<a href="../assets/1.7-iso-set-proof.png"><img src="../assets/1.7-iso-set-proof.png" class="original"
+alt="把形式参数 n 设为零的完整两层推导 D" /></a>
+<figcaption aria-hidden="true">把形式参数 n 设为零的完整两层推导
+D</figcaption>
+</figure>
+<p>要使推导 D 有效，还必须证明前提
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">n\in\operatorname{dom}\rho</annotation></semantics></math>。根据假设，它成立：n
+是形式参数，而这正是
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">n\in\operatorname{dom}\rho</annotation></semantics></math>
 的含义。</p>
-<h3 id="p082-constructing-derivations">如何构造有效推导？</h3>
-<p>一致地代换每个元变量，为每个求值前提构造有效推导，并证明其他前提，就得到有效推导。但如何知道该代换成什么？有一个算法，它与
-<code>eval</code> 解释代码的算法相同。这不奇怪，每棵推导树都与一次
-<code>eval</code> 调用密切相关：推导以数据结构的形式表达了
-<code>eval</code> 解释代码的步骤。</p>
-<p>构造推导从初始状态开始，也就是求值判断的左侧。通常已知部分或全部语法，也可能知道环境的某些信息。算法如下：</p>
+<h3 id="p082-constructing-derivations">怎样构造有效推导？</h3>
+<p>如果对每个元变量都作一致的代换，用有效推导替换每个求值前提，并且能够证明其他前提，那么推导就是有效的。但怎样知道该用什么来代换呢？有一个算法，它与
+<code>eval</code>
+中用于解释代码的算法相同。这并不奇怪：每棵推导树都与某次
+<code>eval</code> 的应用紧密相关。推导把 <code>eval</code>
+解释代码时经历的步骤表示在一个数据结构中。</p>
+<p>构造推导时，我们从初始状态，也就是求值判断的左侧出发。通常，我们知道部分或全部语法，也可能知道环境的一些情况。算法如下：</p>
 <ol type="1">
-<li><p>寻找结论与目标左侧匹配的规则
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>。“匹配”是指：代换
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
-结论中的元变量后，可以得到我们关心的左侧。例如，上面 SET
-表达式的推导中，只有 FORMALASSIGN 和 GLOBALASSIGN 两条规则能以 SET
-表达式为结论。</p>
-<p>在 Impcore 解释器中，“寻找规则”对应 <code>eval</code> 的主
-<code>switch</code> 语句（片段 48b），通过 <code>e-&gt;alt</code>
-确定可能适用的规则。</p></li>
-<li><p>对
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
-进行代换，使结论左侧等于目标初始状态。然后检查
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
-的各个前提。</p></li>
-<li><p>如果前提不涉及求值判断，检查能否证明它。可以就继续构造；不可以就尝试其他规则。</p>
-<p>在解释器中，可证明性对应运行时数据检查。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ξ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\xi</annotation></semantics></math>
+<li><p>找到一条规则
+R，使其结论与我们关心的左侧匹配。这里的“匹配”是指：对 R
+的结论中的元变量进行代换，就能得到我们关心的左侧。例如，在上面 SET
+表达式的推导中，只有两条规则的结论能含有 SET 表达式：FORMALASSIGN 和
+GLOBALASSIGN（全局变量赋值）。</p>
+<p>在 Impcore 解释器中，“寻找规则”这一步对应于函数 <code>eval</code>
+中的主 <code>switch</code> 语句（片段 48b）。它通过查看
+<code>e-&gt;alt</code> 来确定可能使用的规则。</p></li>
+<li><p>在 R 中作代换，使结论的左侧等于所关心的初始状态。然后查看 R
+的每个前提。</p></li>
+<li><p>如果某个前提不涉及求值判断，就看它是否可证。若可证，继续构造推导；否则，尝试另一条规则。</p>
+<p>在解释器中，可证性对应于对运行时数据的检查。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ξ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\xi</annotation></semantics></math>
 或
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\notin\operatorname{dom}\rho</annotation></semantics></math>
-等前提通过 <code>isvalbound</code>
-检查，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>≠</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">v_1\ne0</annotation></semantics></math>
+这样的前提通过调用 <code>isvalbound</code>
+来检查；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>≠</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">v_1\ne0</annotation></semantics></math>
 或
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">v_1=0</annotation></semantics></math>
-等前提则通过将运行时值与 0 比较来检查。</p></li>
-<li><p>如果前提涉及求值判断，就从右侧开始，递归构造该判断的推导。在
-Impcore 解释器中，递归构造推导对应递归调用 <code>eval</code>。</p></li>
+这样的前提，则通过把运行时值与 0 比较来检查。</p></li>
+<li><p>如果某个前提确实涉及求值判断，就从右侧开始，递归构造该判断的推导。在
+Impcore 解释器中，递归构造推导对应于递归调用
+<code>eval</code>。（译注：原书此处写作“右侧”；按前述从初始状态构造推导的流程，应从判断的左侧开始。）</p></li>
 </ol>
-<p>这个算法最终决定求值判断右侧需要代换成什么。图 1.7 展示了一个例子：在
-<code>n</code> 为 7 的环境中，为 <code>(set n (+ n 1))</code>
-构造推导。图中是一连串快照，每幅图用黑色表示已构造部分，用灰色表示尚未构造部分。推导从表达式
-<code>(set n (+ n 1))</code> 和满足
+<p>这个算法最终会确定：求值判断的右侧需要作怎样的代换。图 1.7
+给出了一个例子：在 n 为 7 的环境中，为 <code>(set n (+ n 1))</code>
+构造推导。图 1.7
+展示了一系列快照；每张快照都用黑色表示已经构造好的部分，用灰色表示尚未构造的部分。推导从表达式
+<code>(set n (+ n 1))</code> 以及满足
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">\rho(n)=8</annotation></semantics></math>
-的环境
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
-开始。（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
-不参与变化，因而为节省空间而省略。）每步填入一些内容：先检查
+的环境 ρ 开始。（译注：原书此处写作 ρ(n) = 8，与本段前文及图中从 7 求得
+8 的过程不一致；初始环境应满足 ρ(n) = 7。）ξ 和 ϕ
+不参与此计算，自身也不改变，因此为节省空间而省略。每一步都会补出一些内容：先检查
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">n\in\operatorname{dom}\rho</annotation></semantics></math>，再对
 <code>(+ n 1)</code>
-求值，依此继续。这幅图提示我们：推导是一种数据结构，是时间中的计算在空间中的表示。每个推导都是如此。</p>
-<figure>
-<img src="../assets/ch1-figure-1-7.png" alt="Figure 1.7 / 图 1.7" />
-<figcaption aria-hidden="true">Figure 1.7 / 图 1.7</figcaption>
-</figure>
-<p><strong>图 1.7：推导的构造，省略不变的 ξ 和
-ϕ。</strong>先从上到下读左列，再从上到下读右列；黑色为已确定部分，灰色为尚待构造部分。图中最终从
-n 为 7 得到结果 8，并将 n 绑定为 8。</p>
-<h3 id="p083-using-derivations">推导可以用来做什么？</h3>
-<p>知道环境的某些信息后，就可以用推导树回答关于表达式和定义求值的问题，例如原书第
+求值，依此类推。这张示意图应当能让你看出：推导是一个数据结构，它以空间形式表示了按时间展开的计算。每个推导都是如此。</p>
+<h3 id="p083-using-derivations">推导能用来做什么？</h3>
+<p>如果知道环境的一些情况，我们就能用推导树回答关于表达式和定义求值的问题。第
 77 页练习 12
-的表达式求值。这样应用语言语义，称为语言的理论。如果能证明关于推导的事实，就能回答更有趣的问题。例如，Impcore
-中 <code>(if x x 0)</code> 总与 <code>x</code> 等价，见原书第 77 页练习
-13。计算是随时间发生的一连串事件，证明计算的事实可能很困难。但每个终止计算都可由推导描述，而推导只是数据结构，证明数据结构的事实容易得多。关于推导的推理称为元理论。</p>
-<h2 id="p083-metatheory">1.7.2　关于推导的证明：元理论</h2>
-<p>如果已经确定想研究元理论，很快就需要另一本书。本书只展示元理论能做些什么，帮助你决定是否深入学习。</p>
-<p>元理论能够判断如下断言是否成立：在任何 Impcore 程序中，可以将
-<code>(+ x 0)</code> 替换为
-<code>x</code>，且不改变程序的任何输出。编译器作者可能据此设计提升性能的“优化”，所以这个断言很重要。创建优化时，必须确定它不会改变任何程序的含义，元理论证明可以提供这种确定性。</p>
-<p>对于会对 <code>(+ x 0)</code>
-求值的程序，能证明什么？若存在推导，就会包含如下形式的判断：</p>
-<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="monospace">(+ 𝚡 𝟶)</mtext><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle \texttt{(+ x 0)},\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle</annotation></semantics></math>.</p>
-<p>该判断是某个子推导的根。子推导必须使用结论左侧允许出现 <code>+</code>
+中表达式的求值就是一个例子。这样运用语言语义，称为这门语言的理论。不过，如果证明的是关于推导的事实，就能回答有趣得多的问题。例如，在
+Impcore 中，表达式 <code>(if x x 0)</code> 总是与 x 等价（第 77 页练习
+13）。计算是按时间发生的一系列事件，因此，证明关于计算的事实可能很困难。但如果每次终止的计算都有一个推导来描述，而推导只是一种数据结构，那么证明关于数据结构的事实就容易多了。对推导进行推理，称为元理论。</p>
+<h2 id="p083-s1-7-2">1.7.2 关于推导的证明：元理论</h2>
+<p>如果你已经确定要研究元理论，那么很快就需要另找一本书。本书只是提示元理论能做些什么，帮助你决定是否要深入学习。</p>
+<figure>
+<a href="../assets/1.7-iso-figure-1-7.png"><img src="../assets/1.7-iso-figure-1-7.png" class="original"
+alt="图 1.7：构造 (set n (+ n 1)) 的推导的九张快照" /></a>
+<figcaption aria-hidden="true">图 1.7：构造 (set n (+ n 1))
+的推导的九张快照</figcaption>
+</figure>
+<p>图 1.7：一个推导的构造过程（省略了不变的 ξ 和
+ϕ）。图解：按左列从上到下，再按右列从上到下阅读；黑色部分逐步补全，先确定
+n 有绑定，再由 n 的值 7 与字面量 1 求出和 8，最后把 n 更新为 8，并返回
+8。</p>
+<p>元理论可以判断下面这样的断言是否成立：在任意 Impcore
+程序中，都可以把表达式 <code>(+ x 0)</code> 替换为
+x，而不改变程序的任何输出。这个断言对编译器作者可能很重要，因为他们可以据此设计一种提升性能的“优化”。要进行优化，就必须确定它不会改变任何程序的含义。元理论证明能够提供这种确定性。</p>
+<p>对于一个会对 <code>(+ x 0)</code>
+求值的程序，我们能证明些什么？如果存在推导，其中就会含有一个如下形式的判断：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mtext mathvariant="monospace">(+ 𝚡 𝟶)</mtext><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><msup><mi>ξ</mi><mi>′</mi></msup><mo>,</mo><mi>ϕ</mi><mo>,</mo><msup><mi>ρ</mi><mi>′</mi></msup><mo stretchy="false" form="postfix">⟩</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\langle\texttt{(+ x 0)},\xi,\phi,\rho\rangle\Downarrow\langle v,\xi^{\prime},\phi,\rho^{\prime}\rangle.
+</annotation></semantics></math></p>
+<p>这个判断会是某个子推导的根。该子推导必须应用一条允许在结论左侧出现 +
 原语应用的规则。因此，与片段 48b
-的解释器代码一样，证明必须考虑结论可能包含 <code>APPLY(+, ...)</code>
-的推导规则。</p>
-<p>§1.5.6 有两条这样的规则：APPLYUSER 和
-APPLYADD。而这个断言是假的！如果
+中的解释器代码一样，证明也必须考察结论中可能含有
+<code>APPLY(+, . . .)</code> 的推导规则。</p>
+<p>第 1.5.6 节中有两条这样的规则：APPLYUSER（应用用户定义的函数）和
+APPLYADD（应用加法原语）。然而，这个断言是错的！如果
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mo>+</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\phi(+)</annotation></semantics></math>
-指向用户定义函数，就会使用 APPLYUSER，此时把 <code>(+ x 0)</code> 替换为
-<code>x</code> 并不安全。演示如下：</p>
-<ol start="60" type="1">
-<li>⟨terrifying transcript 60⟩ ≡</li>
-</ol>
-<pre class="text"><code>-&gt; (define + (x y) y)              ; no sane person would do this
+指向一个用户定义的函数，就会使用 APPLYUSER 规则，此时把
+<code>(+ x 0)</code> 替换成 x 并不安全。演示如下：</p>
+<p><strong>60. ⟨terrifying transcript
+60⟩≡</strong>（“可怕的交互记录”；注释意为“正常人都不会这样做”。）</p>
+<pre><code>-&gt; (define + (x y) y)           ; no sane person would do this
 -&gt; (define addzero (x) (+ x 0))
 -&gt; (addzero 99)
 0
 -&gt; (define addzero2 (x) x)
 -&gt; (addzero2 99)
 99</code></pre>
-<p>片段名表示“可怕的交互记录”；注释表示“头脑清醒的人不会这么做”。</p>
-<p>编译器作者若要把某处 <code>(+ x 0)</code> 替换为
-<code>x</code>，必须先证明：求值该表达式时的环境
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
-绝不会将 <code>+</code>
-绑定到用户定义函数。（编译器通常有大量用于证明环境相关事实的基础设施，但这超出本书范围。）</p>
-<p>证明关于推导的事实就是元理论。元理论可以证明以下性质：</p>
+<p>如果编译器作者想把某处 <code>(+ x 0)</code> 替换为
+x，就必须先证明：对 <code>(+ x 0)</code> 求值时的环境 ϕ 绝不会把 +
+绑定到用户定义的函数。（编译器通常包含大量用于证明环境性质的基础设施，不过这些设施超出了本书的范围。）</p>
+<p>证明关于推导的事实，就是元理论。元理论能让你证明以下性质：</p>
 <ul>
-<li><code>(if x x 0)</code> 与 <code>x</code> 等价（练习 13）。</li>
-<li><code>while</code> 循环若求值终止，其值为零（练习 23）。</li>
-<li>表达式求值不能创建新变量（练习 24）。</li>
-<li>Impcore
-中，同一上下文中的表达式求值总产生相同结果；支持并行执行的语言则不一定如此（练习
-27）。</li>
-<li>Impcore 程序可以用可变环境的栈来求值，就像 §1.6 的实现一样（练习
-29）。</li>
+<li><p>表达式 <code>(if x x 0)</code> 与 x 等价（练习 13）。</p></li>
+<li><p>如果 <code>while</code> 循环的求值终止，其值就是零（练习
+23）。</p></li>
+<li><p>对表达式求值不能创建新变量（练习 24）。</p></li>
+<li><p>在 Impcore
+中，在相同上下文中对表达式求值，总会得到相同的结果；支持并行执行的语言则不具备这一性质（练习
+27）。</p></li>
+<li><p>可以用一个由可变环境组成的栈来对 Impcore 程序求值，第 1.6
+节的实现正是这样做的（练习 29）。</p></li>
 </ul>
-<p>这些结果很有用，但要证明其中一个，就需要冗长、详细的证明。</p>
-<h2 id="p085-metatheoretic-proof">1.7.3　如何尝试元理论证明</h2>
-<p>元理论证明对有效推导的结构进行归纳。推导是一棵树，因此可以假设归纳假设对任意真子树成立。也可以按推导树的高度归纳，证明元定理。</p>
-<p>有效推导可以用任何规则结束，所以对推导结构归纳的证明，必须为每条规则各设一种情况。Impcore
-这么大的语言就有很多情况。本书以完全相同的方式呈现每种情况。例如，下面摘自“表达式求值不创建新全局变量”的证明。定理同时也是归纳假设：若推导
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
-证明
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle</annotation></semantics></math>，则
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>dom</mo><mi>ξ</mi><mo>=</mo><mo>dom</mo><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\operatorname{dom}\xi=\operatorname{dom}\xi&#39;</annotation></semantics></math>：</p>
-<p>当
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
-使用的最后一条规则是 FORMALASSIGN 时，推导必须具有如下形式：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mfrac><msub><mi>D</mi><mn>1</mn></msub><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(FORMALASSIGN)</mtext></mrow><annotation encoding="application/x-tex">D=\frac{x\in\operatorname{dom}\rho\quad\frac{D_1}{\langle e_1,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle}}{\langle \operatorname{SET}(x,e_1),\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\{x\mapsto v\}\rangle}\quad\text{(FORMALASSIGN)}</annotation></semantics></math></p>
-<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
-的形式为
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{SET}(x,e_1)</annotation></semantics></math>。我们需要证明横线下的判断满足归纳假设，也就是证明
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>dom</mo><mi>ξ</mi><mo>=</mo><mo>dom</mo><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\operatorname{dom}\xi=\operatorname{dom}\xi&#39;</annotation></semantics></math>。由于推导
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>1</mn></msub><annotation encoding="application/x-tex">D_1</annotation></semantics></math>
-比
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
-小，可以对它使用归纳假设，得到
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>dom</mo><mi>ξ</mi><mo>=</mo><mo>dom</mo><mi>ξ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\operatorname{dom}\xi=\operatorname{dom}\xi&#39;</annotation></semantics></math>。证明义务完成。</p>
-<p>这个例子与本书元理论证明中的其他情况一样，采用以下模板：</p>
+<p>这样的结论很有用，但证明其中一个结论，就需要冗长而详尽的证明。</p>
+<h2 id="p085-s1-7-3">1.7.3 怎样尝试元理论证明</h2>
+<p>元理论证明对有效推导的结构作归纳。推导是一棵树，证明时可以假定归纳假设对任意真子树都成立。或者，也可以对推导树的高度作归纳，来证明一个元定理。</p>
+<p>有效推导可以以任意一条规则结束，因此，对推导结构作归纳的证明，需要为每条规则分别讨论一种情况。像
+Impcore
+这么大的语言，情况会很多。本书用完全相同的方式呈现每一种情况。例如，下面给出“对表达式求值不会创建任何新的全局变量”这一证明中的一种情况。定理也是归纳假设，其内容是：如果推导
+D 证明了
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><msup><mi>ξ</mi><mi>′</mi></msup><mo>,</mo><mi>ϕ</mi><mo>,</mo><msup><mi>ρ</mi><mi>′</mi></msup><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi^{\prime},\phi,\rho^{\prime}\rangle</annotation></semantics></math>，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>dom</mo><mi>ξ</mi><mo>=</mo><mo>dom</mo><msup><mi>ξ</mi><mi>′</mi></msup></mrow><annotation encoding="application/x-tex">\operatorname{dom}\xi=\operatorname{dom}\xi^{\prime}</annotation></semantics></math>：</p>
+<ul>
+<li>当 D 中使用的最后一条规则是 FORMALASSIGN
+时，推导必定具有以下形式：</li>
+</ul>
+<figure>
+<a href="../assets/1.7-iso-induction-case.png"><img src="../assets/1.7-iso-induction-case.png" class="original"
+alt="求值不创建全局变量这一证明中的 FORMALASSIGN 情况" /></a>
+<figcaption aria-hidden="true">求值不创建全局变量这一证明中的
+FORMALASSIGN 情况</figcaption>
+</figure>
+<p>e 的形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{SET}(x,e_1)</annotation></semantics></math>。我们的证明义务，是证明归纳假设对横线下方的判断成立。因此，必须证明
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>dom</mo><mi>ξ</mi><mo>=</mo><mo>dom</mo><msup><mi>ξ</mi><mi>′</mi></msup></mrow><annotation encoding="application/x-tex">\operatorname{dom}\xi=\operatorname{dom}\xi^{\prime}</annotation></semantics></math>。但由于推导
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mstyle mathvariant="script"><mi>𝒟</mi></mstyle><mn>1</mn></msub><annotation encoding="application/x-tex">\mathcal D_1</annotation></semantics></math>
+比推导 D 小，我们可以使用归纳假设，而归纳假设正好告诉我们
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>dom</mo><mi>ξ</mi><mo>=</mo><mo>dom</mo><msup><mi>ξ</mi><mi>′</mi></msup></mrow><annotation encoding="application/x-tex">\operatorname{dom}\xi=\operatorname{dom}\xi^{\prime}</annotation></semantics></math>。证明义务已经完成。</p>
+<p>这个例子与我的元理论证明中的所有情况一样，都采用以下模板：</p>
 <ol type="1">
-<li>当
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
-使用的最后一条规则是 RULENAME，且该规则的结论为
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>、前提为
+<li><p>当 D 中使用的最后一条规则为 RULENAME，且 RULENAME 的结论为
+C、前提为
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mn>1</mn></msub><annotation encoding="application/x-tex">P_1</annotation></semantics></math>
 至
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>n</mi></msub><annotation encoding="application/x-tex">P_n</annotation></semantics></math>
-时，推导必须具有如下形式：</li>
-</ol>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mrow><msub><mi>P</mi><mn>1</mn></msub><mspace width="1.0em"></mspace><mi>⋯</mi><mspace width="1.0em"></mspace><msub><mi>P</mi><mi>n</mi></msub></mrow><mi>C</mi></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">RULENAME</mtext><mi>.</mi></mrow><annotation encoding="application/x-tex">D=\frac{P_1\quad\cdots\quad P_n}{C}\quad\text{RULENAME}.</annotation></semantics></math></p>
-<p>说明：结论
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
-就是
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
-所证明的求值判断。如果某个
+时，推导必定具有以下形式：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="script"><mi>𝒟</mi></mstyle><mo>=</mo><mfrac><mrow><msub><mi>P</mi><mn>1</mn></msub><mspace width="1.0em"></mspace><mi>⋯</mi><mspace width="1.0em"></mspace><msub><mi>P</mi><mi>n</mi></msub></mrow><mi>C</mi></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">RuleName</mtext></mrow><annotation encoding="application/x-tex">
+\mathcal D=\frac{P_1\quad\cdots\quad P_n}{C}\;\text{RuleName}
+</annotation></semantics></math></p>
+<p>说明：结论 C 就是由 D 所证明的求值判断。RULENAME 表示“规则名”。</p>
+<p>如果某个
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>i</mi></msub><annotation encoding="application/x-tex">P_i</annotation></semantics></math>
-也是求值判断，就将其推导写在上方，如下：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mrow><mfrac><msub><mi>D</mi><mn>1</mn></msub><msub><mi>P</mi><mn>1</mn></msub></mfrac><mspace width="1.0em"></mspace><mi>⋯</mi><mspace width="1.0em"></mspace><mfrac><msub><mi>D</mi><mi>i</mi></msub><msub><mi>P</mi><mi>i</mi></msub></mfrac><mspace width="1.0em"></mspace><mi>⋯</mi><mspace width="1.0em"></mspace><mfrac><msub><mi>D</mi><mi>n</mi></msub><msub><mi>P</mi><mi>n</mi></msub></mfrac></mrow><mi>C</mi></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">RULENAME</mtext><mi>.</mi></mrow><annotation encoding="application/x-tex">D=\frac{\frac{D_1}{P_1}\quad\cdots\quad\frac{D_i}{P_i}\quad\cdots\quad\frac{D_n}{P_n}}{C}\quad\text{RULENAME}.</annotation></semantics></math></p>
-<p>“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\notin\operatorname{dom}\rho</annotation></semantics></math>”这样的前提不是求值判断，不通过子推导支持。</p>
-<ol start="2" type="1">
-<li><p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
-的形式为“相应语法形式”，再补充与该形式及 RULENAME 相关的分析。</p></li>
-<li><p>我们的义务是证明横线下的判断满足归纳假设，因此必须证明“相应的具体命题”。</p></li>
-<li><p>找出每个属于求值判断的前提
+也是求值判断，我就把证明它的推导写在它上方，例如：</p>
+<figure>
+<a href="../assets/1.7-iso-proof-template.png"><img src="../assets/1.7-iso-proof-template.png" class="original"
+alt="证明模板：每个求值前提 Pi 上方都有相应的子推导 Di" /></a>
+<figcaption aria-hidden="true">证明模板：每个求值前提 Pi
+上方都有相应的子推导 Di</figcaption>
+</figure>
+<p>像“<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\notin\operatorname{dom}\rho</annotation></semantics></math>”这样的前提不是求值判断，因此不由子推导来论证。</p></li>
+<li><p>e 的形式为某种语法形式，并对该语法形式及规则 RULENAME
+作相应的补充分析。</p></li>
+<li><p>我们的证明义务，是证明归纳假设对横线下方的判断成立。因此，必须证明相应的命题。</p></li>
+<li><p>找出每个作为求值判断的前提
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>i</mi></msub><annotation encoding="application/x-tex">P_i</annotation></semantics></math>。由于推导
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mi>i</mi></msub><annotation encoding="application/x-tex">D_i</annotation></semantics></math>
-严格小于
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>，可以假设归纳假设对
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mi>i</mi></msub><annotation encoding="application/x-tex">D_i</annotation></semantics></math>
-成立，由此得到“相应信息”。</p></li>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mstyle mathvariant="script"><mi>𝒟</mi></mstyle><mi>i</mi></msub><annotation encoding="application/x-tex">\mathcal D_i</annotation></semantics></math>
+严格小于推导 D，我们可以假定归纳假设适用于推导
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mstyle mathvariant="script"><mi>𝒟</mi></mstyle><mi>i</mi></msub><annotation encoding="application/x-tex">\mathcal D_i</annotation></semantics></math>，并据此得到相应的结论。</p></li>
 <li><p>根据前提
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mn>1</mn></msub><annotation encoding="application/x-tex">P_1</annotation></semantics></math>
 至
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>n</mi></msub><annotation encoding="application/x-tex">P_n</annotation></semantics></math>
-的成立，加上归纳假设给出的信息，证明“横线下的判断满足归纳假设”。</p></li>
-<li><p>证明义务完成。</p></li>
+均为真，再结合归纳假设提供的信息，证明归纳假设对横线下方的判断成立。</p></li>
+<li><p>证明义务已经完成。</p></li>
 </ol>
-<p>这个模板一直很好用，但有一点可能出人意料：它不区分“基础情况”和“归纳情况”。两者确有区别：基础情况的横线上方没有求值判断。但在编程语言证明中，这种区分并不特别有用。例如，基础情况未必容易，也未必不会失败。</p>
-<p>证明中的每种情况都实例化这个模板。作为演示，下面用它尝试证明一个元理论猜想：</p>
-<blockquote>
+<p>这个模板一直很管用，但其中有一点也许会令你意外：它不区分“基本情况”和“归纳情况”。两者确实有区别：基本情况的横线上方没有求值判断；不过，在编程语言的证明中，这个区别并没有多大用处。例如，基本情况未必容易，也未必不会证明失败。</p>
+<p>证明中的每一种情况都要实例化这个模板。下面作一个示范，用它尝试证明如下元理论猜想：</p>
 <p>如果表达式 e 成功求值，那么 e 中的每个变量都有定义。</p>
-</blockquote>
-<p>（这个猜想并不成立，但这是好事；试图证明不成立的命题时，我们学到的东西最多。为充分学习，你可以先停一下，想想证明会在哪些情况下失败。）</p>
-<p>首先形式化陈述猜想，因此必须形式化“e 中的每个变量”。使用函数
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{fv}(e)</annotation></semantics></math>，即“e
-的自由变量”的缩写，其定义见对页图 1.8。图中采用简化版
-Impcore，便于进行元理论证明：</p>
+<p>（这个猜想不成立，但这倒是好事：我们往往从那些试图证明、却并不成立的命题中学到最多。为了尽可能多地学到东西，不妨先停下来，想一想证明中的哪一种或哪几种情况会失败。）</p>
+<p>首先，我把猜想形式化。这意味着必须把“e
+中的每个变量”这个概念形式化。我使用函数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{fv}(e)</annotation></semantics></math>，其中
+fv 是“e 的自由变量”（free variables of e）的缩写；其定义见对页的图
+1.8。图 1.8 使用了 Impcore
+的一个简化方言，使元理论证明稍微容易一些：</p>
 <ul>
-<li>简化 Impcore 没有 <code>begin</code> 表达式。</li>
-<li>简化 Impcore 的每个函数应用都恰有两个实参。</li>
+<li><p>简化 Impcore 没有 <code>begin</code> 表达式。</p></li>
+<li><p>在简化 Impcore 中，每次函数应用都恰有两个实参。</p></li>
 </ul>
-<p>如何消去 <code>begin</code>，可在原书第 79 页练习 14
-中探索。非形式化地说，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{fv}(e)</annotation></semantics></math>
-是
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
-中提到的变量集合。只有 VAR 或 SET
-表达式直接提及变量；其他形式的自由变量来自子表达式的自由变量。</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mi>⌀</mi></mtd></mtr><mtr><mtd columnalign="right"><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="right"><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo stretchy="false" form="postfix">}</mo><mo>∪</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∪</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∪</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>WHILE</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∪</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∪</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
-\operatorname{fv}(\operatorname{LITERAL}(v))&amp;=\varnothing\\
+<p>（第 79 页练习 14 要求你找出去掉 <code>begin</code>
+的方法。）非形式地说，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{fv}(e)</annotation></semantics></math>
+就是 e 中提到的变量的集合。只有 VAR 表达式或 SET
+表达式能直接提到变量。其他形式表达式的自由变量，就是其各个子表达式的自由变量。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mi>∅</mi></mtd></mtr><mtr><mtd columnalign="right"><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="right"><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo stretchy="false" form="postfix">}</mo><mo>∪</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∪</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∪</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>WHILE</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∪</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right"><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>APPLY</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∪</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\operatorname{fv}(\operatorname{LITERAL}(v))&amp;=\emptyset\\
 \operatorname{fv}(\operatorname{VAR}(x))&amp;=\{x\}\\
 \operatorname{fv}(\operatorname{SET}(x,e))&amp;=\{x\}\cup\operatorname{fv}(e)\\
 \operatorname{fv}(\operatorname{IF}(e_1,e_2,e_3))&amp;=\operatorname{fv}(e_1)\cup\operatorname{fv}(e_2)\cup\operatorname{fv}(e_3)\\
 \operatorname{fv}(\operatorname{WHILE}(e_1,e_2))&amp;=\operatorname{fv}(e_1)\cup\operatorname{fv}(e_2)\\
 \operatorname{fv}(\operatorname{APPLY}(f,e_1,e_2))&amp;=\operatorname{fv}(e_1)\cup\operatorname{fv}(e_2)
-\end{aligned}</annotation></semantics></math></p>
-<p><strong>图 1.8：简化 Impcore 表达式的自由变量。</strong></p>
-<p>现在可以精确、形式化地陈述猜想：若
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
-是
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle</annotation></semantics></math>
-的有效推导，则
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\operatorname{fv}(e)\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho</annotation></semantics></math>。这个猜想同时也是归纳假设。</p>
-<p>现在为简化 Impcore 的每条规则实例化证明模板。规则见原书第 78 页图
-1.11。</p>
-<p>当
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
-的最后规则为 LITERAL，推导必须如下：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(LITERAL)</mtext></mrow><annotation encoding="application/x-tex">D=\frac{}{\langle \operatorname{LITERAL}(v),\xi,\phi,\rho\rangle\Downarrow\langle v,\xi,\phi,\rho\rangle}\quad\text{(LITERAL)}</annotation></semantics></math></p>
-<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
-的形式为
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{LITERAL}(v)</annotation></semantics></math>。要证明横线下的判断满足归纳假设，必须证明
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{LITERAL}(v))\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho</annotation></semantics></math>。根据图
-1.8 的 fv
-定义，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>⌀</mi></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{LITERAL}(v))=\varnothing</annotation></semantics></math>，空集是任意集合的子集，证明义务完成。</p>
-<p>当
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
-的最后规则为 FORMALVAR，推导必须如下：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(FORMALVAR)</mtext></mrow><annotation encoding="application/x-tex">D=\frac{x\in\operatorname{dom}\rho}{\langle \operatorname{VAR}(x),\xi,\phi,\rho\rangle\Downarrow\langle \rho(x),\xi,\phi,\rho\rangle}\quad\text{(FORMALVAR)}</annotation></semantics></math></p>
-<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
-的形式为
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{VAR}(x)</annotation></semantics></math>。需要证明横线下的判断满足归纳假设，即
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{VAR}(x))\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho</annotation></semantics></math>。根据图
-1.8，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{VAR}(x))=\{x\}</annotation></semantics></math>，而唯一的前提给出
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho</annotation></semantics></math>。因此：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo stretchy="false" form="postfix">}</mo><mo>⊆</mo><mo>dom</mo><mi>ρ</mi><mo>⊆</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>dom</mo><mi>ρ</mi><mo>∪</mo><mo>dom</mo><mi>ξ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{VAR}(x))=\{x\}\subseteq\operatorname{dom}\rho\subseteq(\operatorname{dom}\rho\cup\operatorname{dom}\xi).</annotation></semantics></math></p>
-<p>证明义务完成。</p>
-<p>当
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
-的最后规则为 GLOBALVAR，推导必须如下：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ξ</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ξ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(GLOBALVAR)</mtext></mrow><annotation encoding="application/x-tex">D=\frac{x\notin\operatorname{dom}\rho\quad x\in\operatorname{dom}\xi}{\langle \operatorname{VAR}(x),\xi,\phi,\rho\rangle\Downarrow\langle \xi(x),\xi,\phi,\rho\rangle}\quad\text{(GLOBALVAR)}</annotation></semantics></math></p>
-<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
-的形式为
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{VAR}(x)</annotation></semantics></math>。需要证明横线下的判断满足归纳假设，即
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{VAR}(x))\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho</annotation></semantics></math>。根据图
-1.8，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{VAR}(x))=\{x\}</annotation></semantics></math>；第二个前提给出
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ξ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\xi</annotation></semantics></math>。因此：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo stretchy="false" form="postfix">}</mo><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>⊆</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>dom</mo><mi>ρ</mi><mo>∪</mo><mo>dom</mo><mi>ξ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{VAR}(x))=\{x\}\subseteq\operatorname{dom}\xi\subseteq(\operatorname{dom}\rho\cup\operatorname{dom}\xi).</annotation></semantics></math></p>
-<p>证明义务完成。</p>
-<p>当
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
-的最后规则为 FORMALASSIGN，推导必须如下：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi><mspace width="1.0em"></mspace><mfrac><msub><mi>D</mi><mn>1</mn></msub><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>↦</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(FORMALASSIGN)</mtext></mrow><annotation encoding="application/x-tex">D=\frac{x\in\operatorname{dom}\rho\quad\frac{D_1}{\langle e_1,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\rangle}}{\langle \operatorname{SET}(x,e_1),\xi,\phi,\rho\rangle\Downarrow\langle v,\xi&#39;,\phi,\rho&#39;\{x\mapsto v\}\rangle}\quad\text{(FORMALASSIGN)}</annotation></semantics></math></p>
-<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
-的形式为
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{SET}(x,e_1)</annotation></semantics></math>。要证明横线下的判断满足归纳假设，必须证明
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{SET}(x,e_1))\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho</annotation></semantics></math>。根据图
-1.8，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo stretchy="false" form="postfix">}</mo><mo>∪</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{SET}(x,e_1))=\{x\}\cup\operatorname{fv}(e_1)</annotation></semantics></math>，所以只需证明两个包含关系：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mtext mathvariant="normal">(a) </mtext><mspace width="0.333em"></mspace></mrow><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo stretchy="false" form="postfix">}</mo><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi><mo>,</mo><mspace width="2.0em"></mspace><mrow><mtext mathvariant="normal">(b) </mtext><mspace width="0.333em"></mspace></mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">\text{(a) }\{x\}\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho,\qquad\text{(b) }\operatorname{fv}(e_1)\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho.</annotation></semantics></math></p>
-<p>第一个前提给出
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho</annotation></semantics></math>，与前面一样，可推出
-(a)。对第二个前提的推导
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>1</mn></msub><annotation encoding="application/x-tex">D_1</annotation></semantics></math>
-应用归纳假设，得到 (b)。证明义务完成。</p>
-<p>当
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
-的最后规则为 GLOBALASSIGN，推理与前面非常相似，不再重复。</p>
-<p>当
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
-的最后规则为 IFTRUE，推导必须如下：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><mrow><mfrac><msub><mi>D</mi><mn>1</mn></msub><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><msub><mi>v</mi><mn>1</mn></msub><mo>≠</mo><mn>0</mn><mspace width="1.0em"></mspace><mfrac><msub><mi>D</mi><mn>2</mn></msub><mrow><mo stretchy="false" form="prefix">⟨</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>′</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>′</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>v</mi><mn>2</mn></msub><mo>,</mo><mi>ξ</mi><mi>″</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mi>″</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="1.0em"></mspace><mtext mathvariant="normal">(IFTRUE)</mtext></mrow><annotation encoding="application/x-tex">D=\frac{\frac{D_1}{\langle e_1,\xi,\phi,\rho\rangle\Downarrow\langle v_1,\xi&#39;,\phi,\rho&#39;\rangle}\quad v_1\ne0\quad\frac{D_2}{\langle e_2,\xi&#39;,\phi,\rho&#39;\rangle\Downarrow\langle v_2,\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle}}{\langle \operatorname{IF}(e_1,e_2,e_3),\xi,\phi,\rho\rangle\Downarrow\langle v_2,\xi&#39;&#39;,\phi,\rho&#39;&#39;\rangle}\quad\text{(IFTRUE)}</annotation></semantics></math></p>
-<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
-的形式为
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{IF}(e_1,e_2,e_3)</annotation></semantics></math>。要证明横线下的判断满足归纳假设，必须证明
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{IF}(e_1,e_2,e_3))\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho</annotation></semantics></math>。根据图
-1.8，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∪</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∪</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{IF}(e_1,e_2,e_3))=\operatorname{fv}(e_1)\cup\operatorname{fv}(e_2)\cup\operatorname{fv}(e_3)</annotation></semantics></math>，所以只需证明三个包含关系：</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mrow><mtext mathvariant="normal">(a) </mtext><mspace width="0.333em"></mspace></mrow></mtd><mtd columnalign="left"><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi></mtd></mtr><mtr><mtd columnalign="right"><mrow><mtext mathvariant="normal">(b) </mtext><mspace width="0.333em"></mspace></mrow></mtd><mtd columnalign="left"><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi></mtd></mtr><mtr><mtd columnalign="right"><mrow><mtext mathvariant="normal">(c) </mtext><mspace width="0.333em"></mspace></mrow></mtd><mtd columnalign="left"><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}\text{(a) }&amp;\operatorname{fv}(e_1)\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho\\\text{(b) }&amp;\operatorname{fv}(e_2)\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho\\\text{(c) }&amp;\operatorname{fv}(e_3)\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho\end{aligned}</annotation></semantics></math></p>
-<p>对
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>1</mn></msub><annotation encoding="application/x-tex">D_1</annotation></semantics></math>
-应用归纳假设得到 (a)，对
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>2</mn></msub><annotation encoding="application/x-tex">D_2</annotation></semantics></math>
-应用归纳假设得到 (b)。但没有对
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math>
-求值的子推导。实际上无法证明
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\operatorname{fv}(e_3)\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho</annotation></semantics></math>，因为它并不成立！<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math>
-不求值，其自由变量可能没有定义。例如：</p>
-<ol start="64" type="1">
-<li>⟨transcript 12a⟩ +≡ ← 29</li>
-</ol>
-<pre class="text"><code>-&gt; (if 1 7 undefined)
-7</code></pre>
-<p>证明义务无法完成。</p>
-<p>还可以继续检查其他情况。证明在 IFFALSE、IFTRUE 两种情况失败，但在
-EMPTYBEGIN、BEGIN 和 APPLYUSER 情况成功。WHILEITERATE、WHILEEND
-的分析留作练习 26。</p>
-<p>这个猜想并非定理，在尝试证明的过程中找到了反例。若要保证表达式的每个变量都有定义，需要比“求值成功”更强的条件，例如类型检查器，见第
-6 章。</p>
-<h2
-id="p089-why-semantics">1.7.4　为什么要研究语义、证明、理论和元理论？</h2>
-<p>这些希腊字母、横线到底有什么用？直接读代码不是更容易吗？并非如此，因为操作语义省去了各种可能妨碍理解语言工作方式的“实现细节”。例如，环境如何表示，对编译器作者极为重要：值存在哪里，对程序性能影响巨大。但如果只想理解程序行为，就无需关心。习惯希腊字母和横线后，你会发现它们比代码容易读得多。操作语义的目标是兼顾精确与理解。因此，专业论文提出新思想时，通常用操作语义加以确定。能够阅读操作语义，就能直接从原始文献独立学习新思想，无需找人解释。</p>
-<p>证明理论和元理论又如何？理论涉及构造推导，通常一次一个。它告诉实现者每种结构应该做什么，因此能指导实现。原则上也能指导程序员，因为程序员也需要知道程序应该做什么。但实际操作语义的层次太低。程序员使用下一章的代数定律之类的工具会更有效。程序员或专门研究者先用操作语义证明定律可靠，之后便可依据这些定律编程，而不必直接诉诸操作语义。</p>
-<p>理论有助于构建实现、确立代数定律，两者都对程序员有用。元理论呢？元理论对推导进行推理，尤其能揭示推导的普遍事实，对应于某门语言所有程序的事实。这些事实可能为实现者、程序员甚至政策制定者所关注。例如：</p>
+\end{aligned}
+</annotation></semantics></math></p>
+<p>图 1.8：简化 Impcore 中表达式的自由变量</p>
+<p>现在可以精确、形式化地陈述猜想：如果 D 是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mi>e</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><msup><mi>ξ</mi><mi>′</mi></msup><mo>,</mo><mi>ϕ</mi><mo>,</mo><msup><mi>ρ</mi><mi>′</mi></msup><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle e,\xi,\phi,\rho\rangle\Downarrow\langle v,\xi^{\prime},\phi,\rho^{\prime}\rangle</annotation></semantics></math>
+的有效推导，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\operatorname{fv}(e)\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho</annotation></semantics></math>。这个猜想也是我的归纳假设。</p>
+<p>现在，对简化 Impcore 的每条规则分别实例化证明模板。（规则列于第 78
+页的图 1.11。）</p>
 <ul>
-<li>实现 C 或 Impcore
-时，可以把所有函数的局部变量和形式参数保存在栈中（练习
-29），这个栈叫调用栈。</li>
-<li>Impcore 中，没有函数能改变其他函数的形式参数或局部变量的值。</li>
-<li>C
-中，函数可以改变另一个函数的形式参数或局部变量的值，但前提是曾对该参数或变量应用过
-<code>&amp;</code> 运算符，或者有人利用指针触发了“未定义行为”。</li>
-<li>普通设备驱动程序出错，可能导致整个操作系统内核崩溃，出现“蓝屏死机”。但用专用语言
-Sing#
-编写的驱动，最坏只会使自己的设备不可用；元理论保证内核和其他驱动不受影响。</li>
+<li>当 D 中使用的最后一条规则为 LITERAL 时，推导必定具有以下形式：</li>
 </ul>
-<p>深入学习元理论很有价值，本书只提供初步体验。做几道练习，能够帮助你区分理论与元理论，了解元理论证明的结构，以及它能做些什么。</p>
-<p><em>译注：开头判断的结果环境未加撇号，但 eval
-可能修改环境。构造算法第 4
-步原文“从右侧开始”，应结合前文从左侧初始状态开始的说明理解。图 1.7
-和前文均以 n = 7 开始，随后正文所写 ρ(n) = 8 与之不一致。IFTRUE
-猜想证明中的 (b) 还需要表达式求值保持环境定义域的性质（练习
-24）。后文提及的 BEGIN
-情况不在简化方言内。以上保留原书陈述，并在此说明。</em></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="script"><mi>𝒟</mi></mstyle><mo>=</mo><mfrac><mrow></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>v</mi><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">Literal</mtext></mrow><annotation encoding="application/x-tex">
+\mathcal D=\frac{}{\langle\operatorname{LITERAL}(v),\xi,\phi,\rho\rangle\Downarrow\langle v,\xi,\phi,\rho\rangle}\;\text{Literal}
+</annotation></semantics></math></p>
+<p>e 的形式为
+<code>LITERAL(v)</code>。我们的证明义务，是证明归纳假设对横线下方的判断成立。因此，必须证明
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{LITERAL}(v))\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho</annotation></semantics></math>。根据图
+1.8 中 fv
+的定义，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>LITERAL</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>∅</mi></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{LITERAL}(v))=\emptyset</annotation></semantics></math>，而空集是任意集合的子集。证明义务已经完成。</p>
+<ul>
+<li>当 D 中使用的最后一条规则为 FORMALVAR
+时，推导必定具有以下形式：</li>
+</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="script"><mi>𝒟</mi></mstyle><mo>=</mo><mfrac><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">FormalVar</mtext></mrow><annotation encoding="application/x-tex">
+\mathcal D=\frac{x\in\operatorname{dom}\rho}{\langle\operatorname{VAR}(x),\xi,\phi,\rho\rangle\Downarrow\langle\rho(x),\xi,\phi,\rho\rangle}\;\text{FormalVar}
+</annotation></semantics></math></p>
+<p>e 的形式为
+<code>VAR(x)</code>。我们的证明义务，是证明归纳假设对横线下方的判断成立。因此，必须证明
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{VAR}(x))\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho</annotation></semantics></math>。根据图
+1.8 中 fv
+的定义，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{VAR}(x))=\{x\}</annotation></semantics></math>。由推导的第一个，也是唯一的前提可知，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho</annotation></semantics></math>。因此：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo stretchy="false" form="postfix">}</mo><mo>⊆</mo><mo>dom</mo><mi>ρ</mi><mo>⊆</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>dom</mo><mi>ρ</mi><mo>∪</mo><mo>dom</mo><mi>ξ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\operatorname{fv}(\operatorname{VAR}(x))=\{x\}\subseteq\operatorname{dom}\rho\subseteq(\operatorname{dom}\rho\cup\operatorname{dom}\xi).
+</annotation></semantics></math></p>
+<p>证明义务已经完成。</p>
+<ul>
+<li>当 D 中使用的最后一条规则为
+GLOBALVAR（全局变量）时，推导必定具有以下形式：</li>
+</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle mathvariant="script"><mi>𝒟</mi></mstyle><mo>=</mo><mfrac><mrow><mi>x</mi><mo>∉</mo><mo>dom</mo><mi>ρ</mi><mspace width="2.0em"></mspace><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ξ</mi></mrow><mrow><mo stretchy="false" form="prefix">⟨</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo><mo>⇓</mo><mo stretchy="false" form="prefix">⟨</mo><mi>ξ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ξ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>ρ</mi><mo stretchy="false" form="postfix">⟩</mo></mrow></mfrac><mspace width="0.278em"></mspace><mtext mathvariant="normal">GlobalVar</mtext></mrow><annotation encoding="application/x-tex">
+\mathcal D=\frac{x\notin\operatorname{dom}\rho\qquad x\in\operatorname{dom}\xi}{\langle\operatorname{VAR}(x),\xi,\phi,\rho\rangle\Downarrow\langle\xi(x),\xi,\phi,\rho\rangle}\;\text{GlobalVar}
+</annotation></semantics></math></p>
+<p>e 的形式为
+<code>VAR(x)</code>。我们的证明义务，是证明归纳假设对横线下方的判断成立。因此，必须证明
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{VAR}(x))\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho</annotation></semantics></math>。根据图
+1.8 中 fv
+的定义，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{VAR}(x))=\{x\}</annotation></semantics></math>。由推导的第二个前提可知，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ξ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\xi</annotation></semantics></math>。因此：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>VAR</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo stretchy="false" form="postfix">}</mo><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>⊆</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>dom</mo><mi>ρ</mi><mo>∪</mo><mo>dom</mo><mi>ξ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\operatorname{fv}(\operatorname{VAR}(x))=\{x\}\subseteq\operatorname{dom}\xi\subseteq(\operatorname{dom}\rho\cup\operatorname{dom}\xi).
+</annotation></semantics></math></p>
+<p>证明义务已经完成。</p>
+<ul>
+<li>当 D 中使用的最后一条规则为 FORMALASSIGN
+时，推导必定具有以下形式：</li>
+</ul>
+<figure>
+<a href="../assets/1.7-iso-formalassign-case.png"><img src="../assets/1.7-iso-formalassign-case.png" class="original"
+alt="关于自由变量的猜想中的 FORMALASSIGN 情况" /></a>
+<figcaption aria-hidden="true">关于自由变量的猜想中的 FORMALASSIGN
+情况</figcaption>
+</figure>
+<p>e 的形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{SET}(x,e_1)</annotation></semantics></math>。我们的证明义务，是证明归纳假设对横线下方的判断成立。因此，必须证明
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{SET}(x,e_1))\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho</annotation></semantics></math>。根据图
+1.8 中 fv
+的定义，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>SET</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo stretchy="false" form="postfix">}</mo><mo>∪</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{SET}(x,e_1))=\{x\}\cup\operatorname{fv}(e_1)</annotation></semantics></math>。所以，只需证明以下两个包含关系：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">(a)</mtext><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo stretchy="false" form="postfix">}</mo><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi><mi>.</mi><mspace width="2.0em"></mspace><mtext mathvariant="normal">(b)</mtext><mspace width="1.0em"></mspace><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\text{(a)}\quad\{x\}\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho.\qquad\text{(b)}\quad\operatorname{fv}(e_1)\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho.
+</annotation></semantics></math></p>
+<p>由推导的第一个前提可知，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">x\in\operatorname{dom}\rho</annotation></semantics></math>；与前面一样，这就推出了
+(a)。根据推导的第二个前提，可以对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mstyle mathvariant="script"><mi>𝒟</mi></mstyle><mn>1</mn></msub><annotation encoding="application/x-tex">\mathcal D_1</annotation></semantics></math>
+使用归纳假设，从而得到 (b)。证明义务已经完成。</p>
+<ul>
+<li><p>当 D 中使用的最后一条规则为 GLOBALASSIGN
+时，推理与前面已经完成的推理十分相似，不必重复。</p></li>
+<li><p>当 D 中使用的最后一条规则为
+IFTRUE（条件为真）时，推导必定具有以下形式：</p></li>
+</ul>
+<figure>
+<a href="../assets/1.7-iso-iftrue-case.png"><img src="../assets/1.7-iso-iftrue-case.png" class="original"
+alt="IFTRUE 情况：子推导 D1、D2 以及非零侧条件" /></a>
+<figcaption aria-hidden="true">IFTRUE 情况：子推导 D1、D2
+以及非零侧条件</figcaption>
+</figure>
+<p>e 的形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{IF}(e_1,e_2,e_3)</annotation></semantics></math>。我们的证明义务，是证明归纳假设对横线下方的判断成立。因此，必须证明
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{IF}(e_1,e_2,e_3))\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho</annotation></semantics></math>。根据图
+1.8 中 fv
+的定义，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>IF</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo>,</mo><msub><mi>e</mi><mn>2</mn></msub><mo>,</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∪</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∪</mo><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\operatorname{fv}(\operatorname{IF}(e_1,e_2,e_3))=\operatorname{fv}(e_1)\cup\operatorname{fv}(e_2)\cup\operatorname{fv}(e_3)</annotation></semantics></math>。所以，只需证明以下三个包含关系：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mtext mathvariant="normal">(a)</mtext><mspace width="1.0em"></mspace></mtd><mtd columnalign="left"><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi><mi>.</mi></mtd></mtr><mtr><mtd columnalign="right"><mtext mathvariant="normal">(b)</mtext><mspace width="1.0em"></mspace></mtd><mtd columnalign="left"><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi><mi>.</mi></mtd></mtr><mtr><mtd columnalign="right"><mtext mathvariant="normal">(c)</mtext><mspace width="1.0em"></mspace></mtd><mtd columnalign="left"><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\text{(a)}\quad&amp;\operatorname{fv}(e_1)\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho.\\
+\text{(b)}\quad&amp;\operatorname{fv}(e_2)\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho.\\
+\text{(c)}\quad&amp;\operatorname{fv}(e_3)\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho.
+\end{aligned}
+</annotation></semantics></math></p>
+<p>对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mstyle mathvariant="script"><mi>𝒟</mi></mstyle><mn>1</mn></msub><annotation encoding="application/x-tex">\mathcal D_1</annotation></semantics></math>
+使用归纳假设，就得到 (a)。对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mstyle mathvariant="script"><mi>𝒟</mi></mstyle><mn>2</mn></msub><annotation encoding="application/x-tex">\mathcal D_2</annotation></semantics></math>
+使用归纳假设，就得到 (b)。但没有对应于 e3
+求值的子推导。（译注：对第二个子推导使用归纳假设，直接得到的是相对于中间环境
+ξ′、ρ′ 的包含关系；要推出这里相对于初始环境的
+(b)，还须使用求值不改变环境定义域这一性质，原书此处省略了这一步。）</p>
+<p>实际上，我们无法证明
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>fv</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊆</mo><mo>dom</mo><mi>ξ</mi><mo>∪</mo><mo>dom</mo><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\operatorname{fv}(e_3)\subseteq\operatorname{dom}\xi\cup\operatorname{dom}\rho</annotation></semantics></math>，因为它并不成立！表达式
+e3 不会被求值，其中的自由变量可能没有定义。例子如下：</p>
+<p><strong>64. ⟨transcript 12a⟩+≡</strong> ◁29（交互记录）</p>
+<pre><code>-&gt; (if 1 7 undefined)
+7</code></pre>
+<p>我们无法完成证明义务。</p>
+<ul>
+<li>我还可以继续讨论其他情况。IFFALSE（条件为假）与 IFTRUE
+一样，证明都会失败；但对 EMPTYBEGIN（空 begin）、BEGIN 和
+APPLYUSER，证明则能成功。规则 WHILEITERATE（循环迭代）和
+WHILEEND（循环结束）的分析留给练习 26。</li>
+</ul>
+<p>这个猜想实际上不是定理，而我在尝试证明的过程中找到了一个反例。要保证表达式中的每个变量都有定义，仅凭成功求值还不够，需要更强的条件，例如类型检查器（第
+6 章）所提供的检查。</p>
+<h2 id="p089-s1-7-4">1.7.4
+为什么要费心学习语义、证明、理论和元理论？</h2>
+<p>这些希腊字母和横线究竟在做什么？有何用处？直接看代码不是更容易吗？并不是，因为操作语义略去了种种“实现细节”，而这些细节往往会妨碍我们理解语言如何工作。例如，对编译器作者来说，环境的表示方式非常重要：值存放在哪里，对程序性能有巨大影响。但如果只想了解程序的行为，我们就不关心这些。等你习惯了希腊字母和横线，就会发现它们比代码容易读得多。操作语义的目的，是把精确性与理解结合起来。因此，专业论文中提出新思想时，通常会用操作语义来精确定义。能够阅读操作语义后，你就能直接阅读原始文献，自行学习新思想，无须另找人来讲解。</p>
+<p>那么，证明理论和元理论呢？理论涉及构造推导，通常一次构造一个。它能够指导实现者，因为它明确说明了每种构造应当做什么。原则上，理论也可以指导程序员，因为程序员也需要知道程序应当做什么。但在实践中，操作语义所处的层次太低。程序员使用下一章那样的代数定律会更有效。程序员，或者专门的研究者，先用操作语义证明这些定律是可靠的；之后，编程就可以依据定律进行，而不必直接诉诸操作语义。</p>
+<p>因此，理论适合用来构建实现和确立代数定律，这两者都对程序员有用。那么元理论有什么用？元理论涉及对推导的推理。尤其是，它能够揭示关于推导的普遍事实，而这些事实对应于某门语言中所有程序都具备的性质。实现者、程序员，甚至政策制定者，都可能关心这样的性质。例如：</p>
+<ul>
+<li><p>实现 C 或 Impcore
+时，可以把所有函数的局部变量和形式参数都放在一个栈上（练习
+29）。这个栈称为调用栈。</p></li>
+<li><p>在 Impcore
+中，任何函数都不能改变属于其他函数的形式参数（或局部变量）的值。</p></li>
+<li><p>在 C
+中，一个函数可以改变属于另一个函数的形式参数（或局部变量）的值，但前提是曾在某个时刻对该参数或变量应用过
+&amp; 运算符，或者有人利用了与指针有关的“未定义行为”。</p></li>
+<li><p>普通设备驱动程序出错，可能拖垮整个操作系统内核，导致“蓝屏死机”。但如果设备驱动程序用专用语言
+Sing#
+编写，最坏的后果也只是它所管理的设备不可用：元理论保证操作系统内核和其他驱动程序不受影响。</p></li>
+</ul>
+<p>深入的元理论非常值得学习，本书只是浅尝辄止。做几道练习，就能体会理论与元理论的区别，了解元理论证明的结构，并认识元理论能够做些什么。</p>
 
 <nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="1.6.html" title="1.6 解释器">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.8.html" title="1.8 扩展 Impcore">下一章 →</a></nav>
 </main></body>

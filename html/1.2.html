@@ -9,206 +9,100 @@
 <body><main>
 <nav class="reading-nav" aria-label="页头章节导航"><a class="nav-button" rel="prev" href="1.1.html" title="1.1 考察编程语言">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.3.html" title="1.3 抽象语法">下一章 →</a></nav>
 <p class="source">原 PDF 第 41-51 页 · 原书第 17、18、19、20、21、22、23、24、25、26、27 页</p>
-<h1 id="p041-impcore-language">1.2　Impcore 语言</h1>
+<h1 id="p041-impcore-language">1.2 Impcore 语言</h1>
 <p>Impcore
-程序是一系列定义，每个定义至少包含一个表达式。定义主要有两种形式：变量定义，例如
+程序是一个定义序列，其中每个定义都至少含有一个表达式。定义主要有两种形式：变量定义，例如
 <code>(val n 5)</code>；函数定义，例如
 <code>(define double (x) (+ x x))</code>。Impcore
-由交互式解释器实现。能够输入一个表达式、让它求值并看到结果，实在非常方便，因此
-Impcore 也把 <code>(+ 2 2)</code>
-这样的表达式算作“定义”：在这种情况下，它定义全局变量
-<code>it</code>。全局变量 <code>it</code>
-由此“记住最后输入的表达式”。（三十多年来，变量 <code>it</code>
-一直在交互式解释器中承担这种特殊作用。）</p>
-<p>有了对定义和表达式的整体认识，我们就可以考察 Impcore
-完整的词法结构与语法结构，也就是程序如何构成，并再看一些例子。</p>
-<h2 id="p041-lexical-concrete">1.2.1　词法结构与具体语法</h2>
-<p>Impcore 符合原书第 14
-页描述的模型：构造程序的规则分为词法规则和语法规则。除少量差异外，本书所有语言都采用相同的词法规则：</p>
+由一个交互式解释器实现。输入表达式、让它求值，再查看结果，这种方式非常方便，因此
+Impcore 也把表达式（例如
+<code>(+ 2 2)</code>）算作一种“定义”：在这里，它定义的是全局变量
+<code>it</code>。这样，全局变量 <code>it</code>
+就“记住了最后输入的表达式”。（三十多年来，变量 <code>it</code>
+一直在交互式解释器中扮演这个特殊角色。）</p>
+<p>对定义和表达式有了整体认识之后，我们就可以看看 Impcore
+完整的词法结构和语法结构，也就是程序的构成方式，以及更多例子。</p>
+<h2 id="p041-s1-2-1">1.2.1 词法结构与具体语法</h2>
+<p>Impcore 符合第 14
+页介绍的模型：构造程序的规则分为词法规则和语法规则。本书所有语言的词法规则都基本相同，只有细微差异：</p>
 <ul>
-<li>分号开始一条注释，注释延续至该行行末。</li>
-<li>每个括号字符
-<code>(</code>、<code>)</code>、<code>[</code>、<code>]</code>、<code>{</code>
-或 <code>}</code> 都独立构成一个词元。Impcore
-只使用圆括号和方括号，不使用花括号。</li>
-<li>其他字符尽可能聚合成最长的词元；只有遇到括号、分号或空白，词元才结束。</li>
-<li>除了分隔词元的作用，空白被忽略。</li>
+<li><p>分号开始一条注释，注释一直延续到所在行的末尾。</p></li>
+<li><p>每个括号字符（(、)、[、]、{ 或 }）本身都是一个词元。Impcore
+只使用圆括号和方括号，不使用花括号。</p></li>
+<li><p>其余字符尽可能长地聚合成词元；只有遇到括号、分号或空白，词元才结束。</p></li>
+<li><p>空白除了用于分隔词元之外，都会被忽略。</p></li>
 </ul>
-<p>如果你习惯了 C 或 Java，这些规则可能有一点让你意外：<code>x+y</code>
-和 <code>3rd</code> 这样的输入都是单个词元，在 Impcore
-中，它们各自都是合法的名字！</p>
-<p>本书使用扩展巴科斯—瑙尔范式，通常缩写为
-EBNF，来书写语法规则，也就是文法。EBNF 建立在广泛使用的普通 BNF
-之上。BNF 有许多种扩展方式；要理解本书采用的
-EBNF，最好看一个例子，即下一页图 1.1 中的 Impcore 文法。（附录 A 对 EBNF
-有更完整的说明。）</p>
-<p>图 1.1 和其他文法一样，列出
-<code>def</code>、<code>unit-test</code>、<code>exp</code>
-等非终结符。每个非终结符后面是
-<code>::=</code>，读作“产生”，再后面是该非终结符能产生的短语形式。不同备选形式用竖线分隔，如
-<code>one thing | another</code>。在每种语法形式中，按字面出现的词元（如
-<code>val</code> 或
-<code>while</code>）使用等宽字体；代表一个词元或词元序列的名字（如
+<p>如果你习惯了 C 或 Java，这些规则有一点可能会让你吃惊：像
+<code>x+y</code> 和 <code>3rd</code> 这样的输入都是单个词元。在 Impcore
+中，它们都是合法的名字！</p>
+<p>本书用扩展巴科斯—诺尔范式（Extended Backus-Naur Form，通常缩写为
+EBNF）书写语法规则，也就是文法。EBNF 以广泛使用的普通 BNF 为基础。BNF
+有许多不同的扩展方式；要理解我所采用的 EBNF，最好看一个例子：下一页图
+1.1 中的 Impcore 文法。（附录 A 更完整地解释了 EBNF。）</p>
+<p>图 1.1 和其他文法一样，列出了
+<em>def</em>、<em>unit-test</em>、<em>exp</em>
+等非终结符。每个非终结符后面都有一个 ::=
+符号（读作“产生”），再后面是这个非终结符能够产生的短语形式。各个备选形式用竖线隔开，如
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">one thing</mtext><mo>∣</mo><mtext mathvariant="normal">another</mtext><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\text{one thing} \mid \text{another})</annotation></semantics></math>，其中
+one thing 和 another
+分别表示两个备选形式。每种语法形式中，应当按原样出现的词元（如
+<code>val</code> 或 <code>while</code>）用
+<code>typewriter font</code>（等宽字体）书写；代表某个词元或词元序列的名字（如
 <em>def</em>、<em>variable-name</em> 或
-<em>exp</em>）使用斜体。最后，可重复的短语写在花括号中，例如
-<code>begin</code> 形式中的 <code>{exp}</code>；一个 <code>begin</code>
-可以包含任意多个 exp，包括零个。</p>
-<div id="fig-1-1" class="syntax-figure">
-<div class="table-scroll"><table>
-<colgroup>
-<col style="width: 27%" />
-<col style="width: 45%" />
-<col style="width: 27%" />
-</colgroup>
-<tbody>
-<tr class="odd">
-<td><em>def</em></td>
-<td style="text-align: center;">::=</td>
-<td>(<code>val</code> <em>variable-name exp</em>)</td>
-</tr>
-<tr class="even">
-<td></td>
-<td style="text-align: center;">|</td>
-<td><em>exp</em></td>
-</tr>
-<tr class="odd">
-<td></td>
-<td style="text-align: center;">|</td>
-<td>(<code>define</code> <em>function-name</em> (<em>formals</em>)
-<em>exp</em>)</td>
-</tr>
-<tr class="even">
-<td></td>
-<td style="text-align: center;">|</td>
-<td>(<code>use</code> <em>file-name</em>)</td>
-</tr>
-<tr class="odd">
-<td></td>
-<td style="text-align: center;">|</td>
-<td><em>unit-test</em></td>
-</tr>
-<tr class="even">
-<td><em>unit-test</em></td>
-<td style="text-align: center;">::=</td>
-<td>(<code>check-expect</code> <em>exp exp</em>)</td>
-</tr>
-<tr class="odd">
-<td></td>
-<td style="text-align: center;">|</td>
-<td>(<code>check-assert</code> <em>exp</em>)</td>
-</tr>
-<tr class="even">
-<td></td>
-<td style="text-align: center;">|</td>
-<td>(<code>check-error</code> <em>exp</em>)</td>
-</tr>
-<tr class="odd">
-<td><em>exp</em></td>
-<td style="text-align: center;">::=</td>
-<td><em>literal</em></td>
-</tr>
-<tr class="even">
-<td></td>
-<td style="text-align: center;">|</td>
-<td><em>variable-name</em></td>
-</tr>
-<tr class="odd">
-<td></td>
-<td style="text-align: center;">|</td>
-<td>(<code>set</code> <em>variable-name exp</em>)</td>
-</tr>
-<tr class="even">
-<td></td>
-<td style="text-align: center;">|</td>
-<td>(<code>if</code> <em>exp exp exp</em>)</td>
-</tr>
-<tr class="odd">
-<td></td>
-<td style="text-align: center;">|</td>
-<td>(<code>while</code> <em>exp exp</em>)</td>
-</tr>
-<tr class="even">
-<td></td>
-<td style="text-align: center;">|</td>
-<td>(<code>begin</code> {<em>exp</em>})</td>
-</tr>
-<tr class="odd">
-<td></td>
-<td style="text-align: center;">|</td>
-<td>(<em>function-name</em> {<em>exp</em>})</td>
-</tr>
-<tr class="even">
-<td><em>formals</em></td>
-<td style="text-align: center;">::=</td>
-<td>{<em>variable-name</em>}</td>
-</tr>
-<tr class="odd">
-<td><em>literal</em></td>
-<td style="text-align: center;">::=</td>
-<td><em>numeral</em></td>
-</tr>
-<tr class="even">
-<td><em>numeral</em></td>
-<td style="text-align: center;">::=</td>
-<td>只由数字组成、前面可以带正号或负号的词元</td>
-</tr>
-<tr class="odd">
-<td>任意 <em>*-name</em></td>
-<td style="text-align: center;">::=</td>
-<td>既非括号、亦非数码串，也不是等宽字体所示“保留字”的词元</td>
-</tr>
-</tbody>
-</table></div>
-<p>任何以配对圆括号 <code>(···)</code>
-书写的语法形式，都同样可以使用配对方括号 <code>[···]</code>
-书写，含义相同。</p>
-<div class="figure-caption">
-<p><strong>图 1.1：Impcore 的具体语法</strong></p>
-</div>
-</div>
-<p>图 1.1 证实，Impcore
-的具体语法完全加括号：只要出现一个词元序列，该序列就被括号包围。你可能觉得这种语法不好看，尤其是在复杂表达式中。但学习多种语言时，不必操心运算符优先级是件好事。需要书写括号很多、嵌套很深的表达式时，可以混用圆括号和方括号来凸显结构：只要圆括号与圆括号配对、方括号与方括号配对，这两种形状就可以互换。</p>
-<p>图 1.1 从定义开始。定义形式 <code>(val</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math><code>)</code>
+<em>exp</em>）用<em>斜体</em>书写。最后，可以重复的短语放在花括号中，例如
+<code>begin</code> 形式中的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mstyle mathvariant="italic"><mi>𝑒</mi><mi>𝑥</mi><mi>𝑝</mi></mstyle><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{\mathit{exp}\}</annotation></semantics></math>；一个
+<code>begin</code> 可以含有任意多个 <em>exp</em>，也可以一个都没有。</p>
+<figure>
+<a href="../assets/1.2-iso-grammar.png"><img src="../assets/1.2-iso-grammar.png" class="original"
+alt="Impcore 的具体语法" /></a>
+<figcaption aria-hidden="true">Impcore 的具体语法</figcaption>
+</figure>
+<p>图 1.1：Impcore 的具体语法。图中 def 表示定义，unit-test
+表示单元测试，exp 表示表达式，formals 表示形参列表，literal
+表示字面量，numeral 表示数码串；variable-name、function-name、file-name
+分别表示变量名、函数名、文件名。numeral
+是仅由数字组成、前面可以带有正号或负号的词元；任意一种 *-name
+都是既非括号、也非数码串、也不是以等宽字体列出的“保留”字的词元。任何用一对匹配圆括号
+( · · · ) 写出的语法形式，都同样可以用一对匹配方括号 [ · · · ]
+写出，两者含义相同。</p>
+<p>图 1.1 证实了 Impcore
+的具体语法完全由括号界定：只要出现一个词元序列，它就被括号包围。你也许觉得这种语法不美观，复杂表达式尤其如此。不过，学习多种语言时，不必操心运算符优先级是一件好事。而且，在必须书写括号很多、嵌套很深的表达式时，混用圆括号和方括号可以显露表达式的结构。只要圆括号与圆括号匹配、方括号与方括号匹配，这两种形状就可以互换。</p>
+<p>图 1.1 从定义开始。定义形式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚟</mi><mi>𝚊</mi><mi>𝚕</mi></mstyle><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{val}\ x\ e)</annotation></semantics></math>
 定义一个新的全局变量
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>，并用表达式
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
-的值初始化它。全局变量必须先定义，才能使用或赋值。其次，任意表达式
-<em>exp</em> 都可以用作定义形式，它定义全局变量 <code>it</code>，或者给
-<code>it</code> 赋值。定义形式 <code>(define</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
-<code>(</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>x</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">x_1\cdots x_n</annotation></semantics></math>
-<code>)</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math><code>)</code>
-则定义函数
+的值将它初始化。全局变量在被使用或赋值之前，必须先定义。其次，任意表达式
+<em>exp</em> 都可以用作定义形式；它会定义全局变量
+<code>it</code>，或给这个变量赋值。定义形式
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚍</mi><mi>𝚎</mi><mi>𝚏</mi><mi>𝚒</mi><mi>𝚗</mi><mi>𝚎</mi></mstyle><mspace width="0.222em"></mspace><mi>f</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{define}\ f\ (x_1\cdots x_n)\ e)</annotation></semantics></math>
+则定义一个函数
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>，其形式参数为
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
 到
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>n</mi></msub><annotation encoding="application/x-tex">x_n</annotation></semantics></math>，函数体为
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>。</p>
 <p>我把 <code>val</code>、<em>exp</em> 和 <code>define</code>
-形式称为真正定义；应将它们视为程序的一部分。其余形式称为扩展定义，更像是发给解释器的指令。<code>(use</code>
-<em>file-name</em><code>)</code>
-形式让解释器读取指定文件中的定义并求值。<code>check-expect</code>、<code>check-assert</code>
-和 <code>check-error</code>
-形式让解释器记住一个测试，在读完测试所在的文件之后运行它。</p>
-<p>这些表达式形式都已出现在章首的 <code>while</code>
-示例中，它们构成编写命令式或过程式代码所需的最低限度：字面值、变量、赋值（<code>set</code>）、条件（<code>if</code>）、循环（<code>while</code>）、顺序执行（<code>begin</code>）以及函数应用（其他用括号括起的形式）。</p>
-<p>变量和函数的命名规则很宽松：几乎任何非括号词元都可以成为名字。只有
+这些形式称为真正定义；应当把它们看作程序的一部分。其余形式称为扩展定义，更像是给解释器的指令。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚞</mi><mi>𝚜</mi><mi>𝚎</mi></mstyle><mspace width="0.222em"></mspace><mstyle mathvariant="italic"><mi>𝑓</mi><mi>𝑖</mi><mi>𝑙</mi><mi>𝑒</mi><mtext mathvariant="normal">-</mtext><mi>𝑛</mi><mi>𝑎</mi><mi>𝑚</mi><mi>𝑒</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{use}\ \mathit{file\text{-}name})</annotation></semantics></math>
+形式告诉解释器读取指定文件中的定义，并对它们求值。<code>check-expect</code>、<code>check-assert</code>
+或 <code>check-error</code>
+形式则告诉解释器记住一个测试，并在读完该测试所在的文件后运行它。</p>
+<p>本章开头那个 <code>while</code>
+表达式的例子已经用到了所有表达式形式。这些形式构成了编写命令式或过程式代码所需的最低限度。它们可以表达字面值、变量、赋值（<code>set</code>）、条件选择（<code>if</code>）、循环（<code>while</code>）、顺序执行（<code>begin</code>）以及函数应用（其他任何用括号包围的形式）。</p>
+<p>变量和函数的命名规则很宽松：几乎任何非括号词元都可以作为名字。只有
 <code>val</code>、<code>define</code>、<code>use</code>、<code>check-expect</code>、<code>check-assert</code>、<code>check-error</code>、<code>set</code>、<code>if</code>、<code>while</code>
 和 <code>begin</code>
-是保留字，不能用来命名函数或变量。数码串则始终代表一个数，也不能用来命名函数或变量。</p>
-<p>Impcore 启动时，有些名字已经定义好了，包括原语函数
+是保留字，不能用于给函数或变量命名。此外，数码串始终代表数，不能用于给函数或变量命名。</p>
+<p>Impcore 启动时，一些名字已经有了定义。其中包括原语函数
 <code>+</code>、<code>-</code>、<code>*</code>、<code>/</code>、<code>=</code>、<code>&lt;</code>、<code>&gt;</code>、<code>println</code>、<code>print</code>
-和 <code>printu</code>，以及预定义函数
+和 <code>printu</code>，还有预定义函数
 <code>and</code>、<code>or</code>、<code>not</code>、<code>&lt;=</code>、<code>&gt;=</code>、<code>!=</code>、<code>mod</code>
 和
-<code>negated</code>。一组已定义的名字构成一个基；启动时已经定义的名字集合构成初始基。原语、预定义和基的概念见
-§1.2.6（原书第 26 页）。</p>
-<h2 id="p043-metavariables">1.2.2　谈论语法：元变量</h2>
-<p>知道代码如何构成之后，就可以谈论它运行时会发生什么。为了谈论任意形式合法的代码，而不局限于某段特定代码，我们使用称为元变量的名字。本章用来谈论代码的元变量如下：</p>
+<code>negated</code>。一组已经定义的名字构成一个基；启动时已经定义的那组名字构成初始基。第
+1.2.6 节（第 26 页）会解释原语、预定义和基这些概念。</p>
+<h2 id="p043-s1-2-2">1.2.2 谈论语法：元变量</h2>
+<p>知道代码如何构成之后，我们就可以谈论运行代码时会发生什么。为了谈论任意良构代码，而不限于某些具体代码，我们使用一种称为元变量的名字。本章用于谈论代码的元变量如下：</p>
 <div class="table-scroll"><table>
 <thead>
 <tr class="header">
@@ -231,193 +125,195 @@ EBNF，最好看一个例子，即下一页图 1.1 中的 Impcore 文法。（�
 </tr>
 <tr class="even">
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math></td>
-<td>任意旨在指称变量或参数的名字</td>
+<td>任意一个用来指代变量或参数的名字</td>
 </tr>
 <tr class="odd">
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math></td>
-<td>任意旨在指称函数的名字</td>
+<td>任意一个用来指代函数的名字</td>
 </tr>
 </tbody>
 </table></div>
-<p>要谈论多个表达式或名字，就使用下标。例如，将 <code>if</code>
-表达式写作 <code>(if</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math><code>)</code>。每个子表达式都可能与另外两个不同，所以各自使用一个元变量指称。</p>
-<p>元变量不同于程序变量。程序变量出现在源代码中；元变量代表源代码。元变量使用数学斜体，程序变量使用等宽字体。例如，<code>x</code>
-是程序变量，是可以出现在源代码中的一个名字；而
+<p>为了谈论多个表达式或名字，我们使用下标。例如，<code>if</code>
+表达式写作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚏</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{if}\ e_1\ e_2\ e_3)</annotation></semantics></math>。每个子表达式都可能与另外两个不同，所以分别用各自的元变量来指代。</p>
+<p>元变量与<em>程序变量</em>不同。程序变量<em>出现在</em>源代码中；元变量<em>代表</em>源代码。元变量用<em>数学斜体</em>书写，程序变量则用
+<code>typewriter font</code>（等宽字体）书写。例如，<code>x</code>
+是一个程序变量：它是可以出现在源代码中的名字。而
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-是元变量，代表任何可能出现在源代码中的名字。元变量
+是一个元变量：它代表任何可以出现在源代码中的名字。元变量
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
 可以代表 <code>x</code>，也可以代表
 <code>y</code>、<code>z</code>、<code>i</code>、<code>j</code>
-或其他程序变量。为了说明区别：写 <code>(val x 3)</code>
-时，指的是定义全局程序变量 <code>x</code>；写 <code>(val</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math><code>)</code>
-时，则是一个可以代表任意全局变量定义的模板。</p>
-<p>元变量与程序变量还有一个关键区别：元变量改名后，含义就会改变。你可以把
-<code>(define double (n) (+ n n))</code> 写成
-<code>(define double (x) (+ x x))</code>，含义完全相同；却不能写
-<code>(val</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math><code>)</code>，并让它与
-<code>(val</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math><code>)</code>
-含义相同。<code>(val</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math><code>)</code>
-是表达式的模板，但
+或其他任何程序变量。为了说明这种区别，当我们写 <code>(val x 3)</code>
+时，指的是全局程序变量 <code>x</code> 的定义；但当我们写
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚟</mi><mi>𝚊</mi><mi>𝚕</mi></mstyle><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{val}\ x\ e)</annotation></semantics></math>
+时，指的是一个模板，它可以代表任意全局变量的任意定义。</p>
+<p>元变量与程序变量还有一个关键区别：元变量一旦改名，其含义就会改变。因此，虽然写
+<code>(define double (n) (+ n n))</code> 与写
+<code>(define double (x) (+ x x))</code>
+的含义<em>完全</em>相同，你却<em>不能</em>指望
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚟</mi><mi>𝚊</mi><mi>𝚕</mi></mstyle><mspace width="0.222em"></mspace><mi>m</mi><mspace width="0.222em"></mspace><mi>g</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{val}\ m\ g)</annotation></semantics></math>
+与
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚟</mi><mi>𝚊</mi><mi>𝚕</mi></mstyle><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{val}\ x\ e)</annotation></semantics></math>
+有相同含义：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚟</mi><mi>𝚊</mi><mi>𝚕</mi></mstyle><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{val}\ x\ e)</annotation></semantics></math>
+是一个表达式模板，但
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
 和
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
-用作元变量时没有规定的含义，所以 <code>(val</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math><code>)</code>
-是无意义的。如果希望为新的元变量取一个不同的名字，最多只能给原名加些修饰，传统上是加撇号或下标。例如，<code>(val</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">x&#39;</annotation></semantics></math>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>4</mn></msub><annotation encoding="application/x-tex">e_4</annotation></semantics></math><code>)</code>
-也是一个表达式的模板，它可能与 <code>(val</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math><code>)</code>
-不同。</p>
-<h2 id="p044-forms">1.2.3　各种语法形式的作用</h2>
-<p>元变量让我们能够谈论某种形式的任意定义或表达式。我们最想说明的是操作层面的事情：对一种形式求值时会发生什么。为了借助你的经验和直觉来解释
+作为元变量没有任何含义，所以
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚟</mi><mi>𝚊</mi><mi>𝚕</mi></mstyle><mspace width="0.222em"></mspace><mi>m</mi><mspace width="0.222em"></mspace><mi>g</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{val}\ m\ g)</annotation></semantics></math>
+是无意义的乱写。如果想为新的元变量取一个不同的名字，最多只能给原名加上某种修饰，传统做法是加撇号或下标。例如，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚟</mi><mi>𝚊</mi><mi>𝚕</mi></mstyle><mspace width="0.222em"></mspace><mi>x</mi><mi>′</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>4</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{val}\ x&#39;\ e_4)</annotation></semantics></math>
+也是一个表达式模板，而且它所代表的表达式可能不同于
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚟</mi><mi>𝚊</mi><mi>𝚕</mi></mstyle><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{val}\ x\ e)</annotation></semantics></math>
+所代表的表达式。</p>
+<h2 id="p044-s1-2-3">1.2.3 各种语法形式的作用</h2>
+<p>有了元变量，我们就能谈论某种形式的任意定义或表达式。而我们最想说明的是操作层面的事：对某种形式求值时会发生什么。为了说明
 Impcore
-语法形式的求值，我采用非形式化的自然语言。不过，自然语言不够精确，所以
-§1.5（原书第 29 页）还会给出精确的形式语义。</p>
-<p>从最基本的语法类别——表达式——开始。表达式经过求值会返回一个值。值并非代码，所以需要另一个元变量来指称值：</p>
+各种语法形式的求值过程，我想借助你的经验和直觉，因此采用非形式化的英语。不过，非形式化的英语不够精确，所以第
+1.5 节（第 29 页）还会给出一种精确的形式语义。</p>
+<p>我先从最基本的语法类别——表达式——讲起。表达式求值后会返回一个值。值不是代码，因此要指代值，还需要另一个元变量：</p>
 <div class="table-scroll"><table>
 <thead>
 <tr class="header">
-<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math></th>
-<th>任意值</th>
+<th>元变量</th>
+<th>含义</th>
 </tr>
 </thead>
 <tbody>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math></td>
+<td>任意值</td>
+</tr>
 </tbody>
 </table></div>
-<p>Impcore
-中的所有值都是整数。表达式求值产生一个值，也可能产生副作用；Impcore
-中可能的副作用包括打印内容、改变变量的值。</p>
-<p><strong>图 1.2(a)：表达式求值规则</strong></p>
+<p>在 Impcore
+中，所有值都是整数。表达式求值会产生一个值，也可能带来<em>副作用</em>；Impcore
+中可能的副作用包括打印某些内容，或改变变量的值。</p>
 <ul>
-<li>对字面量表达式求值：在 Impcore 中它是数码串
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>，返回
+<li><p>对字面量表达式求值时，返回它所代表的 32 位整数。在 Impcore
+中，这种表达式的形式是数码串
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>，返回的就是
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
-所代表的 32 位整数。</li>
-<li>对变量名
+所代表的整数。</p></li>
+<li><p>对形式为变量名
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-形式的表达式求值：找到
+的表达式求值时，找到
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-指称的变量并返回它的值。该变量必须是函数参数，或用 <code>val</code>
-定义的全局变量。</li>
-<li>对 <code>(set</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math><code>)</code>
-求值：先对
+指代的变量，并返回它的值。该变量必须是函数参数，或者是用
+<code>val</code> 定义的全局变量。</p></li>
+<li><p>对形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚜</mi><mi>𝚎</mi><mi>𝚝</mi></mstyle><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{set}\ x\ e)</annotation></semantics></math>
+的表达式求值时，先求
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
-求值，将其值赋给变量
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>，再返回这个值。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-必须是全局变量或形式参数。</li>
-<li>对 <code>(if</code>
+的值，将该值赋给变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>，然后返回这个值。变量
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+必须是全局变量或形式参数。</p></li>
+<li><p>对形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚒</mi><mi>𝚏</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{if}\ e_1\ e_2\ e_3)</annotation></semantics></math>
+的表达式求值时，先求
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
+的值。若结果非零，就求
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math><code>)</code>
-求值：先对
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
-求值。如果结果非零，就对
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
-求值并返回结果；否则对
+的值并返回结果；否则就求
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>3</mn></msub><annotation encoding="application/x-tex">e_3</annotation></semantics></math>
-求值并返回结果。</li>
-<li>对 <code>(while</code>
+的值并返回结果。</p></li>
+<li><p>对形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚠</mi><mi>𝚑</mi><mi>𝚒</mi><mi>𝚕</mi><mi>𝚎</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{while}\ e_1\ e_2)</annotation></semantics></math>
+的表达式求值时，先求
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math><code>)</code>
-求值：先对
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
-求值。如果结果非零，就对
+的值。若结果非零，就求
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
-求值，然后从
+的值，然后从
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
-开始再次对循环求值，如此继续，直到
+开始重新对循环求值。如此继续，直到
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
-求值为零。当
+的求值结果为零。当
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
-求值为零时，循环结束，<code>while</code>
-循环的结果为零。（<code>while</code> 表达式的求值结果总是零，但通常使用
-<code>while</code> 是为了它的副作用，所以我们一般不关心这个值。）</li>
-<li>对 <code>(begin</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>e</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">e_1\cdots e_n</annotation></semantics></math><code>)</code>
-求值：依次对
+的求值结果为零时，循环结束，<code>while</code>
+循环的结果为零。（<code>while</code>
+表达式的求值结果<em>总是</em>零，不过我们通常只是为了副作用才对
+<code>while</code> 求值，所以往往不关心这个结果。）</p></li>
+<li><p>对形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚋</mi><mi>𝚎</mi><mi>𝚐</mi><mi>𝚒</mi><mi>𝚗</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{begin}\ e_1\cdots e_n)</annotation></semantics></math>
+的表达式求值时，依次求表达式
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
-至
+到
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>n</mi></msub><annotation encoding="application/x-tex">e_n</annotation></semantics></math>
-求值，并返回
+的值，并返回
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>n</mi></msub><annotation encoding="application/x-tex">e_n</annotation></semantics></math>
-的值。</li>
-<li>对 <code>(</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>e</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">e_1\cdots e_n</annotation></semantics></math><code>)</code>
-求值：依次对
+的值。</p></li>
+<li><p>对形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>e</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(f\ e_1\cdots e_n)</annotation></semantics></math>
+的表达式求值时，依次求表达式
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
-至
+到
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>n</mi></msub><annotation encoding="application/x-tex">e_n</annotation></semantics></math>
-求值，所得结果记为
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">v_1,\ldots,v_n</annotation></semantics></math>。接着将函数
+的值，将结果记为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">v_1,\ldots,v_n</annotation></semantics></math>。然后将函数
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
 应用于
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">v_1,\ldots,v_n</annotation></semantics></math>，并返回结果。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
-可以是原语函数，也可以是用户定义函数；如果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">v_1,\ldots,v_n</annotation></semantics></math>，并返回结果。函数
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
-命名的是用户定义函数，就找到
+可以是<em>原语函数</em>，也可以是用户定义的函数；若
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
-的定义，让形式参数列表中的名字分别代表
+指代用户定义的函数，就找到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+的定义，让<em>形参列表</em>中的名字分别代表
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>v</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">v_1,\ldots,v_n</annotation></semantics></math>，并返回对
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
-的函数体求值的结果。如果
+的函数体求值的结果。若
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
-命名的是原语函数，则按 §1.2.4（原书第 23 页）所述应用它。</li>
+指代原语函数，就按照第 1.2.4 节（第 23 页）的说明应用它。</p></li>
 </ul>
-<p><strong>图 1.2(b)：表达式求值示例</strong></p>
-<p>字面量 3 求值为值 3。前面定义的全局变量 <code>n</code>
-求值为它的值。<code>set</code>
-改变变量的值。条件表达式求值所得的值取决于条件，例如可以计算
-<code>n</code> 的绝对值。循环的值总是
-0，但求值过程可以改变变量的值。<code>begin</code>
-用来按顺序对表达式求值，以取得打印等副作用。下面依次给出这些例子：</p>
-<p>21a. ⟨transcript 12a⟩ +≡ · 12c ← → 21b</p>
-<pre class="text"><code>-&gt; 3
+<p>图 1.2(a)：表达式的求值规则</p>
+<p>字面量 <code>3</code> 求值后得到值 3。</p>
+<p>21a. ⟨transcript 12a⟩+≡（交互记录）</p>
+<p>◁12c 21b ▷</p>
+<pre><code>-&gt; 3
 3</code></pre>
-<p>21b. ⟨transcript 12a⟩ +≡ · 21a ← → 21c</p>
-<pre class="text"><code>-&gt; n
+<p>本章前面定义的全局变量 <code>n</code> 求值后得到它的值：</p>
+<p>21b. ⟨transcript 12a⟩+≡（交互记录）</p>
+<p>◁21a 21c ▷</p>
+<pre><code>-&gt; n
 1</code></pre>
-<p>21c. ⟨transcript 12a⟩ +≡ · 21b ← → 21d</p>
-<pre class="text"><code>-&gt; (set n -13)
+<p><code>set</code> 改变变量的值：</p>
+<p>21c. ⟨transcript 12a⟩+≡（交互记录）</p>
+<p>◁21b 21d ▷</p>
+<pre><code>-&gt; (set n -13)
 -13
 -&gt; n
 -13</code></pre>
-<p>21d. ⟨transcript 12a⟩ +≡ · 21c ← → 21e</p>
-<pre class="text"><code>-&gt; (if (&lt; n 0) (negated n) n)
+<p>条件表达式求出的值取决于条件。例如，条件表达式可以计算 <code>n</code>
+的绝对值：</p>
+<p>21d. ⟨transcript 12a⟩+≡（交互记录）</p>
+<p>◁21c 21e ▷</p>
+<pre><code>-&gt; (if (&lt; n 0) (negated n) n)
 13</code></pre>
-<p>21e. ⟨transcript 12a⟩ +≡ · 21d ← → 21f</p>
-<pre class="text"><code>-&gt; (while (&lt; n 0) (set n (+ n 10)))
+<p>循环的值总是 0，但其求值过程可以改变变量的值：</p>
+<p>21e. ⟨transcript 12a⟩+≡（交互记录）</p>
+<p>◁21d 21f ▷</p>
+<pre><code>-&gt; (while (&lt; n 0) (set n (+ n 10)))
 0
 -&gt; n
 7</code></pre>
-<p>21f. ⟨transcript 12a⟩ +≡ · 21e ← → 21g</p>
-<pre class="text"><code>-&gt; (begin (printu 169) (println 2021) -1)
+<p><code>begin</code> 用于依次执行表达式，以获得打印之类的副作用：</p>
+<p>21f. ⟨transcript 12a⟩+≡（交互记录）</p>
+<p>◁21e 21g ▷</p>
+<pre><code>-&gt; (begin (printu 169) (println 2021) -1)
 ©2021
 -1</code></pre>
-<p>函数应用可以调用原语函数、预定义函数或用户定义函数，例如
+<p>函数应用可以调用原语函数、预定义函数或用户定义的函数，例如
 <code>&lt;</code>、<code>negated</code>、<code>+</code>、<code>printu</code>、<code>println</code>
-和 <code>x-3-plus-1</code>。</p>
-<p>表达式按图 1.2(a) 的规则求值，对应示例见图
-1.2(b)。调用和名字的例子放不进图中，因此单独展示两个函数的定义与调用在
-Impcore 解释器中的表现。对函数定义求值后，解释器会回显函数名。</p>
-<p>21g. ⟨transcript 12a⟩ +≡ · 21f ← → 22a</p>
-<pre class="text"><code>-&gt; (define add1 (n) (+ n 1))
+或 <code>x-3-plus-1</code>。</p>
+<p>图 1.2(b)：表达式求值示例</p>
+<p>表达式按照图 1.2(a) 的规则求值，对应的例子见图
+1.2(b)。调用和名字的例子除外，因为图中放不下这些例子。为了说明调用和名字，我展示了
+Impcore
+解释器如何处理两个函数定义及其调用。对函数定义求值后，解释器会回显函数名。</p>
+<p>21g. ⟨transcript 12a⟩+≡（交互记录）</p>
+<p>◁21f 22a ▷</p>
+<pre><code>-&gt; (define add1 (n) (+ n 1))
 add1
 -&gt; (define double (n) (+ n n))
 double
@@ -425,319 +321,298 @@ double
 5
 -&gt; (double (+ 3 4))
 14</code></pre>
-<p>调用用户定义函数的方式与 C
-很相似：首先对实参表达式求值；所得的值就是实际参数。然后对函数体求值，其中每个实际参数都“绑定到”函数定义中对应的形式参数，也就是说，由该形式参数命名。第一个例子中，实际参数是
-4，把 4 绑定到 <code>n</code> 后，对 <code>(+ n 1)</code>
-求值。第二个例子中，实际参数是 7，把 7 绑定到 <code>n</code> 后，对
-<code>(+ n n)</code> 求值。</p>
+<p>调用用户定义的函数与 C
+中的情形很相似：先对实参表达式求值，得到的值就是实际参数；然后对函数体求值，此时每个实际参数都“绑定到”函数定义的形参列表中对应的形式参数上，也就是说，由相应的形参来命名。第一个例子的实参是
+4，求 <code>(+ n 1)</code> 的值时，4 绑定到
+<code>n</code>；第二个例子的实参是 7，求 <code>(+ n n)</code> 的值时，7
+绑定到 <code>n</code>。</p>
 <p>在 Impcore
-中，只有实际参数的数量恰好等于函数定义中形式参数的数量，函数调用才会正常进行。否则调用就会出错：</p>
-<p>22a. ⟨transcript 12a⟩ +≡ · 21g ← → 22b</p>
-<pre class="text"><code>-&gt; (add1 17 12)
+中，只有实参数量与函数定义中的形参数量完全相等，函数调用才能正常进行；否则，调用就会出错：</p>
+<p>22a. ⟨transcript 12a⟩+≡（交互记录）</p>
+<p>◁21g 22b ▷</p>
+<pre><code>-&gt; (add1 17 12)
 Run-time error: in (add1 17 12), expected 1 argument but found 2</code></pre>
-<p>错误信息表示：调用 <code>(add1 17 12)</code> 时，预期 1
-个实参，实际却有 2 个。</p>
-<p>与 C 一样，在目前的例子里，名字 <code>n</code>
-在不同上下文中含义不同。例如，函数 <code>add1</code> 和
-<code>double</code> 用 <code>n</code>
-作为形式参数名，在各自函数内部，<code>n</code>
-指称这个参数。但在所有函数之外，<code>n</code> 仍指称原书第 12
-页定义的全局变量。名字的每一次出现，其含义都由所在上下文决定：如果变量
+<p>到目前为止的例子与 C 一样，名字 <code>n</code>
+在不同上下文中有不同含义。例如，函数 <code>add1</code> 和
+<code>double</code> 都把名字 <code>n</code>
+用作形参；在各自函数内部，<code>n</code>
+指的就是那个形参。但在所有函数之外，<code>n</code> 仍然指第 12
+页定义的全局变量。任何名字在任何位置出现时，其含义都由出现的上下文决定：如果变量
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-出现在函数定义中，而且该函数有一个也叫
+出现在函数定义中，且该函数有一个同名形参
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>，那么
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-的形式参数，那么
+就指代那个形参；否则，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+指代全局变量。（Impcore 没有局部变量；练习 30 就是要添加局部变量。）如果
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-就指称这个形式参数；否则，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-指称全局变量。（Impcore 没有局部变量；练习 30
-的目标就是增加局部变量。）如果
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-出现在所有函数定义之外的顶层表达式中，它必然指称全局变量。</p>
-<p>我们特意构造一个例子：</p>
-<p>22b. ⟨transcript 12a⟩ +≡ · 22a ← → 23a</p>
-<pre class="text"><code>-&gt; n                                       ;; the global n
+出现在任何函数定义之外的顶层表达式中，它就必然指代全局变量。</p>
+<p>我们专门设计一个例子来说明这一点。代码注释依次说明：全局
+n、修改形参、形参被设为 8、全局 n 未改变。</p>
+<p>22b. ⟨transcript 12a⟩+≡（交互记录）</p>
+<p>◁22a 23a ▷</p>
+<pre><code>-&gt; n                                    ;; the global n
 7
--&gt; (define addn (n m) (set n (+ n m)))       ;; mutates the parameter
+-&gt; (define addn (n m) (set n (+ n m)))     ;; mutates the parameter
 addn
--&gt; (addn n 1)                              ;; the parameter is set to 8
+-&gt; (addn n 1)                            ;; the parameter is set to 8
 8
--&gt; n                                       ;; the global n is unchanged
+-&gt; n                                    ;; the global n is unchanged
 7</code></pre>
-<p>注释依次表示“全局变量 n”“修改参数”“参数被设为 8”“全局变量 n
-不变”。</p>
-<p>在 <code>addn</code> 的函数体内，两个 <code>n</code>
-都指称形式参数。但在顶层表达式 <code>n</code> 和 <code>(addn n 1)</code>
-中，<code>n</code> 指称全局变量。<code>addn</code> 的函数体给
-<code>n</code> 赋值时，修改形式参数 <code>n</code>
-不会影响调用上下文中的任何东西；我们说，Impcore
-按值传参。对形式参数的任何赋值，都不会改变全局变量的值。</p>
-<p>了解表达式的细节之后，再来关注定义。对定义求值不返回值，而是更新解释器状态的某个部分，让它“记住”一些东西。Impcore
-解释器可以记住全局变量、函数定义，以及尚待运行的单元测试。</p>
+<p>在 <code>addn</code> 的函数体中，<code>n</code>
+的两次出现都指代形参；但在顶层表达式 <code>n</code> 和
+<code>(addn n 1)</code> 中，<code>n</code> 指代全局变量。而且，在
+<code>addn</code> 的函数体内给 <code>n</code> 赋值时，改变形参
+<code>n</code> 不会影响调用上下文中的任何东西；我们说 Impcore
+按值传递参数。给形参赋值，绝不会改变全局变量的值。</p>
+<p>了解表达式的细节后，我们转而关注定义。定义求值时不返回值；它会更新解释器状态的某一部分，使解释器“记住”某些东西。Impcore
+解释器可以记住全局变量、函数定义以及待运行的单元测试。</p>
 <ul>
-<li>对 <code>(val</code>
+<li><p>对形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚟</mi><mi>𝚊</mi><mi>𝚕</mi></mstyle><mspace width="0.222em"></mspace><mi>x</mi><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{val}\ x\ e)</annotation></semantics></math>
+的定义求值时，先检查是否存在名为
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math><code>)</code>
-形式的定义求值：先检查名为
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-的全局变量是否存在；如果不存在，就创建一个。然后对
+的全局变量；若不存在，就创建一个。然后求
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
-求值，将其值赋给
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>。</li>
-<li>对表达式
+的值，并将该值赋给
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>。</p></li>
+<li><p>对形式为表达式
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
-形式的定义求值：对
+的定义求值时，求
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
-求值，并将结果存入全局变量 <code>it</code>。</li>
-<li>对 <code>(define</code>
+的值，并将结果存入全局变量 <code>it</code>。</p></li>
+<li><p>对形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚍</mi><mi>𝚎</mi><mi>𝚏</mi><mi>𝚒</mi><mi>𝚗</mi><mi>𝚎</mi></mstyle><mspace width="0.222em"></mspace><mi>f</mi><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{define}\ f\ (x_1\cdots x_n)\ e)</annotation></semantics></math>
+的定义（例如 <code>add1</code> 或 <code>double</code> 的定义）求值时，把
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
-<code>(</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mi>⋯</mi><msub><mi>x</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">x_1\cdots x_n</annotation></semantics></math>
-<code>)</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math><code>)</code>
-形式的定义求值，如 <code>add1</code> 或 <code>double</code> 的定义：记住
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
-是一个接收参数
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">x_1,\ldots,x_n</annotation></semantics></math>、返回
+记作一个形式参数为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">x_1,\ldots,x_n</annotation></semantics></math>、函数体为
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
-的函数。</li>
-<li>对 <code>(use</code> <em>filename</em><code>)</code> 求值：寻找名为
-<em>filename</em> 的文件，该文件应包含一系列 Impcore
-定义。读取这些定义并按顺序求值。读完文件后，运行其中包含的单元测试。</li>
-<li>对 <code>(check-expect</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math><code>)</code>
-求值：记住这样一个测试——读到该定义所在文件的末尾时，对
+的函数；调用时返回对函数体求值的结果。</p></li>
+<li><p>对形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚞</mi><mi>𝚜</mi><mi>𝚎</mi></mstyle><mspace width="0.222em"></mspace><mstyle mathvariant="italic"><mi>𝑓</mi><mi>𝑖</mi><mi>𝑙</mi><mi>𝑒</mi><mi>𝑛</mi><mi>𝑎</mi><mi>𝑚</mi><mi>𝑒</mi></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{use}\ \mathit{filename})</annotation></semantics></math>
+的定义求值时，查找名为 <em>filename</em> 的文件，其中应当含有一个
+Impcore
+定义序列。读取这些定义并依次求值。读完文件后，运行其中的所有单元测试。</p></li>
+<li><p>对形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚑</mi><mi>𝚎</mi><mi>𝚌</mi><mi>𝚔</mi><mtext mathvariant="normal">-</mtext><mi>𝚎</mi><mi>𝚡</mi><mi>𝚙</mi><mi>𝚎</mi><mi>𝚌</mi><mi>𝚝</mi></mstyle><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>1</mn></msub><mspace width="0.222em"></mspace><msub><mi>e</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{check\text{-}expect}\ e_1\ e_2)</annotation></semantics></math>
+的定义求值时，记住如下测试：读到该定义所在文件的末尾时，对
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>1</mn></msub><annotation encoding="application/x-tex">e_1</annotation></semantics></math>
 和
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mn>2</mn></msub><annotation encoding="application/x-tex">e_2</annotation></semantics></math>
-求值。若两者的值相等，测试通过；否则失败。</li>
-<li>对 <code>(check-assert</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math><code>)</code>
-求值：记住这样一个测试——读到该定义所在文件的末尾时，对
+都求值。若两者的值相等，测试通过；否则，测试失败。</p></li>
+<li><p>对形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚑</mi><mi>𝚎</mi><mi>𝚌</mi><mi>𝚔</mi><mtext mathvariant="normal">-</mtext><mi>𝚊</mi><mi>𝚜</mi><mi>𝚜</mi><mi>𝚎</mi><mi>𝚛</mi><mi>𝚝</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{check\text{-}assert}\ e)</annotation></semantics></math>
+的定义求值时，记住如下测试：读到该定义所在文件的末尾时，对
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
-求值。若
+求值。若其值非零，测试通过；否则，测试失败。</p></li>
+<li><p>对形式为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mstyle mathvariant="monospace"><mi>𝚌</mi><mi>𝚑</mi><mi>𝚎</mi><mi>𝚌</mi><mi>𝚔</mi><mtext mathvariant="normal">-</mtext><mi>𝚎</mi><mi>𝚛</mi><mi>𝚛</mi><mi>𝚘</mi><mi>𝚛</mi></mstyle><mspace width="0.222em"></mspace><mi>e</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathtt{check\text{-}error}\ e)</annotation></semantics></math>
+的定义求值时，记住如下测试：读到该定义所在文件的末尾时，对
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
-的值非零，测试通过；否则失败。</li>
-<li>对 <code>(check-error</code>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math><code>)</code>
-求值：记住这样一个测试——读到该定义所在文件的末尾时，对
+求值。若对
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
-求值。如果求值触发运行时错误，例如除以零或传给函数的实参数量不对，测试通过；否则失败。</li>
+求值触发运行时错误，例如除以零，或传给函数的实参数量不正确，测试通过；否则，测试失败。</p></li>
 </ul>
-<h2 id="p047-primitives">1.2.4　各个原语函数的作用</h2>
+<h2 id="p047-s1-2-4">1.2.4 原语函数的作用</h2>
 <p>并非所有函数都用 <code>define</code>
-定义；有些作为原语内置于解释器中。除打印原语各接收一个实参外，每个原语函数都接收两个实参。算术原语
-<code>+</code>、<code>-</code>、<code>*</code> 和 <code>/</code> 在 32
-位表示的限制范围内进行整数运算。比较原语
+定义；有些以原语的形式内置于解释器。除打印原语各接受一个实参以外，每个原语函数都接受两个实参。算术原语
+<code>+</code>、<code>-</code>、<code>*</code> 和 <code>/</code>
+对整数进行算术运算，范围受 32 位表示的限制。比较原语
 <code>&lt;</code>、<code>&gt;</code> 和 <code>=</code>
-分别执行比较：如果比较成立，返回 1；否则返回 0。</p>
-<p>打印原语需要详细说明。<code>println</code>
-打印一个值，然后换行，是你最常用的打印原语。<code>print</code>
-打印一个值，但不换行。<code>printu</code> 打印一个 Unicode
-字符，也不换行。更准确地说，<code>printu</code> 接收一个代表 Unicode
-码位的整数，也就是代表众多文字系统中某个字符的整数编码。随后，<code>printu</code>
-打印表示该码位的 UTF-8
-字节序列。在大多数编程环境中，这个序列会显示出你想要的字符。例如，<code>(printu 955)</code>
-打印希腊字母 λ。每个打印原语除了产生副作用，也会返回自己的实参。</p>
-<p>交互使用时，打印原语可能令人困惑，因为每当表达式求值后，解释器都会自动打印它的值。不要被下面这样的现象弄糊涂：</p>
-<p>23a. ⟨transcript 12a⟩ +≡ · 22b ← → 23b</p>
-<pre class="text"><code>-&gt; (val x 4)
+各执行一种比较：如果比较成立，原语返回 1；否则返回 0。</p>
+<p>打印原语需要详细说明。原语 <code>println</code>
+先打印一个值，再输出一个换行符；这是最常用的打印原语。原语
+<code>print</code> 打印一个值，但不换行。原语 <code>printu</code>
+打印一个 Unicode 字符，也不换行。更确切地说，<code>printu</code>
+接受一个代表 Unicode
+码点的整数作为实参；这个整数编码代表众多字母表中某一个字母表的一个字符。然后，原语
+<code>printu</code> 打印代表该码点的 UTF-8
+字节序列。在大多数编程环境中，这个序列会产生你想要的字符。例如，<code>(printu 955)</code>
+打印希腊字母 λ。每个打印原语除了产生副作用之外，还会返回自己的实参。</p>
+<p>交互使用时，打印原语可能令人困惑，因为每次对表达式求值，解释器都会自动打印它的值。看到下面这样的效果，不要感到迷惑：</p>
+<p>23a. ⟨transcript 12a⟩+≡（交互记录）</p>
+<p>◁22b 23b ▷</p>
+<pre><code>-&gt; (val x 4)
 -&gt; (println x)
 4
 4</code></pre>
-<p>4 被打印了两次，因为调用 <code>println</code> 的实际参数是
-4（<code>x</code> 的值）。<code>println</code> 先打印 4，产生第一个
-4，然后返回 4。解释器会打印每个表达式的值，<code>(println x)</code>
-也不例外，所以又打印了第二个 4。</p>
-<p>23b. ⟨transcript 12a⟩ +≡ · 23a ← → 24a</p>
-<pre class="text"><code>-&gt; (val y 5)
+<p>4 被打印了两次，是因为调用 <code>println</code> 时传入的实参是 4（即
+<code>x</code> 的值），而 <code>println</code> 先打印 4，这就是第一个 4
+的来源，然后返回 4。第二个 4
+则是解释器打印的，因为解释器会打印每个表达式的值，<code>(println x)</code>
+也不例外。</p>
+<p>23b. ⟨transcript 12a⟩+≡（交互记录）</p>
+<p>◁23a 24a ▷</p>
+<pre><code>-&gt; (val y 5)
 5
 -&gt; (begin (println x) (println y) (* x y))
 4
 5
 20</code></pre>
-<p>如果碰巧用了 <code>print</code> 而非
-<code>println</code>，输出可能有些奇怪：</p>
-<p>24a. ⟨transcript 12a⟩ +≡ · 23b ← → 25b</p>
-<pre class="text"><code>-&gt; (begin (print x) (print y) (* x y))
-4520</code></pre>
-<p>解释器会自动打印你输入的每个表达式的值，所以你很少需要使用打印原语，主要在调试时使用。我通常用
-<code>println</code> 调试，想要更丰富的输出时，也会使用
-<code>printu</code> 和 <code>print</code>。</p>
-<p><strong>边栏：真正定义与扩展定义——设计上的折中</strong></p>
-<p>如果既想学好编程语言的使用，又想精确描述它们，该研究什么语言？不宜选择大型工业语言：虽然能写出有趣的程序，却很难说清程序如何运行，甚至很难说清哪些程序行为良好。也不宜选择极小的人造语言，或著名的
+<h3 id="p048-true-definitions">真正定义与扩展定义：一种设计折中</h3>
+<p>如果既想学会用好编程语言，又想学会精确描述编程语言，应当学习什么语言？不宜选择大型工业语言：虽然可以用它们编写有趣的程序，却很难说清程序如何运行，甚至很难说清哪些程序的行为是良好的。也不宜选择微小的人造语言（或像著名的
 lambda
-演算之类的“核心演算”：虽然可以很精确地描述它的行为，却很难写出有趣的程序。这正是我设计桥梁语言的原因：在工业语言与核心演算之间架起桥梁。</p>
-<p>桥梁语言足够小，能够被精确描述；又足够大，能写出有趣的程序。（我不会假装
-Impcore 能写出有趣的程序，但 µScheme、µML、Molecule 和 µSmalltalk
-可以。）然而有少数特性，精确定义起来太复杂，却又实用得不能舍弃。这些就是“扩展定义”：<code>use</code>、<code>check-expect</code>、<code>check-assert</code>
+演算那样的“核心演算”）：虽然可以非常精确地描述其行为，却很难写出有趣的程序。这就是我设计桥梁语言的原因：在工业语言与核心演算之间架起桥梁。</p>
+<p>桥梁语言足够小，能够精确描述；又足够大，可以编写有趣的程序。（我不会假装说用
+Impcore 能写出有趣的程序，但用 µScheme、µML、Molecule 和 µSmalltalk
+确实可以。）不过，有些特性过于复杂，难以精确定义，却又十分有用，不舍得删去。它们就是“扩展定义”：<code>use</code>、<code>check-expect</code>、<code>check-assert</code>
 和 <code>check-error</code> 形式。能够精确定义的
 <code>val</code>、<code>define</code>
-和顶层表达式形式则是“真正定义”。真正定义属于语言本身，扩展定义则帮助程序员提高效率。</p>
-<h2 id="p048-extended-definitions">1.2.5　扩展定义：超越交互式计算</h2>
-<p>前面的示例是我与 Impcore
-解释器交互的记录。然而，交互式代码一经输入便消失了；为了帮助你编写需要编辑或保存的代码，Impcore
-解释器和本书的其他解释器一样，允许把代码放在文件中。把代码放进文件后，还可以加入单元测试。例如，文件
-<code>gcd.imp</code> 测试一个计算最大公约数的函数：</p>
-<p>24b. ⟨contents of file gcd.imp 24b⟩ ≡ → 25a</p>
-<div class="sourceCode" id="cb13"><pre
-class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(val r <span class="dv">0</span>)</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> gcd </span>(m n)</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>   (<span class="kw">begin</span></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">while</span> (!= (set r (<span class="kw">mod</span> m n)) <span class="dv">0</span>)</span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>        (<span class="kw">begin</span></span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>            (set m n)</span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>            (set n r)))</span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>      n))</span>
-<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>(check-expect (<span class="kw">gcd</span> <span class="dv">6</span> <span class="dv">15</span>) <span class="dv">3</span>)</span></code></pre></div>
-<p>代码位于文件中，所以没有箭头提示符。但这里有我们遇到的第一个单元测试：<code>check-expect</code>
-表示，调用 <code>(gcd 6 15)</code> 时，结果应为 3。片段名
-<code>contents of file gcd.imp</code> 表示 gcd.imp 文件的内容。</p>
+和顶层表达式形式则是“真正定义”。真正定义是语言的一部分，而这些扩展是为了提高程序员的工作效率。</p>
+<p>如果把 <code>println</code> 换成
+<code>print</code>，可能得到一些奇怪的输出：</p>
+<p>24a. ⟨transcript 12a⟩+≡（交互记录）</p>
+<p>◁23b 25b ▷</p>
+<pre><code>-&gt; (begin (print x) (print y) (* x y))
+4520</code></pre>
+<p>解释器会自动打印你输入的每个表达式的值，因此很少需要使用打印原语，主要是在调试时使用。我通常用
+<code>println</code> 调试；想要更讲究的输出时，也会用
+<code>printu</code> 和 <code>print</code>。</p>
+<h2 id="p048-s1-2-5">1.2.5 扩展定义：超越交互式计算</h2>
+<p>前面的例子展示了我与 Impcore
+解释器交互的记录。但交互输入的代码一旦输入就消逝了。为了方便你编写需要编辑或保存的代码，Impcore
+解释器与本书的所有解释器一样，允许把代码放进文件。代码放进文件后，还可以添加单元测试。例如，文件
+<code>gcd.imp</code> 测试了一个计算最大公约数的函数：</p>
+<p>24b. ⟨contents of file gcd.imp 24b⟩≡（文件 gcd.imp 的内容）</p>
+<p>25a ▷</p>
+<pre><code>(val r 0)
+(define gcd (m n)
+  (begin
+    (while (!= (set r (mod m n)) 0)
+      (begin
+        (set m n)
+        (set n r)))
+    n))
+
+(check-expect (gcd 6 15) 3)</code></pre>
+<p>代码在文件中，所以没有箭头提示符。但这里有一个单元测试，也是我们的第一个单元测试：<code>check-expect</code>
+表示，调用 <code>(gcd 6 15)</code> 时，结果应当是 3。</p>
 <p>文件还包含更多单元测试：</p>
-<p>25a. ⟨contents of file gcd.imp 24b⟩ +≡ ← 24b</p>
-<div class="sourceCode" id="cb14"><pre
-class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(check-expect (<span class="kw">gcd</span> <span class="dv">15</span> <span class="dv">15</span>) <span class="dv">15</span>)</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>(check-expect (<span class="kw">gcd</span> <span class="dv">14</span> <span class="dv">15</span>) <span class="dv">1</span>)</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>(check-expect (<span class="kw">gcd</span> <span class="dv">14</span> <span class="dv">1</span>)  <span class="dv">1</span>)</span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>(check-expect (<span class="kw">gcd</span> <span class="dv">72</span> <span class="dv">96</span>) <span class="dv">24</span>)</span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>(check-error (<span class="kw">gcd</span> <span class="dv">14</span> <span class="dv">0</span>))</span></code></pre></div>
+<p>25a. ⟨contents of file gcd.imp 24b⟩+≡（文件 gcd.imp 的内容）</p>
+<p>◁24b</p>
+<pre><code>(check-expect (gcd 15 15) 15)
+(check-expect (gcd 14 15) 1)
+(check-expect (gcd 14 1)  1)
+(check-expect (gcd 72 96) 24)
+(check-error (gcd 14 0))</code></pre>
 <p>最后一个单元测试表示，对 <code>(gcd 14 0)</code>
-求值时，预期发生运行时错误。</p>
-<p>单元测试要等文件加载完后才运行。然后解释器汇总测试结果：</p>
-<p>25b. ⟨transcript 12a⟩ +≡ · 24a ← → 25d</p>
-<pre class="text"><code>-&gt; (use gcd.imp)
+求值时，我们预期会发生运行时错误。</p>
+<p>单元测试要等文件加载完之后才会运行。随后，解释器汇总测试结果：</p>
+<p>25b. ⟨transcript 12a⟩+≡（交互记录）</p>
+<p>◁24a 25d ▷</p>
+<pre><code>-&gt; (use gcd.imp)
 0
 gcd
 All 6 tests passed.</code></pre>
-<p>结果表示 6 个测试全部通过。</p>
-<p>单元测试可以出现在被测函数之前。这是规划函数或为函数提供说明的好办法。我写了一个三角数的例子。三角数类似于平方数：正如数
+<p>单元测试可以放在它所测试的函数之前。这种做法非常适合用来规划函数，或说明函数的用途。我用三角数写了一个例子。三角数与数的平方类似：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+的平方，是排出一个边长为
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
-的平方是排成边长为
+的正方形点阵所需的点数；第
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
-的正方形点阵所需的点数，第
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
-个三角数就是排成一条边上有
+个三角数，则是排出一个每条边有
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
 个点的等边三角形所需的点数。</p>
-<pre class="text"><code>1 =    *
-
-3 =    *
-      * *
-
-       *
-6 =   * *
-     * * *</code></pre>
-<p>可以使用原书第 74 页练习 2 的 <code>sigma</code>
+<figure>
+<a href="../assets/1.2-iso-triangular-numbers.png"><img src="../assets/1.2-iso-triangular-numbers.png" class="original"
+alt="三角数 1、3、6 的点阵表示" /></a>
+<figcaption aria-hidden="true">三角数 1、3、6 的点阵表示</figcaption>
+</figure>
+<p>可以用第 74 页练习 2 中的 <code>sigma</code>
 函数计算三角数，但有一种捷径：</p>
-<p>25c. ⟨triangle.imp 25c⟩ ≡</p>
-<div class="sourceCode" id="cb17"><pre
-class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(check-expect (triangle <span class="dv">1</span>) <span class="dv">1</span>)</span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>(check-expect (triangle <span class="dv">2</span>) <span class="dv">3</span>)</span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>(check-expect (triangle <span class="dv">3</span>) <span class="dv">6</span>)</span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>(check-expect (triangle <span class="dv">4</span>) <span class="dv">10</span>)</span>
-<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> triangle </span>(n)</span>
-<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>    (<span class="op">/</span> (<span class="op">*</span> n (<span class="op">+</span> n <span class="dv">1</span>)) <span class="dv">2</span>))</span></code></pre></div>
-<p>25d. ⟨transcript 12a⟩ +≡ · 25b ← → 26a</p>
-<pre class="text"><code>-&gt; (use triangle.imp)
+<p>25c. ⟨triangle.imp 25c⟩≡（triangle.imp 文件）</p>
+<pre><code>(check-expect (triangle 1) 1)
+(check-expect (triangle 2) 3)
+(check-expect (triangle 3) 6)
+(check-expect (triangle 4) 10)
+
+(define triangle (n)
+  (/ (* n (+ n 1)) 2))</code></pre>
+<p>25d. ⟨transcript 12a⟩+≡（交互记录）</p>
+<p>◁25b 26a ▷</p>
+<pre><code>-&gt; (use triangle.imp)
 triangle
 All 4 tests passed.</code></pre>
-<p>4 个测试全部通过。</p>
 <p>编写 <code>triangle</code>
-时，我的第一次尝试出了错，单元测试发现了这个错误。下面是前面带着测试的错误代码：</p>
-<p>25e. ⟨botched-triangle.imp 25e⟩ ≡</p>
-<div class="sourceCode" id="cb19"><pre
-class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(check-expect (triangle <span class="dv">1</span>) <span class="dv">1</span>)</span>
-<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>(check-expect (triangle <span class="dv">2</span>) <span class="dv">3</span>)</span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>(check-expect (triangle <span class="dv">3</span>) <span class="dv">6</span>)</span>
-<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>(check-expect (triangle <span class="dv">4</span>) <span class="dv">10</span>)</span>
-<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> triangle </span>(n)         <span class="co">; botched version</span></span>
-<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>    (<span class="op">/</span> (<span class="op">*</span> n (<span class="op">-</span> n <span class="dv">1</span>)) <span class="dv">2</span>))</span></code></pre></div>
-<p>注释 <code>botched version</code>
-表示“错误版本”。单元测试找出了错误：</p>
-<p>26a. ⟨transcript 12a⟩ +≡ · 25d ← → 26c</p>
-<pre class="text"><code>-&gt; (use botched-triangle.imp)
+时，我第一次写错了，单元测试发现了这个错误。下面是出错的代码及其前面的测试；代码注释
+botched version 表示“写错的版本”：</p>
+<p>25e. ⟨botched-triangle.imp 25e⟩≡（出错的三角数程序文件）</p>
+<pre><code>(check-expect (triangle 1) 1)
+(check-expect (triangle 2) 3)
+(check-expect (triangle 3) 6)
+(check-expect (triangle 4) 10)
+
+(define triangle (n)    ; botched version
+  (/ (* n (- n 1)) 2))</code></pre>
+<p>单元测试发现了这个错误：</p>
+<p>26a. ⟨transcript 12a⟩+≡（交互记录）</p>
+<p>◁25d 26c ▷</p>
+<pre><code>-&gt; (use botched-triangle.imp)
 triangle
 Check-expect failed: expected (triangle 1) to evaluate to 1, but it&#39;s 0.
 Check-expect failed: expected (triangle 2) to evaluate to 3, but it&#39;s 1.
 Check-expect failed: expected (triangle 3) to evaluate to 6, but it&#39;s 3.
 Check-expect failed: expected (triangle 4) to evaluate to 10, but it&#39;s 6.
 All 4 tests failed.</code></pre>
-<p>四个错误信息分别指出：<code>triangle</code> 的参数为 1、2、3、4
-时，预期结果分别为 1、3、6、10，实际却为 0、1、3、6；4
-个测试全部失败。</p>
-<p><code>check-expect</code> 形式能满足测试大多数 Impcore
-代码的需要：每个 Impcore
-值都是整数，因此单元测试通常只需说明预期的值。但从第 2
-章开始，你将接触记录、列表等更有结构的值，也会想表述“列表已排序”之类的性质。为此，每种桥梁语言都包含面向布尔值的
-<code>check-assert</code> 形式。下面给出几个关于乘积性质的断言：</p>
-<p>26b. ⟨arith-assertions.imp 26b⟩ ≡</p>
-<div class="sourceCode" id="cb21"><pre
-class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(check-assert (<span class="op">&lt;</span> (<span class="op">*</span> <span class="dv">1</span> <span class="dv">2</span>) (<span class="op">+</span> <span class="dv">1</span> <span class="dv">2</span>)))       <span class="co">; product is smaller than sum</span></span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>(check-assert (<span class="op">&gt;</span> (<span class="op">*</span> <span class="dv">2</span> <span class="dv">3</span>) (<span class="op">+</span> <span class="dv">2</span> <span class="dv">3</span>)))       <span class="co">; product is bigger than sum</span></span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>(check-assert (<span class="kw">not</span> (<span class="op">&lt;</span> (<span class="op">*</span> -<span class="dv">1</span> -<span class="dv">1</span>) <span class="dv">0</span>)))    <span class="co">; product of negatives is not negative</span></span></code></pre></div>
-<p>注释依次表示“乘积小于和”“乘积大于和”“负数的乘积不是负数”。函数
-<code>not</code> 是预定义函数，其定义见图 1.3（原书第 27 页）。</p>
-<p>26c. ⟨transcript 12a⟩ +≡ · 26a ← → 29</p>
-<pre class="text"><code>-&gt; (use arith-assertions.imp)
+<p><code>check-expect</code> 形式提供了测试大多数 Impcore
+代码所需的功能：由于 Impcore
+的每个值都是整数，单元测试通常只需说明预期值。但从第 2
+章开始，你将接触记录、列表等结构更丰富的值，需要谈论“列表有序”这样的性质。因此，每种桥梁语言都提供了一个供布尔值使用的
+<code>check-assert</code>
+形式。下面是几个关于乘积性质的断言；三条注释依次表示：积小于和、积大于和、两个负数之积不是负数。</p>
+<p>26b. ⟨arith-assertions.imp 26b⟩≡（算术断言文件）</p>
+<pre><code>(check-assert (&lt; (* 1 2) (+ 1 2)))   ; product is smaller than sum
+(check-assert (&gt; (* 2 3) (+ 2 3)))   ; product is bigger than sum
+(check-assert (not (&lt; (* -1 -1) 0))) ; product of negatives is not negative</code></pre>
+<p>函数 <code>not</code> 是预定义函数；其定义见图 1.3（第 27 页）。</p>
+<p>26c. ⟨transcript 12a⟩+≡（交互记录）</p>
+<p>◁26a 29 ▷</p>
+<pre><code>-&gt; (use arith-assertions.imp)
 All 3 tests passed.</code></pre>
-<p>3 个测试全部通过。</p>
-<h2 id="p050-initial-basis">1.2.6　原语、预定义与基；初始基</h2>
-<p>程序员喜欢拥有许多数据类型和语法形式的大语言，实现者却希望原语功能保持小巧、简单，语义研究者也是如此！为了协调这些相互竞争的愿望，语言设计者找到了两种策略：翻译到核心语言，以及定义初始基。</p>
-<p>采用核心语言时，可以将语言分为两层。内层直接定义或实现各个结构，构成核心语言。外层通过将额外结构翻译到核心语言来定义它们，这些结构构成语法糖。本章的核心语言是
-Impcore。作为语法糖的例子，可以把 <code>for</code> 表达式翻译成
-<code>begin</code> 和 <code>while</code> 来定义它（§1.8）。</p>
-<p>要让语言对程序员有用，就需要配备标准库。在理论领域，库为基贡献内容；“基”是对所有可以在定义中命名的事物的统称。在
+<h2 id="p050-s1-2-6">1.2.6 原语、预定义与基；初始基</h2>
+<p>程序员喜欢数据类型和语法形式丰富的大型语言，而实现者希望原语功能少而简单。（研究语义的人也是如此！）为了协调这些相互竞争的需求，语言设计者找到了两种策略：翻译到核心语言，以及定义初始基。</p>
+<p>采用核心语言时，要把语言分成两层。内层直接定义或实现自身的构造，构成核心语言；外层通过翻译到核心语言来定义额外的构造，这些构造构成语法糖。本章的核心语言就是
+Impcore。作为语法糖的例子，<code>for</code> 表达式可以通过翻译成
+<code>begin</code> 和 <code>while</code> 来定义（第 1.8 节）。</p>
+<p>一门语言若想对程序员有用，就需要配备标准库。在理论中，库是基的组成部分；基是所有可以在定义中用名字指代的东西的总称。在
 Impcore
-中，这些事物是函数和全局变量。语言的初始基包含全新的解释器或安装环境中已经可用的具名事物，也就是还没对自己的代码求值，就已经可以使用的那些东西。</p>
+中，这些东西就是函数和全局变量。语言的初始基包含全新解释器或全新安装环境中已经可用的具名对象，也就是尚未对自己的代码求值时就能使用的东西。</p>
 <p>与 Impcore 语言一样，Impcore
-的初始基也分为两层，一层用另一层来定义。内层包含解释器中直接由 C
-代码定义的所有函数，称为原语函数。外层的函数同样内置于解释器，但使用
+的初始基也分成两层，其中一层用另一层来定义。内层包括解释器中直接用 C
+代码定义的全部函数，这些函数称为原语函数。外层的函数同样内置于解释器，却是用
 Impcore
-源代码、借助原语来定义；它们属于用户定义函数，称为预定义函数。</p>
-<p>将初始基分层，方便了所有人。实现者只需定义少量原语，就能减轻自己的负担；同时可以定义大量预定义函数，方便程序员。预定义函数只是普通代码，编写它们远比定义新原语容易。图
-1.3 的代码给出了 Impcore 预定义函数的定义。</p>
-<p><strong>图 1.3：Impcore 初始基中的预定义函数</strong></p>
+源代码基于原语来定义的；它们属于用户定义的函数，称为预定义函数。</p>
+<p>将初始基分层，对大家都方便。实现者只需定义少数原语，就能减轻自己的负担；再定义大量预定义函数，就能方便程序员。预定义函数只是普通代码，编写它们比定义新原语容易得多。Impcore
+的预定义函数由图 1.3 中的代码定义。</p>
 <p>布尔连接词用 <code>if</code> 表达式定义。</p>
-<p>27a. ⟨predefined Impcore functions 27a⟩ ≡ → 27b</p>
-<div class="sourceCode" id="cb23"><pre
-class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> and </span>(b c) (<span class="kw">if</span> b c b))</span>
-<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> or  </span>(b c) (<span class="kw">if</span> b b c))</span>
-<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> not </span>(b)   (<span class="kw">if</span> b <span class="dv">0</span> <span class="dv">1</span>))</span></code></pre></div>
-<p>与许多语言中内置于语法的类似结构不同，这里的 <code>and</code> 和
-<code>or</code> 总会对两个实参都求值。§G.7
-说明如何用语法糖定义短路版本，只在必要时才对第二个表达式求值。</p>
-<p>比较运算中，只有 <code>&lt;</code>、<code>=</code> 和
-<code>&gt;</code> 是原语；其余是预定义函数。</p>
-<p>27b. ⟨predefined Impcore functions 27a⟩ +≡ · 27a ← → 27c</p>
-<div class="sourceCode" id="cb24"><pre
-class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> &lt;= </span>(x y) (<span class="kw">not</span> (<span class="op">&gt;</span> x y)))</span>
-<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> &gt;= </span>(x y) (<span class="kw">not</span> (<span class="op">&lt;</span> x y)))</span>
-<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> != </span>(x y) (<span class="kw">not</span> (<span class="op">=</span> x y)))</span></code></pre></div>
+<p>27a. ⟨predefined Impcore functions 27a⟩≡（Impcore 预定义函数）</p>
+<p>27b ▷</p>
+<pre><code>(define and (b c) (if b c b))
+(define or  (b c) (if b b c))
+(define not (b)   (if b 0 1))</code></pre>
+<p>许多语言把类似构造内置于语法中，而这里的 <code>and</code> 和
+<code>or</code> 总会对两个实参都求值。第 G.7
+节说明了如何利用语法糖定义<em>短路</em>版本，只在必要时才对第二个表达式求值。</p>
+<p>比较函数中只有 <code>&lt;</code>、<code>=</code> 和 <code>&gt;</code>
+是原语，其余都是预定义函数。</p>
+<p>27b. ⟨predefined Impcore functions 27a⟩+≡（Impcore 预定义函数）</p>
+<p>◁27a 27c ▷</p>
+<pre><code>(define &lt;= (x y) (not (&gt; x y)))
+(define &gt;= (x y) (not (&lt; x y)))
+(define != (x y) (not (= x y)))</code></pre>
 <p>算术原语包括 <code>+</code>、<code>-</code>、<code>*</code> 和
-<code>/</code>，预定义函数在此基础上补充取模与取负。</p>
-<p>27c. ⟨predefined Impcore functions 27a⟩ +≡ ← 27b</p>
-<div class="sourceCode" id="cb25"><pre
-class="sourceCode scheme"><code class="sourceCode scheme"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> mod </span>(m n) (<span class="op">-</span> m (<span class="op">*</span> n (<span class="op">/</span> m n))))</span>
-<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>(<span class="ex">define</span><span class="fu"> negated </span>(n) (<span class="op">-</span> <span class="dv">0</span> n))</span></code></pre></div>
-<p>这些函数由片段 ⟨install the initial basis in functions S297b⟩ 中的 C
-代码安装到初始基中，该片段在 S297d
-中继续。片段名表示“在函数环境中安装初始基”；<code>predefined Impcore functions</code>
-表示“Impcore 预定义函数”。</p>
-<p>与其他函数一样，原语函数或预定义函数也可以用 <code>define</code>
-重新定义。这有时很有用，例如可以统计函数调用次数。但重新定义初始基中的函数时，不要改变它返回的结果，否则会引入错误！</p>
-<p>继续阅读后面的各节之前，请先做一做从原书第 73 页开始的 §1.10.2 至
-§1.10.4 中的部分练习。</p>
-<p><em>译注：原书有一处将 EBNF 写作 ENBF；把 <code>val</code>
-模板称为“表达式”，实际应为定义；片段 23a 没有列出 <code>(val x 4)</code>
-的回显 4。以上均保留原书内容。§1.2.5 原文写作 greatest common
-denominators（最大公分母），据 <code>gcd</code>
-的名字和代码，其意为“最大公约数”，正文据此翻译。定义说明中的“返回
-e”应理解为返回对 e
-求值的结果，而非返回源代码。创建全局变量的非形式化说明，应结合 §1.5.7
-的形式规则理解。</em></p>
+<code>/</code>；预定义函数在此基础上补充了取模和取负运算。</p>
+<p>27c. ⟨predefined Impcore functions 27a⟩+≡（Impcore 预定义函数）</p>
+<p>◁27b</p>
+<pre><code>(define mod (m n) (- m (* n (/ m n))))
+(define negated (n) (- 0 n))</code></pre>
+<p>代码片段 ⟨install the initial basis in functions
+S297b⟩（把初始基装入函数环境）中的 C 代码将这些函数装入初始基；该片段在
+S297d 中继续。</p>
+<p>图 1.3：Impcore 初始基中的预定义函数</p>
+<p>与其他函数一样，原语函数和预定义函数都可以用 <code>define</code>
+重新定义。这种做法有时很有用，例如统计函数的调用次数。但重新定义初始基中的函数时，不要改变它返回的结果！（否则会引入缺陷。）</p>
+<p>继续阅读后面的各节之前，请先做一些第 1.10.2 到 1.10.4
+节的练习，这些练习从第 73 页开始。</p>
 
 <nav class="reading-nav" aria-label="页尾章节导航"><a class="nav-button" rel="prev" href="1.1.html" title="1.1 考察编程语言">← 上一章</a><a class="nav-button" href="index.html">返回目录</a><a class="nav-button" rel="next" href="1.3.html" title="1.3 抽象语法">下一章 →</a></nav>
 </main></body>
